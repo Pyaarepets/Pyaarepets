@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useSendOtp, useVerifyOtp, type OtpPurpose, type VerifyOtpResult } from "@/lib/api";
+import { useSendOtp, useVerifyOtp, type OtpPurpose, type VerifyOtpResult } from "@/features/auth/api";
 import { toFrappeError } from "@/lib/errors";
 import { isValidEmail, isValidOtp } from "@/lib/validation";
-import { Button, TextField } from "./ui";
+import { Button, TextField } from "@/components/ui";
 
 type Props = {
   purpose: OtpPurpose;

@@ -1,9 +1,8 @@
-import { render as plainRender, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { PasswordLoginForm } from "@/components/PasswordLoginForm";
-import { SocialLogin } from "@/components/SocialLogin";
-import { Alert, Button, TextField } from "@/components/ui";
+import { PasswordLoginForm } from "@/features/auth/components/PasswordLoginForm";
+import { SocialLogin } from "@/features/auth/components/SocialLogin";
 import { frappeError, mockFrappe, ok } from "@/test/frappe-mock";
 import { renderWithProviders as render } from "@/test/render";
 
@@ -72,37 +71,5 @@ describe("SocialLogin (Frappe Social Login Key)", () => {
     const link = await screen.findByRole("link", { name: "Continue with Google" });
     expect(link).toHaveAttribute("href", "https://accounts.google.com/o?x=1");
     expect(api.calls[0]).toMatchObject({ httpMethod: "GET", data: { redirect_to: "/my-profile?tab=1" } });
-  });
-});
-
-describe("ui primitives", () => {
-  it("TextField links label, error and aria-invalid", () => {
-    plainRender(<TextField label="City" error="Required" />);
-    const input = screen.getByLabelText("City");
-    expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Required");
-  });
-
-  it("TextField shows hint when there is no error", () => {
-    plainRender(<TextField label="City" hint="Where you live" />);
-    expect(screen.getByLabelText("City")).toHaveAccessibleDescription("Where you live");
-  });
-
-  it("Button is disabled and busy while loading", () => {
-    plainRender(<Button loading>Save</Button>);
-    const btn = screen.getByRole("button", { name: "Save" });
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute("aria-busy", "true");
-  });
-
-  it("Alert uses role=alert for errors and role=status otherwise", () => {
-    plainRender(
-      <>
-        <Alert>Bad</Alert>
-        <Alert tone="success">Good</Alert>
-      </>,
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent("Bad");
-    expect(screen.getByRole("status")).toHaveTextContent("Good");
   });
 });

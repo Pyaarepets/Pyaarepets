@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { useFrappeAuthApi } from "@/lib/api";
+import { useFrappeAuthApi } from "@/lib/frappe";
 import { toFrappeError } from "@/lib/errors";
 import { isValidEmail } from "@/lib/validation";
-import { Button, TextField } from "./ui";
+import { Button, TextField } from "@/components/ui";
 
 export type PasswordLoginResult = { deskUser: boolean; homePage: string | null };
 

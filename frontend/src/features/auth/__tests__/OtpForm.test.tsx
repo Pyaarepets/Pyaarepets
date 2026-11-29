@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { OtpForm } from "@/components/OtpForm";
+import { OtpForm } from "@/features/auth/components/OtpForm";
 import { frappeError, mockFrappe, ok } from "@/test/frappe-mock";
 import { renderWithProviders as render } from "@/test/render";
 

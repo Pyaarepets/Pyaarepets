@@ -48,6 +48,8 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-020 | Pet Parent signup and login by **email OTP** (Default Outgoing Email Account); mobile OTP "coming soon"; passwords on Frappe User | **Accepted** | 2026-11-29 | Founder |
 | D-021 | Login page: Pet Parent / Service Provider switch (Service Provider "coming soon"); methods Email OTP, Mobile OTP (coming soon), Password, Google | **Accepted** | 2026-11-29 | Founder |
 | D-022 | Web front-end = React SPA inside the Frappe app (Doppio + frappe-react-sdk), served by Frappe at pyaarepets.com main URLs; profile at `/my-profile`; `web/` (Next.js/Vercel) removed | **Accepted** | 2026-11-29 | Founder |
+| D-023 | SEO: public pages as Frappe server-rendered web pages (sitemap/meta built in); React app only for logged-in/interactive pages; no Next.js | **Accepted** | 2026-11-29 | Founder |
+| D-024 | React code organised in feature folders, each with its own `api.ts` (not one global API file) | **Accepted** | 2026-11-29 | Founder |
 
 ## 5. Decision Records
 
@@ -229,6 +231,23 @@ This document preserves *why* things are the way they are. Agents must not rever
   - The browser uses Frappe's own `sid` cookie and CSRF token (rendered into the page). No proxy.
 - **Separable later:** `VITE_FRAPPE_URL` is the only host setting. The steps for separate hosting are in KI-022.
 - **Supersedes:** D-007 (Next.js/Vercel) and D-014 (proxy session).
+
+### D-023: SEO approach
+
+- **Status:** Accepted (2026-11-29), by the founder ("I want SEO"; chose option A).
+- **Options considered:**
+  - **A:** React (logged-in) + Frappe server-rendered public pages, on one deploy.
+  - **B:** Next.js on Vercel, with two deploys.
+  - **C:** Next.js static export served by Frappe. Live data needs rebuilds, and there is no Frappe tooling for it.
+- **Decision:** A. Next.js cannot run its server inside Frappe Cloud.
+- **Consequences:**
+  - The home page `/` should move from the React app to a Frappe server-rendered page (FEAT-012, needs approval).
+  - Provider and service pages will use DocType web views.
+
+### D-024: Feature folders in the React app
+
+- **Status:** Accepted (2026-11-29), by the founder ("don't make all backend calls in one file").
+- **Decision:** `frontend/src/features/<feature>/{api.ts, components/, pages/, __tests__/}`; shared UI in `components/`, shared helpers in `lib/`.
 
 ## 6. Template
 

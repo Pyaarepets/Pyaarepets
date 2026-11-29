@@ -1,6 +1,6 @@
 import { Logo } from "@/components/Logo";
 import { usePageTitle } from "@/lib/usePageTitle";
-import { TERMS_CONTACT, TERMS_EFFECTIVE_DATE, TERMS_INTRO, TERMS_SECTIONS } from "@/content/terms";
+import { TERMS_CONTACT, TERMS_EFFECTIVE_DATE, TERMS_INTRO, TERMS_SECTIONS } from "@/features/legal/terms-content";
 
 export default function TermsPage() {
   usePageTitle("Terms & Conditions");

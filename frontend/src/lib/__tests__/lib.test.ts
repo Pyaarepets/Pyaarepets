@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFrappeError } from "../errors";
+import { parseFrappeError } from "@/lib/errors";
 import {
   cleanFullName,
   formatMobileForDisplay,
@@ -9,7 +9,7 @@ import {
   isValidPincode,
   normalizeIndianMobile,
   safeRedirect,
-} from "../validation";
+} from "@/lib/validation";
 
 describe("normalizeIndianMobile (mirrors backend)", () => {
   it.each([

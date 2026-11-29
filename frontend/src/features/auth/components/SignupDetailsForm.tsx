@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Alert, Button, TextField } from "@/components/ui";
-import { useCompleteSignup } from "@/lib/api";
+import { useCompleteSignup } from "@/features/auth/api";
 import { toFrappeError } from "@/lib/errors";
-import type { SignupTicket } from "@/lib/signup-ticket";
+import type { SignupTicket } from "@/features/auth/signup-ticket";
 import { cleanFullName, isValidFullName, normalizeIndianMobile, withoutKey } from "@/lib/validation";
 
 export function SignupDetailsForm({

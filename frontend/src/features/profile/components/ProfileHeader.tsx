@@ -1,5 +1,5 @@
 import { Card } from "@/components/ui";
-import type { Profile } from "@/lib/api";
+import type { Profile } from "@/features/profile/api";
 import { formatMobileForDisplay } from "@/lib/validation";
 
 function initials(name: string) {

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell } from "@/components/AuthShell";
-import { OtpForm } from "@/components/OtpForm";
-import { SignupDetailsForm } from "@/components/signup/SignupDetailsForm";
+import { OtpForm } from "@/features/auth/components/OtpForm";
+import { SignupDetailsForm } from "@/features/auth/components/SignupDetailsForm";
 import { hardNavigate } from "@/lib/navigation";
-import { clearSignupTicket, loadSignupTicket, saveSignupTicket, type SignupTicket } from "@/lib/signup-ticket";
+import { clearSignupTicket, loadSignupTicket, saveSignupTicket, type SignupTicket } from "@/features/auth/signup-ticket";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { safeRedirect } from "@/lib/validation";
 

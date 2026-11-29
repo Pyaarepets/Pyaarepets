@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { loadSignupTicket, saveSignupTicket } from "@/lib/signup-ticket";
+import { loadSignupTicket, saveSignupTicket } from "@/features/auth/signup-ticket";
 import { AppRoutes } from "@/App";
 import { hardNavigate } from "@/lib/navigation";
 import { renderWithProviders } from "@/test/render";

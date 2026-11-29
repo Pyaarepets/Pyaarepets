@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
-import { TERMS_SECTIONS } from "@/content/terms";
+import { TERMS_SECTIONS } from "@/features/legal/terms-content";
 import { renderWithProviders } from "@/test/render";
 
 const at = (route: string) => renderWithProviders(<AppRoutes />, { route });

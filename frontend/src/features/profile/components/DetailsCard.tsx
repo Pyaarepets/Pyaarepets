@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Card, TextField } from "@/components/ui";
-import { LANGUAGES, useUpdateProfile, type LanguageCode, type Profile, type ProfileChanges } from "@/lib/api";
+import { LANGUAGES, useUpdateProfile, type LanguageCode, type Profile, type ProfileChanges } from "@/features/profile/api";
 import { toFrappeError } from "@/lib/errors";
 import { cleanFullName, isValidFullName, isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validation";
 

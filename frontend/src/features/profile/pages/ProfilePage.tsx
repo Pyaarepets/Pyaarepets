@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Logo } from "@/components/Logo";
-import { DetailsCard } from "@/components/profile/DetailsCard";
-import { ProfileHeader } from "@/components/profile/ProfileHeader";
-import { SignInMethods } from "@/components/profile/SignInMethods";
+import { DetailsCard } from "@/features/profile/components/DetailsCard";
+import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
+import { SignInMethods } from "@/features/profile/components/SignInMethods";
 import { Alert, Button, Spinner } from "@/components/ui";
-import { useFrappeAuthApi, useMyProfile, type Profile } from "@/lib/api";
+import { useMyProfile, type Profile } from "@/features/profile/api";
+import { useFrappeAuthApi } from "@/lib/frappe";
 import { toFrappeError } from "@/lib/errors";
 import { hardNavigate } from "@/lib/navigation";
 import { usePageTitle } from "@/lib/usePageTitle";

@@ -1,5 +1,5 @@
-import { useSocialProviders } from "@/lib/api";
-import { Divider } from "./ui";
+import { useSocialProviders } from "@/features/auth/api";
+import { Divider } from "@/components/ui";
 
 function GoogleIcon() {
   return (

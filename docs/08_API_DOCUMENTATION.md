@@ -16,7 +16,7 @@ Web, mobile and integrations use this document to find endpoints without reading
 
 ## 2. Current Status
 
-7 PyaarePets endpoints, plus Frappe built-ins. React hooks (via `frappe-react-sdk`) live in `frontend/src/lib/api.ts`. **Mobile-number OTP login is "coming soon"** (no endpoint yet).
+7 PyaarePets endpoints, plus Frappe built-ins. React hooks (via `frappe-react-sdk`) live in each feature's `api.ts`: `frontend/src/features/auth/api.ts` and `frontend/src/features/profile/api.ts`. **Mobile-number OTP login is "coming soon"** (no endpoint yet).
 
 ## 3. Conventions
 

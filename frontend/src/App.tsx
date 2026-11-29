@@ -1,12 +1,12 @@
 import { FrappeProvider } from "frappe-react-sdk";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { Logo } from "@/components/Logo";
-import Home from "@/pages/Home";
-import LoginPage from "@/pages/Login";
-import PrivacyPage from "@/pages/Privacy";
-import ProfilePage from "@/pages/Profile";
-import SignupPage from "@/pages/Signup";
-import TermsPage from "@/pages/Terms";
+import Home from "@/features/home/pages/HomePage";
+import LoginPage from "@/features/auth/pages/LoginPage";
+import PrivacyPage from "@/features/legal/pages/PrivacyPage";
+import ProfilePage from "@/features/profile/pages/ProfilePage";
+import SignupPage from "@/features/auth/pages/SignupPage";
+import TermsPage from "@/features/legal/pages/TermsPage";
 
 // Empty = same origin (Frappe serves this app at pyaarepets.com). If the front-end is hosted
 // separately later, set VITE_FRAPPE_URL to the Frappe site URL at build time.

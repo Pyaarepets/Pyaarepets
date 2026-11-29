@@ -5,7 +5,8 @@ React + TypeScript + Vite + Tailwind, generated with Doppio (`bench add-spa --fr
 **Served by Frappe** at the site's main URLs: `/`, `/login`, `/signup`, `/my-profile`, `/terms`, `/privacy` (see `website_route_rules` in `pyaarepets/hooks.py`). Frappe Desk stays at `/app`.
 
 - `bench build` runs the app's root `package.json` → `yarn build` here, which writes `pyaarepets/public/frontend/` and `pyaarepets/www/frontend.html` (git-ignored; built on deploy).
-- The app talks to Frappe only via the standard `/api/method/...` endpoints, through `frappe-react-sdk`.
+- Structure: feature folders, `src/features/<feature>/{api.ts, components/, pages/, __tests__/}` (see CLAUDE.md §12). Each feature's backend calls are in its own `api.ts`, through `frappe-react-sdk` and Frappe's standard `/api/method/...` endpoints.
+- SEO: public pages are built as Frappe server-rendered pages, not in this app (D-023).
 - **Hosting it separately later:** build with `VITE_FRAPPE_URL=https://<frappe-site>` and serve the output from any static host (the Frappe site then needs CORS for that origin).
 
 ```bash

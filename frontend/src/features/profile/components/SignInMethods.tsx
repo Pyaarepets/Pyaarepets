@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Card, TextField } from "@/components/ui";
-import { useSetPassword, type Profile } from "@/lib/api";
+import { useSetPassword, type Profile } from "@/features/profile/api";
 import { cx } from "@/lib/cx";
 import { toFrappeError } from "@/lib/errors";
 import { formatMobileForDisplay } from "@/lib/validation";
