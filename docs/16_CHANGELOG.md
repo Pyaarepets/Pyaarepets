@@ -44,6 +44,9 @@ No application has been released. Versioning starts at the first release (TBD).
 - Profile: shows the Pet Parent ID, verified email (read-only) and mobile verification status; language uses Frappe Language codes (en/hi/gu).
 - Tests moved to Frappe 16's `IntegrationTestCase`. Backend 74 tests, web 96 tests.
 
+#### Changed (FEAT-010)
+- Repository aligned with Frappe 16 `bench new-app` conventions: pyproject template, full hooks.py, license.txt, editor/lint configs, pre-commit, GitHub CI and linter workflows. Python code formatted with Frappe's ruff rules.
+
 #### Fixed
 - Frappe Cloud rejected the repository because `pyproject.toml` was not at the app root. The Frappe app now lives at the repository root (D-012, KI-012).
 - Documentation system: `README.md` (rewritten), `CLAUDE.md`, `AGENTS.md`, and `docs/00`–`docs/16`, plus a documentation implementation report. Task `DOC-001`.

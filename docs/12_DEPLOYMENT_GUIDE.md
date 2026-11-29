@@ -67,7 +67,8 @@ Notes:
 
 ## 4a. Frappe Cloud
 
-- The repository root holds `pyproject.toml` and the `pyaarepets/` package, which is what Frappe Cloud validates.
+- The repository follows the Frappe 16 `bench new-app` layout: `pyproject.toml`, `license.txt`, `pyaarepets/` (hooks.py, modules.txt, patches.txt, module folder with `.frappe` marker), CI workflows (FEAT-010).
+- **Frappe Cloud builds the branch you select. The default is `main`.** If `main` does not contain `pyproject.toml`, you get "pyproject.toml does not exist in app directory" (KI-020).
 - In Frappe Cloud → Bench Group → Apps → Add App, choose the GitHub repo and the **branch that contains the app**. `main` has only the initial README until a PR is merged. Use `claude/laughing-fermat-1bivpw` for trials, or merge first.
 - Install ERPNext v15 and PyaarePets on the site. The Next.js `web/` folder is ignored by Frappe and is hosted separately (D-005).
 - Verified locally on 2026-11-29: an editable install from the repo root, and a wheel build that contains only the `pyaarepets` package (no `web/`).

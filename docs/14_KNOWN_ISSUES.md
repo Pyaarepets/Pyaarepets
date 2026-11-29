@@ -42,6 +42,7 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-017 | Risk | Low | Login and signup tell the user whether an email is registered ("No Pet Parent account found" / "already exists"), so emails can be enumerated. Accepted for UX; rate limits apply. | Privacy | Revisit before scale; could switch to neutral messages | Open | 2026-11-29 |
 | KI-018 | Limitation | Medium | Gmail sending limits (about 500 emails/day for a free Gmail account, more for Google Workspace) cap OTP emails. | OTP emails may stop at volume | Move to a transactional email service before launch | Open | 2026-11-29 |
 | KI-019 | Limitation | Low | Frappe's email layout needs Frappe's built desk assets. In sandboxes where `bench build` could not run, `sendmail` fails (seen locally; Frappe Cloud builds assets). | Local dev only | Run `bench build`, or stub `sites/assets/assets.json` locally | Open | 2026-11-29 |
+| KI-020 | Bug | High | Frappe Cloud error "pyproject.toml does not exist in app directory": Frappe Cloud builds the **`main`** branch, which only has the docs from PR #1. The app (`pyproject.toml`, `pyaarepets/`) is on `claude/laughing-fermat-1bivpw`. | Cannot install on Frappe Cloud | Merge the branch into `main` (PR, founder approval) **or** select the branch in Frappe Cloud | Open | 2026-11-29 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions
