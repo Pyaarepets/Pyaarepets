@@ -70,7 +70,7 @@ Notes:
 - The repository follows the Frappe 16 `bench new-app` layout: `pyproject.toml`, `license.txt`, `pyaarepets/` (hooks.py, modules.txt, patches.txt, module folder with `.frappe` marker), CI workflows (FEAT-010).
 - **Frappe Cloud builds the branch you select. The default is `main`.** If `main` does not contain `pyproject.toml`, you get "pyproject.toml does not exist in app directory" (KI-020).
 - In Frappe Cloud → Bench Group → Apps → Add App, choose the GitHub repo and the **branch that contains the app**. `main` has only the initial README until a PR is merged. Use `claude/laughing-fermat-1bivpw` for trials, or merge first.
-- Install ERPNext and PyaarePets on the site. Frappe Cloud's build runs `bench build`, which builds the React app; the pages are then live at the site's domain (`/`, `/login`, `/signup`, `/my-profile`, `/terms`, `/privacy`).
+- Install ERPNext and PyaarePets on the site. Frappe Cloud's build runs `bench build`, which builds the React app; the pages are then live at the site's domain (`/`, `/sign-in`, `/signup`, `/my-profile`, `/terms`, `/privacy`).
 - Verified locally on 2026-11-29: an editable install from the repo root, and a wheel build that contains only the `pyaarepets` package (no `web/`).
 
 ## 5. Production Checklist for Pet Parent Auth (FEAT-009)

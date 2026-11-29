@@ -1,8 +1,7 @@
-import { Link } from "react-router-dom";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { AuthShell } from "@/components/AuthShell";
-import { OtpForm } from "@/features/auth/components/OtpForm";
+import { OtpForm, type OtpStep } from "@/features/auth/components/OtpForm";
 import { PasswordLoginForm } from "@/features/auth/components/PasswordLoginForm";
 import { SocialLogin } from "@/features/auth/components/SocialLogin";
 import { Alert } from "@/components/ui";
@@ -36,11 +35,13 @@ export default function LoginPage() {
   const next = safeRedirect(requested);
   const [kind, setKind] = useState<AccountKind>("pet_parent");
   const [method, setMethod] = useState<Method>("email_otp");
+  const [otpStep, setOtpStep] = useState<OtpStep>("email");
+  const codeStep = method === "email_otp" && otpStep === "code";
 
   const goNext = () => hardNavigate(next);
 
   return (
-    <AuthShell title="Welcome back" subtitle="Log in to book and manage pet care.">
+    <AuthShell title={codeStep ? "Check your email" : "Welcome back"} subtitle={codeStep ? undefined : "Sign in to your account."}>
       <div role="radiogroup" aria-label="I am a" className="mb-6 grid grid-cols-2 gap-3">
         {(
           [
@@ -95,15 +96,15 @@ export default function LoginPage() {
           {method === "email_otp" && (
             <OtpForm
               purpose="login"
-              submitLabel="Verify & log in"
+              onStepChange={setOtpStep}
               onVerified={(result) => {
                 if (result.status === "logged_in") goNext();
               }}
               footer={
                 <p className="text-sm text-ink-500">
-                  New here?{" "}
+                  New to PyaarePets?{" "}
                   <Link to="/signup" className="font-semibold text-brand-700 hover:underline">
-                    Create a Pet Parent account
+                    Create an account
                   </Link>
                 </p>
               }

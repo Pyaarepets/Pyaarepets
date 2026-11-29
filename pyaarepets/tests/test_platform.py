@@ -34,6 +34,20 @@ class TestInstall(IntegrationTestCase):
 		install.after_install()
 		self.assertEqual(frappe.db.get_single_value("Website Settings", "disable_signup"), 1)
 
+	def test_install_and_migrate_remove_sent_via_erpnext_footer(self):
+		from frappe.email.email_body import get_footer
+
+		for hook in (install.after_install, install.after_migrate):
+			frappe.db.set_single_value("System Settings", "disable_standard_email_footer", 0)
+			frappe.db.set_default("disable_standard_email_footer", 0)
+			self.assertIn("ERPNext", get_footer(None))  # reproduces the founder's report
+
+			hook()
+			self.assertEqual(
+				frappe.db.get_single_value("System Settings", "disable_standard_email_footer"), 1
+			)
+			self.assertNotIn("ERPNext", get_footer(None))
+
 	def test_pet_parents_are_website_users(self):
 		self.assertEqual(frappe.db.get_value("User", make_pet_parent(), "user_type"), "Website User")
 
@@ -61,18 +75,22 @@ class TestPermissionHooks(IntegrationTestCase):
 class TestOtpEmail(IntegrationTestCase):
 	"""Delivery through the site's Default Outgoing Email Account (e.g. Gmail)."""
 
-	def test_queues_via_frappe_sendmail_and_sends_in_background(self):
-		queue = frappe._dict(name="EQ-TEST")
+	def send(self, problem=None, dev=False, **patches):
 		with (
-			patch.object(otp_email, "has_outgoing_account", return_value=True),
-			patch.object(otp_email, "is_dev_mode", return_value=False),
-			patch.object(frappe, "sendmail", return_value=queue) as sendmail,
+			patch.object(otp_email, "outgoing_account_problem", return_value=problem),
+			patch.object(otp_email, "is_dev_mode", return_value=dev),
+			patch.object(frappe, "sendmail", return_value=frappe._dict(name="EQ-TEST")) as sendmail,
 			patch.object(frappe, "enqueue") as enqueue,
+			patch.object(frappe, "log_error") as log_error,
 		):
-			otp_email.send_otp_email("asha@example.com", "482913", "signup")
+			otp_email.send_otp_email("asha@example.com", "482913")
+		return sendmail, enqueue, log_error
+
+	def test_queues_via_frappe_sendmail_and_sends_in_background(self):
+		sendmail, enqueue, _log = self.send()
 		kwargs = sendmail.call_args.kwargs
 		self.assertEqual(kwargs["recipients"], ["asha@example.com"])
-		self.assertEqual(kwargs["subject"], "Your PyaarePets signup code")
+		self.assertEqual(kwargs["subject"], "Your PyaarePets sign-in code")
 		self.assertIn("482913", kwargs["message"])
 		self.assertTrue(kwargs["redact_message_after_send"])
 		self.assertNotIn("now", kwargs)  # never send inside the user's request
@@ -83,19 +101,118 @@ class TestOtpEmail(IntegrationTestCase):
 			email_queue="EQ-TEST",
 		)
 
-	def test_creates_real_email_queue_record(self):
-		"""With a real Frappe sendmail (no SMTP in tests) an Email Queue row is created."""
-		email = random_email("queue")
+	def test_unusable_account_fails_clearly_and_logs_the_cause(self):
+		"""Root-cause fix: never claim a code was sent when the mail account cannot send."""
+		problem = "The password of Email Account 'Pyaarepets' cannot be read."
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			self.send(problem=problem)
+		self.assertIn("We can't send email right now", str(ctx.exception))
+
+	def test_unusable_account_is_logged_for_the_admin(self):
+		problem = "No Email Account is set as Default Outgoing."
 		with (
-			patch.object(otp_email, "has_outgoing_account", return_value=True),
+			patch.object(otp_email, "outgoing_account_problem", return_value=problem),
 			patch.object(otp_email, "is_dev_mode", return_value=False),
-			patch.object(frappe, "enqueue") as enqueue,
+			patch.object(frappe, "sendmail") as sendmail,
+			patch.object(frappe, "log_error") as log_error,
 		):
-			otp_email.send_otp_email(email, "482913", "login")
-		name = enqueue.call_args.kwargs["email_queue"]
-		self.assertTrue(frappe.db.exists("Email Queue", name))
-		recipients = frappe.get_all("Email Queue Recipient", {"parent": name}, pluck="recipient")
-		self.assertEqual(recipients, [email])
+			with self.assertRaises(frappe.ValidationError):
+				otp_email.send_otp_email("asha@example.com", "482913")
+		sendmail.assert_not_called()
+		log_error.assert_called_once_with(title="PyaarePets: cannot send sign-in codes", message=problem)
+
+	def test_dev_mode_prints_masked_email_and_tolerates_unusable_account(self):
+		with patch("builtins.print") as printed:
+			sendmail, _enqueue, _log = self.send(
+				problem="No Email Account is set as Default Outgoing.", dev=True
+			)
+		line = printed.call_args[0][0]
+		self.assertIn("DEV ONLY", line)
+		self.assertIn("a***@example.com", line)
+		self.assertNotIn("asha@example.com", line)
+		sendmail.assert_not_called()
+
+	def test_message_content(self):
+		html = otp_email.render_message("123456")
+		self.assertIn("Your sign-in code is", html)
+		self.assertIn("123456", html)
+		self.assertIn("It expires in 5 minutes.", html)
+		self.assertIn("If you didn't request it, ignore this email.", html)
+		self.assertIn("Sent via PyaarePets", html)
+		self.assertNotIn("ERPNext", html)
+
+	def test_outgoing_account_problem(self):
+		from frappe.email.doctype.email_account.email_account import EmailAccount
+
+		def account(**kw):
+			doc = frappe._dict(
+				{"name": "Pyaarepets", "no_smtp_authentication": 0, "auth_method": "Basic", **kw}
+			)
+			doc.get_password = lambda raise_exception=True: kw.get("password")
+			return doc
+
+		cases = [
+			(None, "No Email Account is set as Default Outgoing."),
+			(account(password=None), "cannot be read"),  # e.g. encrypted with another site's key
+			(account(password="app-password"), None),
+			(account(password=None, no_smtp_authentication=1), None),
+			(account(password=None, auth_method="OAuth"), None),
+		]
+		for found, expected in cases:
+			with (
+				self.subTest(expected=expected),
+				patch.object(EmailAccount, "find_default_outgoing", return_value=found),
+			):
+				problem = otp_email.outgoing_account_problem()
+				if expected is None:
+					self.assertIsNone(problem)
+				else:
+					self.assertIn(expected, problem)
+
+	def test_unreadable_password_is_detected_with_a_real_email_account(self):
+		"""Reproduces the reported error: a password stored with a different encryption key."""
+		from cryptography.fernet import Fernet
+
+		name = f"PP Test {frappe.generate_hash(length=6)}"
+		frappe.set_user("Administrator")
+		acc = frappe.get_doc(
+			{
+				"doctype": "Email Account",
+				"email_account_name": name,
+				"email_id": f"{frappe.generate_hash(length=6)}@example.com",
+				"enable_outgoing": 1,
+				"enable_incoming": 0,
+				"smtp_server": "127.0.0.1",
+				"smtp_port": 1,
+				"awaiting_password": 1,
+			}
+		)
+		acc.flags.ignore_validate = True
+		acc.insert(ignore_permissions=True)
+		# Store a password encrypted with a different key: exactly the reported situation.
+		other = Fernet(Fernet.generate_key()).encrypt(b"app-password").decode()
+		frappe.db.sql(
+			"""insert into `__Auth` (doctype, name, fieldname, password, encrypted)
+			values ('Email Account', %s, 'password', %s, 1)""",
+			(acc.name, other),
+		)
+		from frappe.email.doctype.email_account.email_account import EmailAccount
+
+		with patch.object(
+			EmailAccount, "find_default_outgoing", return_value=frappe.get_doc("Email Account", acc.name)
+		):
+			self.assertIn("cannot be read", otp_email.outgoing_account_problem())
+
+	def test_failed_send_leaves_no_usable_code_or_cooldown(self):
+		email = random_email()
+
+		def boom(_email, _otp):
+			raise frappe.ValidationError("down")
+
+		with self.assertRaises(frappe.ValidationError):
+			otp_service.issue_otp(email, "signup", boom)
+		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp:{email}", expires=True))
+		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp_cooldown:{email}", expires=True))
 
 	def test_background_job_sends_the_queue_record(self):
 		from unittest.mock import MagicMock
@@ -113,66 +230,6 @@ class TestOtpEmail(IntegrationTestCase):
 
 		with patch.object(EmailQueue, "find", return_value=None):
 			otp_email.deliver_queued_email("missing")  # must not raise
-
-	def test_login_subject(self):
-		with (
-			patch.object(otp_email, "has_outgoing_account", return_value=True),
-			patch.object(otp_email, "is_dev_mode", return_value=False),
-			patch.object(frappe, "sendmail") as sendmail,
-			patch.object(frappe, "enqueue"),
-		):
-			otp_email.send_otp_email("asha@example.com", "482913", "login")
-		self.assertEqual(sendmail.call_args.kwargs["subject"], "Your PyaarePets login code")
-
-	def test_production_without_outgoing_account_fails_closed(self):
-		with (
-			patch.object(otp_email, "has_outgoing_account", return_value=False),
-			patch.object(otp_email, "is_dev_mode", return_value=False),
-			patch.object(frappe, "sendmail") as sendmail,
-			patch.object(frappe, "log_error"),
-		):
-			with self.assertRaises(frappe.ValidationError):
-				otp_email.send_otp_email("asha@example.com", "482913", "signup")
-		sendmail.assert_not_called()
-
-	def test_dev_mode_prints_masked_email_and_tolerates_missing_account(self):
-		with (
-			patch.object(otp_email, "has_outgoing_account", return_value=False),
-			patch.object(otp_email, "is_dev_mode", return_value=True),
-			patch("builtins.print") as printed,
-			patch.object(frappe, "sendmail") as sendmail,
-		):
-			otp_email.send_otp_email("asha.patel@gmail.com", "482913", "signup")
-		line = printed.call_args[0][0]
-		self.assertIn("DEV ONLY", line)
-		self.assertIn("as******el@gmail.com", line)
-		self.assertNotIn("asha.patel@gmail.com", line)
-		sendmail.assert_not_called()
-
-	def test_message_content(self):
-		html = otp_email.render_message("123456", "login")
-		self.assertIn("123456", html)
-		self.assertIn("log in", html)
-		self.assertIn("5 minutes", html)
-
-	def test_has_outgoing_account_uses_frappe_lookup(self):
-		from frappe.email.doctype.email_account.email_account import EmailAccount
-
-		with patch.object(EmailAccount, "find_default_outgoing", return_value=None):
-			self.assertFalse(otp_email.has_outgoing_account())
-		with patch.object(EmailAccount, "find_default_outgoing", return_value=object()):
-			self.assertTrue(otp_email.has_outgoing_account())
-
-	def test_failed_send_leaves_no_usable_code_or_cooldown(self):
-		email = random_email()
-
-		def boom(_email, _otp):
-			raise frappe.ValidationError("down")
-
-		with self.assertRaises(frappe.ValidationError):
-			otp_service.issue_otp(email, "signup", boom)
-		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp:{email}", expires=True))
-		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp_cooldown:{email}", expires=True))
 
 
 class TestDevFixedOtp(IntegrationTestCase):

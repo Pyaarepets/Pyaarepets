@@ -136,7 +136,7 @@ describe("Pet Parent profile page", () => {
     const api = mockFrappe({ [GET]: () => ok(PROFILE), logout: () => ok(null) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/sign-in"));
     expect(api.callsTo("logout")[0].httpMethod).toBe("POST");
   });
 });

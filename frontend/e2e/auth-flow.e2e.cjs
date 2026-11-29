@@ -11,6 +11,7 @@
  *   E2E_OTP_LOG      path to the Frappe server console log (OTP is read from the DEV ONLY line), or
  *   E2E_FIXED_OTP    if the site sets pyaarepets_dev_fixed_otp
  *   E2E_SCREENSHOTS  optional directory for screenshots
+ *   E2E_ADMIN_PASSWORD optional: also checks Administrator login via Frappe's /login into Desk
  *
  * Run: npm run test:e2e
  */
@@ -47,11 +48,11 @@ function maskEmail(email) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const logSize = () => (process.env.E2E_OTP_LOG ? fs.statSync(process.env.E2E_OTP_LOG).size : 0);
 
-async function readOtp(email, purpose, notBefore) {
+async function readOtp(email, notBefore) {
   if (process.env.E2E_FIXED_OTP) return process.env.E2E_FIXED_OTP;
   const log = process.env.E2E_OTP_LOG;
   if (!log) throw new Error("Set E2E_OTP_LOG or E2E_FIXED_OTP");
-  const re = new RegExp(`${purpose} OTP for ${escapeRe(maskEmail(email))} is (\\d{6})`, "g");
+  const re = new RegExp(`OTP for ${escapeRe(maskEmail(email))} is (\\d{6})`, "g");
   for (let i = 0; i < 50; i++) {
     const matches = [...fs.readFileSync(log, "utf8").slice(notBefore).matchAll(re)];
     if (matches.length) return matches[matches.length - 1][1];
@@ -78,9 +79,9 @@ async function shot(page, name) {
   const page = await context.newPage();
 
   try {
-    await check("protected /my-profile redirects guests to /login", async () => {
+    await check("protected /my-profile redirects guests to /sign-in", async () => {
       await page.goto(`${BASE}/my-profile`);
-      await page.waitForURL(/\/login\?next=(%2F|\/)my-profile/);
+      await page.waitForURL(/\/sign-in\?next=(%2F|\/)my-profile/);
       await page.getByRole("radio", { name: /Pet Parent/ }).waitFor();
       await shot(page, "01-login-pet-parent");
     });
@@ -96,28 +97,33 @@ async function shot(page, name) {
 
     await check("login with an unknown email is refused by the server", async () => {
       await page.getByLabel("Email", { exact: true }).fill(email);
-      await page.getByRole("button", { name: "Email me a code" }).click();
+      await page.getByRole("button", { name: "Continue" }).click();
       await page.getByText(/No Pet Parent account found/).waitFor();
-      await page.getByRole("link", { name: "Create a Pet Parent account" }).click();
+      await page.getByRole("link", { name: "Create an account" }).first().click();
       await page.waitForURL(/\/signup/);
       // React Router updates the URL before the new page renders: wait for the page itself.
-      await page.getByRole("heading", { name: "Create your Pet Parent account" }).waitFor();
+      await page.getByRole("heading", { name: "Create your account" }).waitFor();
     });
 
     let before = 0;
+    let signupCodeSentAt = 0;
     await check("signup: email code is sent; wrong code rejected", async () => {
       await page.getByLabel("Email", { exact: true }).fill(email);
       before = logSize();
-      await page.getByRole("button", { name: "Email me a code" }).click();
-      await page.getByLabel("6-digit code").fill("000000");
-      await page.getByRole("button", { name: "Verify email" }).click();
+      signupCodeSentAt = Date.now();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("heading", { name: "Check your email" }).waitFor();
+      await page.getByText("Resend code in 5:00").or(page.getByText("Resend code in 4:5")).first().waitFor();
+      await page.getByLabel("Code", { exact: true }).fill("000000");
+      await page.getByRole("button", { name: "Continue" }).click();
       await page.getByText("Incorrect or expired code").waitFor();
       await shot(page, "02-signup-code");
     });
 
     await check("signup: correct code verifies the email and opens the details form", async () => {
-      await page.getByLabel("6-digit code").fill(await readOtp(email, "signup", before));
-      await page.getByRole("button", { name: "Verify email" }).click();
+      await page.getByLabel("Code", { exact: true }).fill(await readOtp(email, before));
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("heading", { name: "Create your account" }).waitFor();
       await page.getByText(`${email} verified`).waitFor();
     });
 
@@ -159,14 +165,37 @@ async function shot(page, name) {
       await shot(page, "04-profile");
     });
 
-    await check("log out ends the session", async () => {
+    await check("logged in: logo opens home with 'My profile', not Log in / Sign up", async () => {
+      await page.getByRole("link", { name: "PyaarePets home" }).click();
+      await page.getByRole("link", { name: "My profile" }).waitFor();
+      if (await page.getByRole("link", { name: "Log in" }).count()) throw new Error("Log in shown while logged in");
+      if (await page.getByRole("link", { name: "Sign up" }).count()) throw new Error("Sign up shown while logged in");
+      if (await page.getByText("Create free account").count()) throw new Error("hero sign-up button still shown");
+      await shot(page, "05-home-logged-in");
+      await page.getByRole("link", { name: "My profile" }).click();
+      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+    });
+
+    await check("logged in: /sign-in and /signup go straight to /my-profile", async () => {
+      for (const route of ["/sign-in", "/signup"]) {
+        await page.goto(`${BASE}${route}`);
+        await page.waitForURL(/\/my-profile$/);
+        await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      }
+    });
+
+    await check("log out ends the session; home shows Log in / Sign up again", async () => {
       await page.getByRole("button", { name: "Log out" }).click();
-      await page.waitForURL(/\/login/);
+      await page.waitForURL(/\/sign-in/);
       await page.goto(`${BASE}/my-profile`);
-      await page.waitForURL(/\/login/);
+      await page.waitForURL(/\/sign-in/);
+      await page.goto(`${BASE}/`);
+      await page.getByRole("link", { name: "Log in" }).waitFor();
+      await page.getByRole("link", { name: "Sign up" }).waitFor();
     });
 
     await check("wrong password rejected; correct email+password logs in (Frappe built-in)", async () => {
+      await page.goto(`${BASE}/sign-in`);
       await page.getByRole("tab", { name: "Password" }).click();
       await page.getByLabel("Email", { exact: true }).fill(email);
       await page.getByLabel("Password", { exact: true }).fill("wrong-password-123");
@@ -180,13 +209,15 @@ async function shot(page, name) {
 
     await check("existing Pet Parent logs in with email OTP", async () => {
       await page.getByRole("button", { name: "Log out" }).click();
-      await page.waitForURL(/\/login/);
-      await sleep(31000); // server-side resend cooldown is 30s per email
+      await page.waitForURL(/\/sign-in/);
+      await page.getByRole("tab", { name: "Email OTP" }).click();
+      // Server-side resend cooldown is 5 minutes per email (counted from the signup code).
+      await sleep(Math.max(0, signupCodeSentAt + 5 * 60 * 1000 + 2000 - Date.now()));
       await page.getByLabel("Email", { exact: true }).fill(email);
       const mark = logSize();
-      await page.getByRole("button", { name: "Email me a code" }).click();
-      await page.getByLabel("6-digit code").fill(await readOtp(email, "login", mark));
-      await page.getByRole("button", { name: "Verify & log in" }).click();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByLabel("Code", { exact: true }).fill(await readOtp(email, mark));
+      await page.getByRole("button", { name: "Continue" }).click();
       await page.waitForURL(/\/my-profile$/);
       await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
     });
@@ -196,10 +227,23 @@ async function shot(page, name) {
       if (res.status() !== 403) throw new Error(`expected 403, got ${res.status()}`);
     });
 
+    if (process.env.E2E_ADMIN_PASSWORD) {
+      await check("staff: /app goes to Frappe's standard /login; Administrator reaches Desk", async () => {
+        const staff = await (await browser.newContext()).newPage();
+        await staff.goto(`${BASE}/app`);
+        await staff.waitForURL(/\/login/);
+        await staff.locator("#login_email").fill("Administrator");
+        await staff.locator("#login_password").fill(process.env.E2E_ADMIN_PASSWORD);
+        await staff.locator(".btn-login").first().click();
+        await staff.waitForURL(/\/(app|desk)(\/|$)/);
+        await staff.close();
+      });
+    }
+
     if (SHOTS) {
       const desk = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
       const p = await desk.newPage();
-      await p.goto(`${BASE}/login`);
+      await p.goto(`${BASE}/sign-in`);
       await p.getByLabel("Email", { exact: true }).waitFor();
       await shot(p, "05-login-desktop");
       await desk.close();

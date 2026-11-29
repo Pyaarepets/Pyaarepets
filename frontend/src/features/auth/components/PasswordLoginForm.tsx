@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useFrappeAuthApi } from "@/lib/frappe";
 import { toFrappeError } from "@/lib/errors";
 import { isValidEmail } from "@/lib/validation";
+import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, TextField } from "@/components/ui";
 
 export type PasswordLoginResult = { deskUser: boolean; homePage: string | null };
@@ -11,24 +12,25 @@ export function PasswordLoginForm({ onSuccess }: { onSuccess: (result: PasswordL
   const auth = useFrappeAuthApi();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!isValidEmail(email) || !password) {
-      setError("Enter your email and password.");
+      setFieldError("Enter your email and password.");
       return;
     }
     setBusy(true);
-    setError(null);
+    setFieldError(null);
+    setApiError(null);
     try {
       const res = await auth.loginWithUsernamePassword({ username: email.trim().toLowerCase(), password });
       // Frappe answers "Logged In" for Desk (staff) users and "No App" for website users.
       onSuccess({ deskUser: res?.message === "Logged In", homePage: res?.home_page ?? null });
     } catch (err) {
-      const fe = toFrappeError(err);
-      setError(fe.status === 401 ? "Incorrect email or password." : fe.message);
+      setApiError(toFrappeError(err).status === 401 ? "Incorrect email or password." : err);
     } finally {
       setBusy(false);
     }
@@ -52,9 +54,10 @@ export function PasswordLoginForm({ onSuccess }: { onSuccess: (result: PasswordL
         autoComplete="current-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        error={error}
+        error={fieldError}
         hint="Set a password from your profile after signing up with email OTP."
       />
+      <ErrorAlert error={apiError} />
       <Button type="submit" full loading={busy}>
         Log in
       </Button>

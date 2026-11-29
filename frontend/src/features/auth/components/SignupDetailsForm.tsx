@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Alert, Button, TextField } from "@/components/ui";
+import { ErrorAlert } from "@/components/ErrorAlert";
+import { Button, TextField } from "@/components/ui";
 import { useCompleteSignup } from "@/features/auth/api";
 import { toFrappeError } from "@/lib/errors";
 import type { SignupTicket } from "@/features/auth/signup-ticket";
@@ -19,7 +20,7 @@ export function SignupDetailsForm({
   const [mobile, setMobile] = useState("");
   const [accept, setAccept] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const { call: completeSignup } = useCompleteSignup();
 
@@ -34,7 +35,7 @@ export function SignupDetailsForm({
     if (Object.keys(errs).length || !normalizedMobile) return;
 
     setBusy(true);
-    setFormError(null);
+    setApiError(null);
     try {
       await completeSignup({
         signup_token: ticket.token,
@@ -44,12 +45,11 @@ export function SignupDetailsForm({
       });
       onDone();
     } catch (err) {
-      const fe = toFrappeError(err);
-      if (fe.status === 401) {
+      if (toFrappeError(err).status === 401) {
         onRestart(); // ticket expired: verify the email again
         return;
       }
-      setFormError(fe.message);
+      setApiError(err);
     } finally {
       setBusy(false);
     }
@@ -126,7 +126,7 @@ export function SignupDetailsForm({
         {errors.accept && <p className="mt-1.5 text-sm text-danger">{errors.accept}</p>}
       </div>
 
-      {formError && <Alert>{formError}</Alert>}
+      <ErrorAlert error={apiError} />
 
       <Button type="submit" full loading={busy}>
         Create account

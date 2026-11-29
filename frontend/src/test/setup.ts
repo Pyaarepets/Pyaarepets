@@ -11,6 +11,7 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   sessionStorage.clear();
+  document.cookie = "user_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   vi.clearAllMocks();
 });
 afterAll(() => server.close());

@@ -129,7 +129,7 @@ Pet Parent · Pet Service Provider · Provider Staff · Admin.
 
 ```
 Browser ──► Frappe (pyaarepets.com) ── serves React page (www/frontend) + /api/method/*
-             pages: /login /signup /profile        pyaarepets.api.auth / .profile
+             pages: /sign-in /signup /my-profile       pyaarepets.api.auth / .profile
                                                    Frappe login, logout, Google OAuth
 Session = Frappe `sid` HttpOnly cookie (first-party via the proxy)
 OTP state = Frappe Redis cache (HMAC only, TTL)

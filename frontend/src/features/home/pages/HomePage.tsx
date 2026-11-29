@@ -1,26 +1,37 @@
 import { Link } from "react-router-dom";
+import { useFrappeAuth } from "frappe-react-sdk";
 import { Logo } from "@/components/Logo";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 const SERVICES = ["Grooming", "Veterinary", "Boarding", "Daycare", "Training", "Walking", "Pet sitting", "Pet taxi"];
 
+const PRIMARY = "rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600";
+
 export default function Home() {
   usePageTitle("");
+  const { currentUser, isLoading } = useFrappeAuth();
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo />
-        <nav className="flex items-center gap-2">
-          <Link to="/login" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-white">
-            Log in
-          </Link>
-          <Link
-            to="/signup"
-            className="rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600"
-          >
-            Sign up
-          </Link>
-        </nav>
+        {!isLoading && (
+          <nav className="flex items-center gap-2">
+            {currentUser ? (
+              <Link to="/my-profile" className={PRIMARY}>
+                My profile
+              </Link>
+            ) : (
+              <>
+                <Link to="/sign-in" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-white">
+                  Log in
+                </Link>
+                <Link to="/signup" className={PRIMARY}>
+                  Sign up
+                </Link>
+              </>
+            )}
+          </nav>
+        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-20">
@@ -33,21 +44,6 @@ export default function Home() {
         <p className="mt-5 max-w-xl text-lg text-ink-500">
           Discover and book pet-care services near you. Providers can run their whole business from one place.
         </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            to="/signup"
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-brand-500 px-6 font-semibold text-white hover:bg-brand-600"
-          >
-            Create free account
-          </Link>
-          <Link
-            to="/login"
-            className="inline-flex h-12 items-center justify-center rounded-xl border border-ink-100 bg-white px-6 font-semibold text-ink-900 hover:border-ink-300"
-          >
-            I already have an account
-          </Link>
-        </div>
-
         <ul className="mt-14 flex flex-wrap gap-2" aria-label="Services">
           {SERVICES.map((s) => (
             <li key={s} className="rounded-full border border-ink-100 bg-white px-4 py-2 text-sm font-medium text-ink-700">

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
+import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, TextField } from "@/components/ui";
 import { LANGUAGES, useUpdateProfile, type LanguageCode, type Profile, type ProfileChanges } from "@/features/profile/api";
-import { toFrappeError } from "@/lib/errors";
 import { cleanFullName, isValidFullName, isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validation";
 
 export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
@@ -14,14 +14,16 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
     pincode: profile.pincode ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const { call: updateMyProfile } = useUpdateProfile();
 
   const set = (k: keyof typeof form) => (v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((errs) => withoutKey(errs, k));
-    setStatus(null);
+    setSaved(null);
+    setApiError(null);
   };
 
   async function onSubmit(e: FormEvent) {
@@ -44,16 +46,16 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
     if (form.pincode.trim() !== (profile.pincode ?? "")) changes.pincode = form.pincode.trim();
 
     if (!Object.keys(changes).length) {
-      setStatus({ tone: "success", text: "Nothing to update." });
+      setSaved("Nothing to update.");
       return;
     }
 
     setBusy(true);
     try {
       onSaved(await updateMyProfile(changes));
-      setStatus({ tone: "success", text: "Profile saved." });
+      setSaved("Profile saved.");
     } catch (err) {
-      setStatus({ tone: "error", text: toFrappeError(err).message });
+      setApiError(err);
     } finally {
       setBusy(false);
     }
@@ -147,7 +149,8 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
           <Button type="submit" loading={busy} className="sm:w-auto">
             Save changes
           </Button>
-          {status && <Alert tone={status.tone}>{status.text}</Alert>}
+          {saved && <Alert tone="success">{saved}</Alert>}
+          <ErrorAlert error={apiError} />
         </div>
       </form>
     </Card>

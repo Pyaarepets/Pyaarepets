@@ -17,7 +17,7 @@ from frappe.utils.password import get_encryption_key
 from pyaarepets.utils.otp import generate_otp, hash_otp, is_valid_otp_format, otp_matches
 
 OTP_TTL_SECONDS = 5 * 60
-RESEND_COOLDOWN_SECONDS = 30
+RESEND_COOLDOWN_SECONDS = 5 * 60
 MAX_SENDS_PER_HOUR = 5
 MAX_VERIFY_ATTEMPTS = 5
 PURPOSES = ("signup", "login")
@@ -56,7 +56,9 @@ def issue_otp(identifier: str, purpose: str, send: Callable[[str, str], None]) -
 
 	if frappe.cache.get_value(_key("otp_cooldown", identifier), expires=True):
 		frappe.throw(
-			_("Please wait {0} seconds before requesting another code.").format(RESEND_COOLDOWN_SECONDS),
+			_("Please wait {0} minutes before requesting another code.").format(
+				RESEND_COOLDOWN_SECONDS // 60
+			),
 			frappe.RateLimitExceededError,
 		)
 

@@ -50,6 +50,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-022 | Web front-end = React SPA inside the Frappe app (Doppio + frappe-react-sdk), served by Frappe at pyaarepets.com main URLs; profile at `/my-profile`; `web/` (Next.js/Vercel) removed | **Accepted** | 2026-11-29 | Founder |
 | D-023 | SEO: public pages as Frappe server-rendered web pages (sitemap/meta built in); React app only for logged-in/interactive pages; no Next.js | **Accepted** | 2026-11-29 | Founder |
 | D-024 | React code organised in feature folders, each with its own `api.ts` (not one global API file) | **Accepted** | 2026-11-29 | Founder |
+| D-025 | Our React login page moves to **`/sign-in`**; `/login` goes back to Frappe's standard page so staff (e.g. Administrator) can reach Desk at `/app` | **Accepted** | 2026-11-29 | Founder |
 
 ## 5. Decision Records
 

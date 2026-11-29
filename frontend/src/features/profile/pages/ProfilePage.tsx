@@ -4,7 +4,8 @@ import { Logo } from "@/components/Logo";
 import { DetailsCard } from "@/features/profile/components/DetailsCard";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
 import { SignInMethods } from "@/features/profile/components/SignInMethods";
-import { Alert, Button, Spinner } from "@/components/ui";
+import { ErrorAlert } from "@/components/ErrorAlert";
+import { Button, Spinner } from "@/components/ui";
 import { useMyProfile, type Profile } from "@/features/profile/api";
 import { useFrappeAuthApi } from "@/lib/frappe";
 import { toFrappeError } from "@/lib/errors";
@@ -19,10 +20,10 @@ export default function ProfilePage() {
   const profile = data?.message ?? null;
   const loadFailure = error ? toFrappeError(error) : null;
   const notLoggedIn = loadFailure && (loadFailure.status === 401 || loadFailure.status === 403);
-  const loadError = loadFailure && !notLoggedIn ? loadFailure.message : null;
+  const loadError = loadFailure && !notLoggedIn ? error : null;
 
   useEffect(() => {
-    if (notLoggedIn) navigate("/login?next=/my-profile", { replace: true });
+    if (notLoggedIn) navigate("/sign-in?next=/my-profile", { replace: true });
   }, [notLoggedIn, navigate]);
 
   const setProfile = (p: Profile) => void mutate({ message: p }, { revalidate: false });
@@ -32,7 +33,7 @@ export default function ProfilePage() {
     try {
       await auth.logout();
     } finally {
-      hardNavigate("/login");
+      hardNavigate("/sign-in");
     }
   }
 
@@ -48,7 +49,7 @@ export default function ProfilePage() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-        {loadError && <Alert>{loadError}</Alert>}
+        <ErrorAlert error={loadError} />
         {!profile && !loadError && (
           <div className="flex items-center gap-3 py-20 text-ink-500" role="status">
             <Spinner /> Loading your profile…
