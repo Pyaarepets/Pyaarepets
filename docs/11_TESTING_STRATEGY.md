@@ -26,7 +26,7 @@ This document makes sure every feature is verified, and that recorded test resul
 | Web typecheck / lint / build | `web/` | — | Passed 2026-11-29 |
 | End-to-end (browser + real Frappe) | `web/e2e/auth-flow.e2e.cjs` | 12 steps | Passed 2026-11-29 |
 
-These were run in a throwaway local environment (Frappe 15.128.0, ERPNext 15.127.0, MariaDB 10.11, Redis, Python 3.11, Node 22, Chromium via Playwright 1.63). **No CI exists yet** (OPS-001).
+The backend suite was also re-run on Frappe 16.61.0 + ERPNext 16.61.0 (Python 3.14): 53/53 passed (FEAT-008). Original runs used a throwaway local environment (Frappe 15.128.0, ERPNext 15.127.0, MariaDB 10.11, Redis, Python 3.11, Node 22, Chromium via Playwright 1.63). **No CI exists yet** (OPS-001).
 
 ## 3. Test Levels
 
