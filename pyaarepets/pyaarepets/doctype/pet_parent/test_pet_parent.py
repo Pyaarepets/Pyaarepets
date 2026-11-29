@@ -1,0 +1,111 @@
+# Copyright (c) 2026, PyaarePets
+# See license.txt
+
+import random
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from pyaarepets.services import accounts
+
+# Users and Languages are created/standard; don't let Frappe auto-generate records for their
+# (ERPNext-wide) link graph, which includes DocTypes from apps not installed (e.g. Payment Gateway).
+IGNORE_TEST_RECORD_DEPENDENCIES = ["User", "Language"]
+
+
+def random_mobile() -> str:
+	return "+91" + random.choice("6789") + "".join(random.choices("0123456789", k=9))
+
+
+def random_email() -> str:
+	return f"pp.{frappe.generate_hash(length=8)}@example.com"
+
+
+class IntegrationTestPetParent(IntegrationTestCase):
+	def make(self, **kw):
+		frappe.set_user("Administrator")
+		user = accounts.create_pet_parent(
+			kw.get("email") or random_email(),
+			kw.get("full_name", "Asha Patel"),
+			kw.get("mobile") or random_mobile(),
+		)
+		return frappe.get_doc("Pet Parent", {"user": user})
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def test_naming_series(self):
+		doc = self.make()
+		self.assertRegex(doc.name, r"^PP-\d{4}-\d{5}$")
+
+	def test_defaults_and_verification_flags(self):
+		doc = self.make()
+		self.assertEqual(doc.city, "Surat")
+		self.assertEqual(doc.preferred_language, "en")
+		self.assertEqual(doc.email_verified, 1)
+		self.assertEqual(doc.mobile_verified, 0)
+		self.assertTrue(doc.accepted_terms_on)
+
+	def test_normalisation(self):
+		doc = self.make(
+			full_name="  Ravi   Shah ", email=" Ravi.Shah.%s@Example.com " % frappe.generate_hash(length=4)
+		)
+		self.assertEqual(doc.full_name, "Ravi Shah")
+		self.assertEqual(doc.email, doc.email.lower().strip())
+		self.assertTrue(doc.mobile_no.startswith("+91"))
+
+	def test_field_validation(self):
+		doc = self.make()
+		for field, value in [
+			("full_name", "A"),
+			("pincode", "012345"),
+			("mobile_no", "12345"),
+			("preferred_language", "xx-not-a-language"),
+			("address", "x" * 501),
+		]:
+			with self.subTest(field=field):
+				doc.reload()
+				doc.set(field, value)
+				with self.assertRaises(frappe.ValidationError):
+					doc.save()
+
+	def test_mobile_unique(self):
+		a = self.make()
+		b = self.make()
+		b.mobile_no = a.mobile_no
+		with self.assertRaises(frappe.ValidationError):
+			b.save()
+
+	def test_system_fields_immutable(self):
+		doc = self.make()
+		for field, value in [
+			("email", random_email()),
+			("email_verified", 0),
+			("mobile_verified", 1),
+			("user", "Administrator"),
+		]:
+			with self.subTest(field=field):
+				doc.reload()
+				doc.set(field, value)
+				with self.assertRaises(frappe.ValidationError):
+					doc.save()
+
+	def test_changing_mobile_resets_verification(self):
+		doc = self.make()
+		frappe.flags.pyaarepets_system_update = True
+		try:
+			doc.db_set("mobile_verified", 1)
+		finally:
+			frappe.flags.pyaarepets_system_update = False
+		doc.reload()
+		doc.mobile_no = random_mobile()
+		doc.save()
+		self.assertEqual(doc.mobile_verified, 0)
+
+	def test_full_name_synced_to_user(self):
+		doc = self.make()
+		doc.full_name = "Asha R Patel"
+		doc.save()
+		self.assertEqual(
+			frappe.db.get_value("User", doc.user, ["first_name", "last_name"]), ("Asha", "R Patel")
+		)

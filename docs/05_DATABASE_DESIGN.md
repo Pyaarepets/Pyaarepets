@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Documents the data model, entity relationships, and any migration from the existing Supabase database |
-| **Current status** | Draft. **No schema exists.** The Supabase schema has not been reviewed. |
+| **Current status** | Draft. Account and profile model implemented; the business data model is not designed yet. The Supabase schema has not been reviewed. |
 | **Last updated** | 2026-11-29 |
 | **Dependencies** | [Requirements](03_REQUIREMENTS.md), [System Architecture](04_SYSTEM_ARCHITECTURE.md), D-003, D-004 |
 | **Owner** | Technical Architect (TBD) |
@@ -16,14 +16,16 @@ This document gives the logical data model behind the [DocType Catalog](06_DOCTY
 
 ## 2. Current Status
 
-- No database, migrations, or DocType JSON exist in this repo [VERIFIED].
+- First DocType implemented: `Pet Parent` (FEAT-009; replaced `PyaarePets Profile` via migration patch). Transient auth data (OTP hashes, attempt counters, signup tickets) lives only in Redis, with expiry.
 - The existing Supabase schema is **unknown to this documentation** [STATED that it exists].
 
 ## 3. Entity Overview
 
 | Entity | Description | Maps to DocType | Status |
 |---|---|---|---|
-| TBD | TBD | TBD | Not designed |
+| Pet Parent login | Login identity = verified email; password and roles on the standard User | `User` (Frappe core) | Implemented |
+| Pet Parent | 1:1 with User; name, verified email, mobile (unverified for now), language, address | `Pet Parent` | Implemented |
+| Pets, services, bookings, providers | TBD | TBD | Not designed |
 
 ## 4. Entity-Relationship Diagram
 

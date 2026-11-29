@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Security rules for code, data, credentials, environments, and AI agents |
-| **Current status** | Active. The safety rules are in force; technical controls are TBD until code exists. |
+| **Current status** | Active. Safety rules in force. Auth controls implemented (§5a). |
 | **Last updated** | 2026-11-29 |
 | **Dependencies** | [AGENTS.md](../AGENTS.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Deployment](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Technical Architect (TBD) |
@@ -17,7 +17,7 @@ This document protects users, pet and owner data, and existing systems.
 ## 2. Current Status
 
 - No secrets, `.env` files, or config files exist in the repository [VERIFIED 2026-11-29].
-- There is no `.gitignore` yet. Adding one is tracked as task `FND-003`.
+- A root `.gitignore` (and `web/.gitignore`) exclude `.env*`, `site_config.json`, keys, `node_modules` and build output (FND-003, done).
 
 ## 3. Mandatory Safety Rules (all contributors and AI agents)
 
@@ -44,6 +44,23 @@ This document protects users, pet and owner data, and existing systems.
 - Avoid raw SQL. If it is unavoidable, use parameterised `frappe.db.sql(query, values)`.
 - No `allow_guest=True` without a Decision Log entry.
 - Validate and sanitise file uploads. Use private files for personal data.
+
+## 5a. Authentication Controls (FEAT-009: email OTP)
+
+| Control | Detail |
+|---|---|
+| OTP storage | Only an HMAC-SHA256 of the code (keyed with the site encryption key, bound to the email **and** the purpose) is stored in Redis. It expires after 5 minutes and is single-use. A signup code cannot be used to log in. |
+| OTP email | Sent through the Default Outgoing Email Account. Frappe **redacts the message body** from Email Queue after sending (verified: the code is not stored). The code is never returned by the API. |
+| Brute force | 5 wrong attempts invalidate the OTP. Frappe IP rate limits apply to every guest endpoint (D-013). |
+| Email abuse | 30 s resend cooldown and at most 5 codes per email per hour, plus IP rate limits |
+| Enumeration | **Accepted trade-off:** login says "No Pet Parent account found" and signup says "already exists", which reveals whether an email is registered (KI-017). Mitigated by rate limits. |
+| Staff accounts | Email OTP never logs into System Users or users without a Pet Parent record |
+| Signup paths | Frappe website/OAuth self-signup is disabled on install. Email + OTP is the only way to create an account. |
+| Sessions | Frappe's own HttpOnly `sid` cookie through a same-origin proxy (D-014). No tokens in browser storage. The short-lived signup ticket lives in `sessionStorage` for up to 10 minutes. |
+| Open redirects | `redirect_to` / `next` accept only relative paths (server and client) |
+| Record access | End users can only read or write their own profile (`has_permission` and query conditions) |
+| Dev-only behaviour | OTP logging and `pyaarepets_dev_fixed_otp` only work when `developer_mode` is on. Production must have it off. |
+| Headers | The web app sends `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` and `Permissions-Policy`. A CSP is TBD. |
 
 ## 6. Data Protection
 

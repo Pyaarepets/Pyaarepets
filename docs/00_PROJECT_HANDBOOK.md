@@ -67,7 +67,7 @@ Example: `docs(handbook): add branching rules [DOC-001]`
 
 ## 7. Frappe Conventions (D-003 accepted 2026-11-29)
 
-- Frappe app name: **TBD**. Proposed placeholder `pyaarepets`.
+- Frappe app name: `pyaarepets` (repo root, D-012). Module: `PyaarePets`. Keep pure helpers in `pyaarepets/utils` (no Frappe import) and business logic in `pyaarepets/services`; API modules in `pyaarepets/api` stay thin.
 - DocType names: Title Case, singular (for example `Pet`, not `Pets`).
 - Field names: `snake_case`.
 - Keep business logic in DocType controllers or service modules. Do not hard-code logic in client scripts.
@@ -101,6 +101,8 @@ Rules:
 Testing status: `Not Started`, `Not Run`, `In Progress`, `Passed`, `Failed`, `N/A`.
 
 A task is complete only when **Status = Done** and **Testing = Passed** (or `N/A` with a justification).
+
+Every change must include automated tests (backend + React). The full suite must pass before and after the change, and changes to existing flows need founder confirmation first. See [CLAUDE.md §7–8](../CLAUDE.md).
 
 ## 10. Pending Decisions
 

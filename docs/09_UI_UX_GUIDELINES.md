@@ -23,8 +23,8 @@ No logos, colour palette, typography, wireframes, or design files have been prov
 | Item | Value |
 |---|---|
 | Logo | TBD |
-| Primary / secondary colours | TBD |
-| Typography | TBD |
+| Primary / secondary colours | **Provisional** (FEAT-001): brand orange `#f05d23` scale, ink `#1d1a26`, cream background `#fffaf5`. Tokens are in `web/src/app/globals.css`. Final branding is TBD. |
+| Typography | Provisional: system font stack, with Noto Sans Gujarati/Devanagari fallbacks |
 | Tone of voice | TBD |
 | Design files (Figma or other) | TBD |
 
@@ -33,7 +33,7 @@ No logos, colour palette, typography, wireframes, or design files have been prov
 | Interface | Users | Technology | Status |
 |---|---|---|---|
 | Admin / back-office | TBD | Frappe Desk (proposed) | Not started |
-| Customer-facing web | TBD | TBD | Not started |
+| Customer-facing web | Pet Parents, Providers | Next.js (D-007) | Login, signup and profile built (FEAT-001) |
 | Mobile | TBD | TBD | Not started |
 
 ## 5. Baseline UX Principles (proposed)

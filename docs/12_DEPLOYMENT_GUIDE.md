@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Describes environments, local setup, and the release and rollback process |
-| **Current status** | Draft. **Nothing has been deployed. No environments are defined.** |
+| **Current status** | Draft. Local development setup has been validated (2026-11-29). **Nothing has been deployed. No staging or production exists.** |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | D-003 (stack), D-005 (hosting), [Security](10_SECURITY_GUIDELINES.md) |
+| **Dependencies** | D-003, D-005 (hosting, pending), D-012, D-014, D-015, [Security](10_SECURITY_GUIDELINES.md) |
 | **Owner** | TBD (DevOps) |
 
 ---
@@ -16,46 +16,94 @@ This document gives a repeatable, safe path from code to running system.
 
 ## 2. Current Status
 
-- No deployment configuration, CI/CD, or environments exist [VERIFIED 2026-11-29].
-- **AI agents must not deploy** (see [AGENTS.md](../AGENTS.md) S3).
+- A local development setup was validated during FEAT-001 (steps below).
+- No deployment configuration, CI/CD, or environments exist. **AI agents must not deploy** (AGENTS.md S3).
 
 ## 3. Environments
 
 | Environment | Purpose | URL | Hosting | Status |
 |---|---|---|---|---|
-| Local | Development | localhost | Developer machine | Not documented |
-| Staging | Pre-release testing | TBD | TBD | Not created |
-| Production | Live users | TBD | TBD | Not created |
+| Local | Development | localhost:3000 (web), :8000 (Frappe) | Developer machine | Documented below |
+| Staging | Pre-release testing | TBD | TBD (D-005) | Not created |
+| Production | Live users | TBD | TBD (D-005) | Not created |
 | Existing Supabase app | Legacy (off-limits) | TBD | Supabase | Out of scope |
 
-## 4. Local Development Setup (outline, to be validated once code exists)
+## 4. Local Development Setup (validated 2026-11-29)
 
-1. Install the Frappe Bench prerequisites (Python, Node, MariaDB, Redis). Versions depend on the Frappe version (TBD).
-2. `bench init <bench-dir> --frappe-branch <version-TBD>`
-3. `bench get-app <this-repo-url>`. The app directory is not created yet.
-4. `bench new-site <dev-site>` and `bench --site <dev-site> install-app <app>`
-5. `bench start`
+Prerequisites (Frappe 16, D-018): Python 3.14, Node 24, MariaDB 10.6+, Redis, `frappe-bench`, `yarn`. Run bench as a **non-root** user.
 
-**Not yet validated.** Do not treat this as tested.
+```bash
+# 1. Bench with Frappe + ERPNext v16
+bench init --frappe-branch version-16 frappe-bench
+cd frappe-bench
+bench get-app --branch version-16 erpnext
 
-## 5. Release Process (proposed)
+# 2. PyaarePets app (the repo root IS the Frappe app, D-012)
+bench get-app https://github.com/Pyaarepets/Pyaarepets --branch <branch>
+# or, for local editing: ln -s /path/to/Pyaarepets apps/pyaarepets
+echo pyaarepets >> sites/apps.txt
+./env/bin/pip install -e apps/pyaarepets
 
-1. PR merged to `main` after review and green CI.
-2. Tag the release (`vX.Y.Z`, SemVer) and update the [Changelog](16_CHANGELOG.md).
-3. Deploy to staging, run smoke tests, and get Product Owner sign-off.
-4. Back up production, deploy, run `bench migrate`, then run smoke tests.
-5. Record the deployment in the Changelog.
+# 3. Dev site
+bench new-site dev.localhost --install-app erpnext --install-app pyaarepets
+bench --site dev.localhost set-config developer_mode 1   # OTPs printed to console, not sent
+bench --site dev.localhost set-config allow_tests true   # only if you run tests here
+bench use dev.localhost
+bench start                                              # Frappe on :8000
 
-## 6. Rollback
+# 4. Web app
+cd /path/to/Pyaarepets/web
+cp .env.example .env.local        # FRAPPE_URL=http://127.0.0.1:8000
+npm install
+npm run dev                       # http://localhost:3000
+```
+
+Notes:
+
+- In developer mode, the OTP appears in the `bench start` console as `[PyaarePets DEV ONLY] OTP for +91******3210 is 123456`.
+- `FRAPPE_URL` is read when Next.js **builds**, because rewrites are compiled. Rebuild after changing it.
+- Frappe picks the site from the Host header. Locally, `bench use <site>` and `serve_default_site` make `localhost` resolve. In production, set `host_name` and DNS so the proxied host maps to the site (KI-013).
+- In some sandboxed environments, `yarn install` for Frappe's desk assets fails if `codeload.github.com` is blocked. The API and tests still work without those assets; the Desk UI won't render.
+
+## 4a. Frappe Cloud
+
+- The repository follows the Frappe 16 `bench new-app` layout: `pyproject.toml`, `license.txt`, `pyaarepets/` (hooks.py, modules.txt, patches.txt, module folder with `.frappe` marker), CI workflows (FEAT-010).
+- **Frappe Cloud builds the branch you select. The default is `main`.** If `main` does not contain `pyproject.toml`, you get "pyproject.toml does not exist in app directory" (KI-020).
+- In Frappe Cloud → Bench Group → Apps → Add App, choose the GitHub repo and the **branch that contains the app**. `main` has only the initial README until a PR is merged. Use `claude/laughing-fermat-1bivpw` for trials, or merge first.
+- Install ERPNext v15 and PyaarePets on the site. The Next.js `web/` folder is ignored by Frappe and is hosted separately (D-005).
+- Verified locally on 2026-11-29: an editable install from the repo root, and a wheel build that contains only the `pyaarepets` package (no `web/`).
+
+## 5. Production Checklist for Pet Parent Auth (FEAT-009)
+
+| Item | Detail |
+|---|---|
+| Email (required) | Desk → **Email Account**: set up Gmail (or another SMTP) with **Enable Outgoing** and **Default Outgoing** ticked. OTP emails are sent through it. Without it, signup and login fail with "We could not send the verification email". Test by signing up with your own email. |
+| After deploying this version | Run `bench --site <site> migrate` (Frappe Cloud does this on deploy). The patch moves any old "PyaarePets Profile" records into "Pet Parent". |
+| SMS provider (mobile OTP, coming soon) | Choose and integrate (D-015). Store credentials in `site_config.json` or a secrets manager. Set `pyaarepets_sms_provider`. |
+| developer_mode | **Must be off** on live sites. In developer mode the OTP is also printed to the server log. |
+| `pyaarepets_dev_fixed_otp` | **Must not be set** |
+| Google login | Desk → Social Login Key → Google: client ID and secret, enable. Redirect URI: `https://<web-domain>/api/method/frappe.integrations.oauth2_logins.login_via_google`. Set site `host_name` to the web domain. |
+| Website Settings | "Disable Signup" stays checked (set on install) |
+| HTTPS and cookies | Terminate TLS in front of Next.js. Make sure Frappe marks `sid` as `Secure` behind the proxy (KI-013). |
+| Rate limiting | Frappe's limiter keys on the client IP. Make sure the real client IP is forwarded through Next.js and any load balancer. |
+
+## 6. Release Process (proposed)
+
+1. PR merged to `main` after review and green CI (CI TBD).
+2. Tag the release (`vX.Y.Z`) and update the [Changelog](16_CHANGELOG.md).
+3. Deploy to staging, run e2e, and get Product Owner sign-off.
+4. Back up production, deploy, run `bench migrate`, then smoke-test.
+
+## 7. Rollback
 
 TBD (restore backup, redeploy the previous tag).
 
-## 7. Pending Decisions
+## 8. Pending Decisions
 
-- D-005: Hosting (Frappe Cloud, self-hosted VPS, other)
-- CI/CD pipeline
-- Domain names
+- D-005: Hosting
+- D-012: whether deployment requires splitting the Frappe app into its own repo
+- CI/CD pipeline; domain names
 
-## 8. Related Documents
+## 9. Related Documents
 
 [System Architecture](04_SYSTEM_ARCHITECTURE.md) · [Security](10_SECURITY_GUIDELINES.md) · [Testing Strategy](11_TESTING_STRATEGY.md) · [Changelog](16_CHANGELOG.md)

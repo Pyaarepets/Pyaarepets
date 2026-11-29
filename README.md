@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Entry point for all humans and AI agents working on PyaarePets |
-| **Current status** | Pre-development. Core stack decided; no application code exists yet. |
+| **Current status** | Early development. Login, signup and profile are implemented and tested locally (FEAT-001), awaiting founder review. Nothing is deployed. |
 | **Last updated** | 2026-11-29 |
 | **Dependencies** | None |
 | **Owner** | TBD |
@@ -26,9 +26,14 @@ Rollout: **pilot in Surat, Gujarat**, then the rest of Gujarat, then other India
 
 ## 2. Current State of the Repository [VERIFIED 2026-11-29]
 
-- The repository contained one file (`README.md`, heading only) and one commit (`d77a313` "Initial commit").
-- **No application code, Frappe app, database schema, tests, CI or deployment configuration exists.**
-- No GitHub issues or pull requests existed when this was checked.
+| Path | What it is | Status |
+|---|---|---|
+| `pyproject.toml`, `pyaarepets/` | Custom Frappe app at the repo root (required by Frappe Cloud): Pet Parent email-OTP signup and login, profile APIs, `Pet Parent` DocType (Frappe 16) | Implemented, tested locally |
+| `web/` | Next.js web app: home, login, signup, profile | Implemented, tested locally |
+| `mobile/` | React Native + Expo app | Not started |
+| `docs/` | Project documentation (source of truth) | Active |
+
+There is no CI, no deployment and no staging or production environment yet. An SMS gateway and Google OAuth credentials are still needed before launch (see [Known Issues](docs/14_KNOWN_ISSUES.md)).
 
 ## 3. Accepted Technology Stack (founder decisions, 2026-11-29)
 
@@ -41,7 +46,7 @@ Rollout: **pilot in Surat, Gujarat**, then the rest of Gujarat, then other India
 
 Still pending: hosting, the Supabase app's future, ERPNext module selection, API authentication and repo structure. See the [Decision Log](docs/15_DECISION_LOG.md).
 
-**Application development has not started.** It begins only after the founder approves the finalised blueprint.
+Development beyond login, signup and profile waits for the founder to approve the finalised blueprint (D-016).
 
 ### Existing Supabase app [STATED]
 
@@ -73,7 +78,7 @@ An existing Supabase application lives outside this repository. It **must not be
 
 ## 5. Getting Started (Developers)
 
-Local setup instructions are **TBD**. No code exists yet. Once the stack is confirmed, they will be added to the [Deployment Guide](docs/12_DEPLOYMENT_GUIDE.md) §4.
+See [Deployment Guide §4](docs/12_DEPLOYMENT_GUIDE.md) for the validated local setup (Frappe + ERPNext bench and the Next.js app), and [Testing Strategy](docs/11_TESTING_STRATEGY.md) for how to run the tests.
 
 ## 6. Contributing
 

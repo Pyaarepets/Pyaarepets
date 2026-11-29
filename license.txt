@@ -1,0 +1,6 @@
+Copyright (c) 2026 PyaarePets. All rights reserved.
+
+This software is proprietary. No licence is granted to use, copy, modify or
+distribute it without prior written permission from PyaarePets.
+
+The final licence is still to be decided (task FND-004 in docs/13_DEVELOPMENT_PROGRESS.md).
