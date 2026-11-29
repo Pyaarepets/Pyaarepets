@@ -286,7 +286,7 @@ export_python_type_annotations = True
 # the site's main URLs. Frappe's Desk stays at /app. See docs/04_SYSTEM_ARCHITECTURE.md.
 website_route_rules = [
 	{"from_route": "/frontend/<path:app_path>", "to_route": "frontend"},
-	{"from_route": "/login", "to_route": "frontend"},
+	{"from_route": "/sign-in", "to_route": "frontend"},
 	{"from_route": "/signup", "to_route": "frontend"},
 	{"from_route": "/my-profile", "to_route": "frontend"},
 	{"from_route": "/terms", "to_route": "frontend"},

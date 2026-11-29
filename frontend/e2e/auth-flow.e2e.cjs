@@ -78,7 +78,7 @@ async function shot(page, name) {
   const page = await context.newPage();
 
   try {
-    await check("protected /my-profile redirects guests to /login", async () => {
+    await check("protected /my-profile redirects guests to /sign-in", async () => {
       await page.goto(`${BASE}/my-profile`);
       await page.waitForURL(/\/login\?next=(%2F|\/)my-profile/);
       await page.getByRole("radio", { name: /Pet Parent/ }).waitFor();
@@ -199,7 +199,7 @@ async function shot(page, name) {
     if (SHOTS) {
       const desk = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
       const p = await desk.newPage();
-      await p.goto(`${BASE}/login`);
+      await p.goto(`${BASE}/sign-in`);
       await p.getByLabel("Email", { exact: true }).waitFor();
       await shot(p, "05-login-desktop");
       await desk.close();

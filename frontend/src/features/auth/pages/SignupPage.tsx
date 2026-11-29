@@ -32,7 +32,7 @@ export default function SignupPage() {
           footer={
             <p className="text-sm text-ink-500">
               Already have an account?{" "}
-              <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+              <Link to="/sign-in" className="font-semibold text-brand-700 hover:underline">
                 Log in
               </Link>
             </p>
@@ -43,7 +43,7 @@ export default function SignupPage() {
         </p>
         <p className="mt-8 text-center text-[15px] text-ink-500">
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+          <Link to="/sign-in" className="font-semibold text-brand-700 hover:underline">
             Log in
           </Link>
         </p>

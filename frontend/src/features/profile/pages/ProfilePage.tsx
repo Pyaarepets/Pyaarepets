@@ -23,7 +23,7 @@ export default function ProfilePage() {
   const loadError = loadFailure && !notLoggedIn ? error : null;
 
   useEffect(() => {
-    if (notLoggedIn) navigate("/login?next=/my-profile", { replace: true });
+    if (notLoggedIn) navigate("/sign-in?next=/my-profile", { replace: true });
   }, [notLoggedIn, navigate]);
 
   const setProfile = (p: Profile) => void mutate({ message: p }, { revalidate: false });
@@ -33,7 +33,7 @@ export default function ProfilePage() {
     try {
       await auth.logout();
     } finally {
-      hardNavigate("/login");
+      hardNavigate("/sign-in");
     }
   }
 

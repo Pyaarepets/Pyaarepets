@@ -23,6 +23,7 @@ No application has been released. Versioning starts at the first release (TBD).
 ### [Unreleased]
 
 #### Added
+- Pet Parent login page is now at `/sign-in` (D-025). `/login` is Frappe's standard page again, so `/app` (Desk) login works for staff.
 - **Login, signup and profile (FEAT-001)**. Not deployed anywhere.
   - Backend (Frappe app `pyaarepets` at the repo root):
     - Mobile + OTP signup and login, with OTPs held in the Frappe Redis cache.

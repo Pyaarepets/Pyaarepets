@@ -8,11 +8,11 @@ import { renderWithProviders as render } from "@/test/render";
 const SEND = "pyaarepets.api.auth.send_otp";
 const VERIFY = "pyaarepets.api.auth.verify_otp";
 const sent = (purpose = "login") =>
-  ok({ sent: true, email: "asha@example.com", purpose, expires_in: 300, resend_after: 30 });
+  ok({ sent: true, email: "asha@example.com", purpose, expires_in: 300, resend_after: 300 });
 
 async function requestCode(email = "Asha@Example.com ") {
   await userEvent.type(screen.getByLabelText("Email"), email);
-  await userEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
 
 describe("OtpForm (email OTP)", () => {
@@ -28,10 +28,10 @@ describe("OtpForm (email OTP)", () => {
     const api = mockFrappe({ [SEND]: () => sent(purpose) });
     render(<OtpForm purpose={purpose} onVerified={vi.fn()} />);
     await requestCode();
-    expect(await screen.findByLabelText("6-digit code")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Code")).toBeInTheDocument();
     expect(api.callsTo(SEND)[0]).toMatchObject({ httpMethod: "POST", data: { email: "asha@example.com", purpose } });
     expect(screen.getByText("asha@example.com")).toBeInTheDocument();
-    expect(screen.getByText(/Resend code in 30s/)).toBeInTheDocument();
+    expect(screen.getByText(/Resend code in 5:00/)).toBeInTheDocument();
   });
 
   it("shows server errors and the optional footer (e.g. unknown account)", async () => {
@@ -58,23 +58,23 @@ describe("OtpForm (email OTP)", () => {
           ? frappeError(401, "Incorrect or expired code. Please try again.", "AuthenticationError")
           : ok({ status: "logged_in", user: "asha@example.com" }),
     });
-    render(<OtpForm purpose="login" submitLabel="Verify" onVerified={onVerified} />);
+    render(<OtpForm purpose="login" onVerified={onVerified} />);
     await requestCode();
-    const code = await screen.findByLabelText("6-digit code");
+    const code = await screen.findByLabelText("Code");
 
     await userEvent.type(code, "12");
-    await userEvent.click(screen.getByRole("button", { name: "Verify" }));
-    expect(screen.getByText("Enter the 6-digit code.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText("Enter the code from the email.")).toBeInTheDocument();
 
     await userEvent.clear(code);
     await userEvent.type(code, "1a2b3c4d5e6f7");
     expect(code).toHaveValue("123456");
-    await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Incorrect or expired code. Please try again.")).toBeInTheDocument();
     expect(code).toHaveValue("");
 
     await userEvent.type(code, "654321");
-    await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() =>
       expect(onVerified).toHaveBeenCalledWith({ status: "logged_in", user: "asha@example.com" }, "asha@example.com"),
     );

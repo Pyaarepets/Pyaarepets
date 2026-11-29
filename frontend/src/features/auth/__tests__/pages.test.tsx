@@ -12,14 +12,14 @@ const VERIFY = "pyaarepets.api.auth.verify_otp";
 const SIGNUP = "pyaarepets.api.auth.complete_signup";
 const PROVIDERS = "pyaarepets.api.auth.get_social_login_providers";
 const sent = (purpose: string) =>
-  ok({ sent: true, email: "asha@example.com", purpose, expires_in: 300, resend_after: 30 });
+  ok({ sent: true, email: "asha@example.com", purpose, expires_in: 300, resend_after: 300 });
 const TOKEN = "t".repeat(43);
-const renderLogin = (route = "/login?next=%2Fmy-profile%3Ftab%3D1") => renderWithProviders(<AppRoutes />, { route });
+const renderLogin = (route = "/sign-in?next=%2Fmy-profile%3Ftab%3D1") => renderWithProviders(<AppRoutes />, { route });
 
 async function enterEmailOtp(submit: string) {
   await userEvent.type(screen.getByLabelText("Email"), "asha@example.com");
-  await userEvent.click(screen.getByRole("button", { name: "Email me a code" }));
-  await userEvent.type(await screen.findByLabelText("6-digit code"), "123456");
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(await screen.findByLabelText("Code"), "123456");
   await userEvent.click(screen.getByRole("button", { name: submit }));
 }
 
@@ -59,7 +59,7 @@ describe("Login page", () => {
       [VERIFY]: () => ok({ status: "logged_in", user: "asha@example.com" }),
     });
     renderLogin();
-    await enterEmailOtp("Verify & log in");
+    await enterEmailOtp("Continue");
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile?tab=1"));
     expect(api.callsTo(SEND)[0].data).toEqual({ email: "asha@example.com", purpose: "login" });
   });
@@ -70,8 +70,8 @@ describe("Login page", () => {
       [SEND]: () => sent("login"),
       [VERIFY]: () => ok({ status: "logged_in", user: "u" }),
     });
-    renderLogin("/login?next=https%3A%2F%2Fevil.example");
-    await enterEmailOtp("Verify & log in");
+    renderLogin("/sign-in?next=https%3A%2F%2Fevil.example");
+    await enterEmailOtp("Continue");
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile"));
   });
 
@@ -82,9 +82,9 @@ describe("Login page", () => {
     });
     renderLogin();
     await userEvent.type(screen.getByLabelText("Email"), "new@example.com");
-    await userEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText(/No Pet Parent account found/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Create a Pet Parent account" })).toHaveAttribute("href", "/signup");
+    for (const link of screen.getAllByRole("link", { name: "Create an account" })) expect(link).toHaveAttribute("href", "/signup");
   });
 
   it("password tab uses Frappe's built-in login", async () => {
@@ -104,7 +104,7 @@ describe("Login page", () => {
   it("staff password login goes to Desk (/app), or to Frappe's redirect-to", async () => {
     const staff = { status: 200, body: { message: "Logged In", home_page: "/app" } };
     mockFrappe({ [PROVIDERS]: () => ok([]), login: () => staff });
-    renderLogin("/login");
+    renderLogin("/sign-in");
     await userEvent.click(screen.getByRole("tab", { name: "Password" }));
     await userEvent.type(screen.getByLabelText("Email"), "staff@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "pw-123456");
@@ -117,7 +117,7 @@ describe("Login page", () => {
       [PROVIDERS]: () => ok([]),
       login: () => ({ status: 200, body: { message: "Logged In", home_page: "/app" } }),
     });
-    renderLogin("/login?redirect-to=%2Fapp%2Fpet-parent");
+    renderLogin("/sign-in?redirect-to=%2Fapp%2Fpet-parent");
     await userEvent.click(screen.getByRole("tab", { name: "Password" }));
     await userEvent.type(screen.getByLabelText("Email"), "staff@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "pw-123456");
@@ -137,7 +137,7 @@ describe("Signup page (Pet Parent)", () => {
   it("starts with email verification", async () => {
     mockFrappe({});
     renderWithProviders(<AppRoutes />, { route: "/signup" });
-    expect(await screen.findByRole("heading", { name: "Create your Pet Parent account" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByText(/Service Provider accounts are coming soon/)).toBeInTheDocument();
   });
@@ -146,9 +146,9 @@ describe("Signup page (Pet Parent)", () => {
     mockFrappe({ [SEND]: () => frappeError(417, "An account with this email already exists. Please log in instead.") });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     await userEvent.type(await screen.findByLabelText("Email"), "asha@example.com");
-    await userEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText(/already exists/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Log in" })[0]).toHaveAttribute("href", "/login");
+    expect(screen.getAllByRole("link", { name: "Log in" })[0]).toHaveAttribute("href", "/sign-in");
   });
 
   it("verifies the email (purpose=signup) then shows the details form", async () => {
@@ -158,8 +158,8 @@ describe("Signup page (Pet Parent)", () => {
     });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     await screen.findByLabelText("Email");
-    await enterEmailOtp("Verify email");
-    expect(await screen.findByRole("heading", { name: "Tell us about you" })).toBeInTheDocument();
+    await enterEmailOtp("Continue");
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeInTheDocument();
     expect(screen.getByText(/asha@example.com verified/)).toBeInTheDocument();
     expect(api.callsTo(SEND)[0].data).toEqual({ email: "asha@example.com", purpose: "signup" });
     expect(loadSignupTicket()).toMatchObject({ token: TOKEN, email: "asha@example.com" });

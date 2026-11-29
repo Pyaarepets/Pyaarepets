@@ -20,7 +20,7 @@
 | Auth | Pet Parent signup = email + OTP (Default Outgoing Email Account); login via Email OTP, Frappe email/password (password on Frappe User), Frappe Google; Mobile OTP "coming soon" (D-020) | Accepted |
 | Pet Parent | `Pet Parent` DocType linked 1:1 to Frappe User, Pet Parents only; Service Provider gets its own DocType later; login shows a Pet Parent / Service Provider switch with Service Provider "coming soon" (D-019, D-021) | Accepted |
 | Backend | Frappe Framework **16** + ERPNext **16** (D-003, D-006, D-018); Python 3.14, Node 24 | Accepted |
-| Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/login`, `/signup`, `/my-profile`, `/terms`, `/privacy`); Desk at `/app` (D-022) | Accepted |
+| Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/sign-in`, `/signup`, `/my-profile`, `/terms`, `/privacy`); Desk at `/app` (D-022) | Accepted |
 | Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
 | API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |
 | Application development | Only FEAT-001 (auth/profile) approved early (D-016). Everything else is **blocked** until the founder approves the finalised blueprint. | Policy |
