@@ -36,7 +36,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 
 | Task ID | Module | Description | Priority | Status | Assigned | Start | Completed | Testing | Commit / PR |
 |---|---|---|---|---|---|---|---|---|---|
-| DOC-001 | Documentation | Create Phase 1 documentation system (README, CLAUDE.md, AGENTS.md, docs/00–16) based on repository inspection | P0 | In Review | Claude Code (AI agent) | 2026-11-29 | — | N/A (docs only; links checked, see Testing Log) | Branch `claude/laughing-fermat-1bivpw`; commit: see git log; PR: — |
+| DOC-001 | Documentation | Create Phase 1 documentation system (README, CLAUDE.md, AGENTS.md, docs/00–16) based on repository inspection | P0 | In Review | Claude Code (AI agent) | 2026-11-29 | — | N/A (docs only; links checked, see Testing Log) | Branch `claude/laughing-fermat-1bivpw`; commit `77903fb`; PR: — |
 | FND-001 | Governance | Assign Product Owner, Tech Lead, and team; fill owners in all docs | P0 | Backlog | TBD | — | — | N/A | — |
 | FND-002 | Governance | Enable branch protection on `main` (require PR + review) | P1 | Backlog | TBD (repo admin) | — | — | N/A | — |
 | FND-003 | Repo setup | Add `.gitignore` (Frappe/Python/Node + secrets patterns) | P1 | Backlog | TBD | — | — | N/A | — |
