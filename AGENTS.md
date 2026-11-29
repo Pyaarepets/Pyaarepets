@@ -1,0 +1,68 @@
+# AGENTS.md — Instructions for AI Coding Agents
+
+| Field | Value |
+|---|---|
+| **Purpose** | Canonical operating rules for every AI coding agent (Codex, Copilot, Cursor, Claude, and others) |
+| **Current status** | Active |
+| **Last updated** | 2026-11-29 |
+| **Dependencies** | [README.md](README.md), [Project Handbook](docs/00_PROJECT_HANDBOOK.md) |
+| **Related** | [CLAUDE.md](CLAUDE.md) mirrors these rules for Claude Code |
+
+---
+
+## 1. Project Snapshot
+
+| Item | Value | Source |
+|---|---|---|
+| Phase | Pre-development; founder decision session in progress (DIS-003) | [VERIFIED] |
+| Product | Two-sided pet-care platform (B2C pet parents, B2B providers); pilot in Surat, Gujarat | [STATED by founder] |
+| Application code | None | [VERIFIED] |
+| Backend | Frappe Framework + ERPNext (D-003, D-006) | Accepted |
+| Web frontend | Next.js, React + TypeScript (D-007). Not Frappe UI or Web Pages. | Accepted |
+| Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
+| API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |
+| Application development | **Blocked** until the founder approves the finalised blueprint | Policy |
+| Legacy system | Existing Supabase app, outside this repo, read-only to everyone here | [STATED] |
+| Production access | None granted to agents | Policy |
+
+## 2. Mandatory Onboarding Sequence
+
+Before writing any code or docs, read the following, in this order:
+
+1. `README.md`
+2. `AGENTS.md` (or `CLAUDE.md` for Claude Code)
+3. `docs/00_PROJECT_HANDBOOK.md`
+4. `docs/13_DEVELOPMENT_PROGRESS.md`: current task statuses
+5. `docs/04_SYSTEM_ARCHITECTURE.md`: existing architecture
+6. `docs/15_DECISION_LOG.md`: accepted and pending decisions
+7. Any domain doc relevant to the task (05–12)
+
+**Rule: Never assume an unfinished feature is complete.** Only a tracker row with `Status = Done` and `Testing = Passed`, backed by code in the repo, counts as complete.
+
+## 3. Safety Rules
+
+| # | Rule |
+|---|---|
+| S1 | Do not modify the existing Supabase app, its schema, or its data. |
+| S2 | Do not connect to or query any production database. |
+| S3 | Do not deploy to any environment (dev, staging, or prod) unless a human explicitly authorises it for that specific task. |
+| S4 | Never expose credentials. Do not commit `.env`, `site_config.json` secrets, keys, or tokens. Do not echo them in logs or PRs. |
+| S5 | Never push directly to `main`. Use branches named per [Handbook §5](docs/00_PROJECT_HANDBOOK.md). |
+| S6 | Do not open PRs, merge, or approve unless a human asks you to. |
+| S7 | Do not fabricate. Unknown information is written as **TBD**. Test results are recorded only when the tests were actually run. |
+| S8 | Do not start application development (Frappe, Next.js, or Expo) until the founder explicitly approves the finalised blueprint. |
+| S9 | Business rules and permissions are enforced in the backend. Web and mobile clients must use the shared APIs (D-009). |
+
+## 4. Definition of Done for Any Agent Task
+
+1. Code and docs are committed on a non-`main` branch.
+2. `docs/13_DEVELOPMENT_PROGRESS.md` row is updated (status, dates, testing status, commit/PR link).
+3. `docs/16_CHANGELOG.md` `[Unreleased]` is updated if the change is notable.
+4. Affected technical docs are updated (05, 06, 07, 08, and so on).
+5. Decisions are recorded in `docs/15_DECISION_LOG.md`.
+6. Test commands and actual outcomes are recorded in the tracker's *Testing Log*.
+7. New issues or risks are logged in `docs/14_KNOWN_ISSUES.md`.
+
+## 5. When Information Is Missing
+
+Stop and ask the human, or proceed with the item explicitly marked **TBD** and logged as a pending decision. Never fill gaps with assumptions that look like facts.
