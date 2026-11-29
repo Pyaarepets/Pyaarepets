@@ -16,7 +16,9 @@ def random_mobile() -> str:
 
 def make_pet_parent(full_name="Asha Patel") -> str:
 	frappe.set_user("Administrator")
-	user = accounts.create_pet_parent(f"pp.{frappe.generate_hash(length=8)}@example.com", full_name, random_mobile())
+	user = accounts.create_pet_parent(
+		f"pp.{frappe.generate_hash(length=8)}@example.com", full_name, random_mobile()
+	)
 	frappe.set_user(user)
 	return user
 
@@ -27,7 +29,11 @@ class TestProfile(IntegrationTestCase):
 
 	def test_guest_cannot_access(self):
 		frappe.set_user("Guest")
-		for call in (profile.get_my_profile, lambda: profile.update_my_profile(full_name="X Y"), lambda: profile.set_password("long-enough-1")):
+		for call in (
+			profile.get_my_profile,
+			lambda: profile.update_my_profile(full_name="X Y"),
+			lambda: profile.set_password("long-enough-1"),
+		):
 			with self.assertRaises(frappe.PermissionError):
 				call()
 
@@ -46,7 +52,8 @@ class TestProfile(IntegrationTestCase):
 		self.assertEqual(data["preferred_language"], "en")
 		self.assertRegex(data["name"], r"^PP-\d{4}-\d{5}$")
 		self.assertEqual(
-			data["login_methods"], {"email_otp": True, "email_password": False, "google": True, "mobile_otp": False}
+			data["login_methods"],
+			{"email_otp": True, "email_password": False, "google": True, "mobile_otp": False},
 		)
 		self.assertNotIn("user", data)
 
@@ -54,8 +61,12 @@ class TestProfile(IntegrationTestCase):
 		user = make_pet_parent()
 		mobile = random_mobile()
 		data = profile.update_my_profile(
-			full_name="Asha R Patel", mobile_no=mobile[3:], preferred_language="gu",
-			address="Adajan", city="Surat", pincode="395007",
+			full_name="Asha R Patel",
+			mobile_no=mobile[3:],
+			preferred_language="gu",
+			address="Adajan",
+			city="Surat",
+			pincode="395007",
 		)
 		self.assertEqual(
 			(data["full_name"], data["mobile_no"], data["preferred_language"], data["pincode"]),
@@ -66,7 +77,12 @@ class TestProfile(IntegrationTestCase):
 
 	def test_invalid_updates_rejected(self):
 		make_pet_parent()
-		for kwargs in ({"pincode": "12345"}, {"full_name": "A"}, {"preferred_language": "klingon"}, {"mobile_no": "123"}):
+		for kwargs in (
+			{"pincode": "12345"},
+			{"full_name": "A"},
+			{"preferred_language": "klingon"},
+			{"mobile_no": "123"},
+		):
 			with self.subTest(**kwargs):
 				with self.assertRaises(frappe.ValidationError):
 					profile.update_my_profile(**kwargs)

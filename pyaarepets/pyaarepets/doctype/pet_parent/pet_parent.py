@@ -63,7 +63,9 @@ class PetParent(Document):
 			frappe.throw(_(str(e)), title=_("Invalid Mobile Number"))
 
 		if frappe.db.exists(self.doctype, {"mobile_no": self.mobile_no, "name": ("!=", self.name)}):
-			frappe.throw(_("This mobile number is already used by another account."), frappe.UniqueValidationError)
+			frappe.throw(
+				_("This mobile number is already used by another account."), frappe.UniqueValidationError
+			)
 
 		# A changed number is no longer verified.
 		if not self.is_new() and self.has_value_changed("mobile_no"):

@@ -1,13 +1,13 @@
 """Pure unit tests (no database). Run with either:
 
-    python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py"   (from backend/pyaarepets)
-    bench --site <test-site> run-tests --app pyaarepets
+python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py"   (from backend/pyaarepets)
+bench --site <test-site> run-tests --app pyaarepets
 """
 
 import unittest
 
-from pyaarepets.utils.otp import OTP_LENGTH, generate_otp, hash_otp, is_valid_otp_format, otp_matches
 from pyaarepets.utils.masking import mask_email
+from pyaarepets.utils.otp import OTP_LENGTH, generate_otp, hash_otp, is_valid_otp_format, otp_matches
 from pyaarepets.utils.phone import InvalidMobileNumber, mask_mobile, normalize_indian_mobile
 
 

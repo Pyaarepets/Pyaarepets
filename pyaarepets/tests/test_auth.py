@@ -96,8 +96,13 @@ class TestSendOtp(AuthTestCase):
 	def test_login_rejected_for_staff_user_without_pet_parent(self):
 		frappe.set_user("Administrator")
 		staff = frappe.get_doc(
-			{"doctype": "User", "email": random_email("staff"), "first_name": "Staff", "send_welcome_email": 0,
-			 "roles": [{"role": "System Manager"}]}
+			{
+				"doctype": "User",
+				"email": random_email("staff"),
+				"first_name": "Staff",
+				"send_welcome_email": 0,
+				"roles": [{"role": "System Manager"}],
+			}
 		).insert()
 		frappe.set_user("Guest")
 		with self.assertRaises(frappe.DoesNotExistError):
@@ -193,7 +198,9 @@ class TestCompleteSignup(AuthTestCase):
 			with self.subTest(name=name, mobile=mobile):
 				with self.assertRaises(frappe.ValidationError):
 					auth.complete_signup(token, name, mobile, accept_terms=1)
-		self.assertEqual(auth.complete_signup(token, "Asha", random_mobile(), accept_terms=1)["status"], "logged_in")
+		self.assertEqual(
+			auth.complete_signup(token, "Asha", random_mobile(), accept_terms=1)["status"], "logged_in"
+		)
 		with self.assertRaises(frappe.AuthenticationError):
 			auth.complete_signup(token, "Asha", random_mobile(), accept_terms=1)
 
@@ -210,7 +217,9 @@ class TestCompleteSignup(AuthTestCase):
 		token = auth.verify_otp(email, self.request_otp(email, "signup"))["signup_token"]
 		self.signup(email=random_email())
 		frappe.set_user("Administrator")
-		frappe.get_doc({"doctype": "User", "email": email, "first_name": "X", "send_welcome_email": 0}).insert()
+		frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": "X", "send_welcome_email": 0}
+		).insert()
 		frappe.set_user("Guest")
 		with self.assertRaises(frappe.ValidationError):
 			auth.complete_signup(token, "Asha", random_mobile(), accept_terms=1)

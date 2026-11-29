@@ -1,3 +1,61 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.py~
+
+# Distribution / packaging
+.Python
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+tags
+MANIFEST
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# IDEs and editors
+.vscode/
+.vs/
+.idea/
+.kdev4/
+*.kdev4
+*.DS_Store
+*.swp
+*.comp.js
+.wnf-lang-status
+*debug.log
+
+# Helix Editor
+.helix/
+
+# Aider AI Chat
+.aider*
+
+
+# --- PyaarePets additions ---
 # Secrets: never commit (docs/10_SECURITY_GUIDELINES.md)
 .env
 .env.*
@@ -6,22 +64,6 @@ site_config.json
 *.pem
 *.key
 
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-.pytest_cache/
-.ruff_cache/
-
-# Node / Next.js (see also web/.gitignore)
-node_modules/
+# Next.js web app (see also web/.gitignore)
 .next/
 *.tsbuildinfo
-
-# Local tooling / OS
-.DS_Store
-.idea/
-.vscode/
-*.log

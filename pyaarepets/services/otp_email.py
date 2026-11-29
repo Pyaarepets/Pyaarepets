@@ -20,8 +20,10 @@ SUBJECTS = {
 
 
 def is_dev_mode() -> bool:
-	return bool(frappe.conf.get("developer_mode")) or bool(getattr(frappe, "in_test", False)) or bool(
-		frappe.flags.in_test
+	return (
+		bool(frappe.conf.get("developer_mode"))
+		or bool(getattr(frappe, "in_test", False))
+		or bool(frappe.flags.in_test)
 	)
 
 

@@ -25,7 +25,9 @@ class IntegrationTestPetParent(IntegrationTestCase):
 	def make(self, **kw):
 		frappe.set_user("Administrator")
 		user = accounts.create_pet_parent(
-			kw.get("email") or random_email(), kw.get("full_name", "Asha Patel"), kw.get("mobile") or random_mobile()
+			kw.get("email") or random_email(),
+			kw.get("full_name", "Asha Patel"),
+			kw.get("mobile") or random_mobile(),
 		)
 		return frappe.get_doc("Pet Parent", {"user": user})
 
@@ -45,7 +47,9 @@ class IntegrationTestPetParent(IntegrationTestCase):
 		self.assertTrue(doc.accepted_terms_on)
 
 	def test_normalisation(self):
-		doc = self.make(full_name="  Ravi   Shah ", email=" Ravi.Shah.%s@Example.com " % frappe.generate_hash(length=4))
+		doc = self.make(
+			full_name="  Ravi   Shah ", email=" Ravi.Shah.%s@Example.com " % frappe.generate_hash(length=4)
+		)
 		self.assertEqual(doc.full_name, "Ravi Shah")
 		self.assertEqual(doc.email, doc.email.lower().strip())
 		self.assertTrue(doc.mobile_no.startswith("+91"))
@@ -74,7 +78,12 @@ class IntegrationTestPetParent(IntegrationTestCase):
 
 	def test_system_fields_immutable(self):
 		doc = self.make()
-		for field, value in [("email", random_email()), ("email_verified", 0), ("mobile_verified", 1), ("user", "Administrator")]:
+		for field, value in [
+			("email", random_email()),
+			("email_verified", 0),
+			("mobile_verified", 1),
+			("user", "Administrator"),
+		]:
 			with self.subTest(field=field):
 				doc.reload()
 				doc.set(field, value)
@@ -97,4 +106,6 @@ class IntegrationTestPetParent(IntegrationTestCase):
 		doc = self.make()
 		doc.full_name = "Asha R Patel"
 		doc.save()
-		self.assertEqual(frappe.db.get_value("User", doc.user, ["first_name", "last_name"]), ("Asha", "R Patel"))
+		self.assertEqual(
+			frappe.db.get_value("User", doc.user, ["first_name", "last_name"]), ("Asha", "R Patel")
+		)

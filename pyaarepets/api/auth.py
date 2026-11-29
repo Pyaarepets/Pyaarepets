@@ -91,7 +91,12 @@ def complete_signup(signup_token: str, full_name: str, mobile_no: str, accept_te
 
 def _safe_redirect(redirect_to: str | None) -> str:
 	"""Only same-site relative paths, to avoid open redirects."""
-	if not redirect_to or not redirect_to.startswith("/") or redirect_to.startswith("//") or "\\" in redirect_to:
+	if (
+		not redirect_to
+		or not redirect_to.startswith("/")
+		or redirect_to.startswith("//")
+		or "\\" in redirect_to
+	):
 		return "/profile"
 	return redirect_to
 

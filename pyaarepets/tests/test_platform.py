@@ -70,9 +70,11 @@ class TestOtpEmail(IntegrationTestCase):
 	"""Delivery through the site's Default Outgoing Email Account (e.g. Gmail)."""
 
 	def test_sends_via_frappe_sendmail_with_redaction(self):
-		with patch.object(otp_email, "has_outgoing_account", return_value=True), patch.object(
-			otp_email, "is_dev_mode", return_value=False
-		), patch.object(frappe, "sendmail") as sendmail:
+		with (
+			patch.object(otp_email, "has_outgoing_account", return_value=True),
+			patch.object(otp_email, "is_dev_mode", return_value=False),
+			patch.object(frappe, "sendmail") as sendmail,
+		):
 			otp_email.send_otp_email("asha@example.com", "482913", "signup")
 		kwargs = sendmail.call_args.kwargs
 		self.assertEqual(kwargs["recipients"], ["asha@example.com"])
@@ -82,24 +84,32 @@ class TestOtpEmail(IntegrationTestCase):
 		self.assertTrue(kwargs["redact_message_after_send"])
 
 	def test_login_subject(self):
-		with patch.object(otp_email, "has_outgoing_account", return_value=True), patch.object(
-			otp_email, "is_dev_mode", return_value=False
-		), patch.object(frappe, "sendmail") as sendmail:
+		with (
+			patch.object(otp_email, "has_outgoing_account", return_value=True),
+			patch.object(otp_email, "is_dev_mode", return_value=False),
+			patch.object(frappe, "sendmail") as sendmail,
+		):
 			otp_email.send_otp_email("asha@example.com", "482913", "login")
 		self.assertEqual(sendmail.call_args.kwargs["subject"], "Your PyaarePets login code")
 
 	def test_production_without_outgoing_account_fails_closed(self):
-		with patch.object(otp_email, "has_outgoing_account", return_value=False), patch.object(
-			otp_email, "is_dev_mode", return_value=False
-		), patch.object(frappe, "sendmail") as sendmail, patch.object(frappe, "log_error"):
+		with (
+			patch.object(otp_email, "has_outgoing_account", return_value=False),
+			patch.object(otp_email, "is_dev_mode", return_value=False),
+			patch.object(frappe, "sendmail") as sendmail,
+			patch.object(frappe, "log_error"),
+		):
 			with self.assertRaises(frappe.ValidationError):
 				otp_email.send_otp_email("asha@example.com", "482913", "signup")
 		sendmail.assert_not_called()
 
 	def test_dev_mode_prints_masked_email_and_tolerates_missing_account(self):
-		with patch.object(otp_email, "has_outgoing_account", return_value=False), patch.object(
-			otp_email, "is_dev_mode", return_value=True
-		), patch("builtins.print") as printed, patch.object(frappe, "sendmail") as sendmail:
+		with (
+			patch.object(otp_email, "has_outgoing_account", return_value=False),
+			patch.object(otp_email, "is_dev_mode", return_value=True),
+			patch("builtins.print") as printed,
+			patch.object(frappe, "sendmail") as sendmail,
+		):
 			otp_email.send_otp_email("asha.patel@gmail.com", "482913", "signup")
 		line = printed.call_args[0][0]
 		self.assertIn("DEV ONLY", line)
@@ -197,7 +207,9 @@ class TestGoogleSocialLogin(IntegrationTestCase):
 		self.assertEqual(url.netloc, "accounts.google.com")
 		qs = parse_qs(url.query)
 		self.assertEqual(qs["client_id"], ["test-client-id.apps.googleusercontent.com"])
-		self.assertTrue(qs["redirect_uri"][0].endswith("/api/method/frappe.integrations.oauth2_logins.login_via_google"))
+		self.assertTrue(
+			qs["redirect_uri"][0].endswith("/api/method/frappe.integrations.oauth2_logins.login_via_google")
+		)
 		self.assertIn("email", qs["scope"][0])
 		state = qs["state"][0]
 		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/profile")
@@ -228,7 +240,9 @@ class TestPasswordPolicy(IntegrationTestCase):
 		# Set directly so the test also works on sites that never ran the setup wizard.
 		keys = ("enable_password_policy", "minimum_password_score")
 		old = {k: frappe.db.get_single_value("System Settings", k) for k in keys}
-		frappe.db.set_single_value("System Settings", {"enable_password_policy": 1, "minimum_password_score": 4})
+		frappe.db.set_single_value(
+			"System Settings", {"enable_password_policy": 1, "minimum_password_score": 4}
+		)
 		frappe.clear_cache()
 		try:
 			with self.assertRaises(frappe.ValidationError):
@@ -250,10 +264,18 @@ class TestMigrationPatch(IntegrationTestCase):
 	def test_row_mapping(self):
 		frappe.set_user("Administrator")
 		email = random_email("legacy")
-		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Legacy", "send_welcome_email": 0}).insert()
+		frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": "Legacy", "send_welcome_email": 0}
+		).insert()
 		row = {
-			"user": email, "full_name": "Legacy Parent", "mobile_no": random_mobile(), "email": None,
-			"city": "Surat", "pincode": "395007", "preferred_language": "Gujarati", "accepted_terms_on": None,
+			"user": email,
+			"full_name": "Legacy Parent",
+			"mobile_no": random_mobile(),
+			"email": None,
+			"city": "Surat",
+			"pincode": "395007",
+			"preferred_language": "Gujarati",
+			"accepted_terms_on": None,
 		}
 		name = migration.migrate_row(row)
 		doc = frappe.get_doc("Pet Parent", name)
