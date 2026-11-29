@@ -34,6 +34,20 @@ class TestInstall(IntegrationTestCase):
 		install.after_install()
 		self.assertEqual(frappe.db.get_single_value("Website Settings", "disable_signup"), 1)
 
+	def test_install_and_migrate_remove_sent_via_erpnext_footer(self):
+		from frappe.email.email_body import get_footer
+
+		for hook in (install.after_install, install.after_migrate):
+			frappe.db.set_single_value("System Settings", "disable_standard_email_footer", 0)
+			frappe.db.set_default("disable_standard_email_footer", 0)
+			self.assertIn("ERPNext", get_footer(None))  # reproduces the founder's report
+
+			hook()
+			self.assertEqual(
+				frappe.db.get_single_value("System Settings", "disable_standard_email_footer"), 1
+			)
+			self.assertNotIn("ERPNext", get_footer(None))
+
 	def test_pet_parents_are_website_users(self):
 		self.assertEqual(frappe.db.get_value("User", make_pet_parent(), "user_type"), "Website User")
 
@@ -124,6 +138,8 @@ class TestOtpEmail(IntegrationTestCase):
 		self.assertIn("123456", html)
 		self.assertIn("It expires in 5 minutes.", html)
 		self.assertIn("If you didn't request it, ignore this email.", html)
+		self.assertIn("Sent via PyaarePets", html)
+		self.assertNotIn("ERPNext", html)
 
 	def test_outgoing_account_problem(self):
 		from frappe.email.doctype.email_account.email_account import EmailAccount

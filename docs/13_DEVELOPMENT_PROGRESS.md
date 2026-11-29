@@ -103,6 +103,10 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-11-29 | FEAT-011 | Backend after removing unused SMS code (−4 tests) and moving test helpers | Local v16 | Pure tests broke when helpers imported Frappe in `tests/__init__.py`; moved to `tests/utils.py`. Final **73/73** (66 + 7) | Claude Code |
 | 2026-11-29 | FEAT-011 | pre-commit (all files) + Frappe semgrep (whole repo incl. `frontend/`) | Local | 12/12 hooks; semgrep 2 findings in Doppio's `www/frontend.py` (dev-only guest method, untranslated message) → fixed → **0** | Claude Code |
 | 2026-11-29 | FEAT-011b | Baseline frontend 92/92; after the move (git mv) and API split: typecheck (relative `./ui` imports fixed), oxlint, `vitest` **93/93** (+1 shared-helper test), build OK, e2e against Frappe **12/12** | Local v16 | Passed | Claude Code |
+| 2026-11-29 | FEAT-001 | `bench --site test16.localhost run-tests --app pyaarepets` (incl. new footer test, email-account checks) | Local Frappe 16 + ERPNext 16 | 67/67 + 7/7 pure passed | Claude Code |
+| 2026-11-29 | FEAT-001 | `yarn test`, `tsc`, `oxlint`, `yarn build` (incl. logged-in home, /sign-in and /signup redirect tests) | Local, Node 22 | 101/101 passed; typecheck, lint, build OK | Claude Code |
+| 2026-11-29 | FEAT-001 | `pre-commit run --all-files`; Frappe semgrep rules | Local | Passed; 0 findings | Claude Code |
+| 2026-11-29 | FEAT-001 | Browser e2e `node e2e/auth-flow.e2e.cjs` against Frappe 16 | Local Frappe 16 | Steps 1–11 passed (incl. logo → My profile when logged in, /sign-in and /signup redirect); step 12 failed due to a test-order bug, which was fixed; the re-run was stopped at the founder's request | Claude Code |
 
 ## 6. Blockers
 

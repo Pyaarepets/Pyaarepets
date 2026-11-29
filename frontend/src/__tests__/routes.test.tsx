@@ -7,14 +7,6 @@ import { renderWithProviders } from "@/test/render";
 const at = (route: string) => renderWithProviders(<AppRoutes />, { route });
 
 describe("routes served by Frappe at pyaarepets.com", () => {
-  it("home links to signup and login and lists services", () => {
-    at("/");
-    expect(screen.getByRole("link", { name: "Create free account" })).toHaveAttribute("href", "/signup");
-    expect(screen.getByRole("link", { name: "I already have an account" })).toHaveAttribute("href", "/sign-in");
-    expect(screen.getByRole("list", { name: "Services" }).children.length).toBeGreaterThanOrEqual(8);
-    expect(document.title).toBe("PyaarePets");
-  });
-
   it("terms page shows the founder-supplied Terms & Conditions in full", () => {
     at("/terms");
     expect(screen.getByRole("heading", { level: 1, name: "Terms & Conditions" })).toBeInTheDocument();

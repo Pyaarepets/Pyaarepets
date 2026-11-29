@@ -57,6 +57,7 @@ def render_message(otp: str) -> str:
   <p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:16px 0">{otp}</p>
   <p>It expires in {minutes} minutes.</p>
   <p style="color:#6b6678;font-size:13px">If you didn't request it, ignore this email.</p>
+  <p style="color:#6b6678;font-size:12px;margin-top:24px">Sent via PyaarePets</p>
 </div>
 """
 

@@ -14,6 +14,15 @@ export const frappeError = (status: number, message: string, exc_type = "Validat
   body: { exc_type, _server_messages: JSON.stringify([JSON.stringify({ message })]) },
 });
 
+/**
+ * Act as a logged-in user: sets Frappe's `user_id` cookie and returns the handler for the
+ * session check frappe-react-sdk makes. Use as `mockFrappe({ ...loggedInAs(), ... })`.
+ */
+export function loggedInAs(user: string = PROFILE.email) {
+  document.cookie = `user_id=${user}; path=/`;
+  return { "frappe.auth.get_logged_user": () => ok(user) };
+}
+
 export function mockFrappe(handlers: Record<string, Handler>) {
   const calls: Call[] = [];
   server.use(

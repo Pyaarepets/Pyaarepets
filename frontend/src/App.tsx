@@ -1,6 +1,7 @@
 import { FrappeProvider } from "frappe-react-sdk";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { Logo } from "@/components/Logo";
+import { GuestOnly } from "@/features/auth/components/GuestOnly";
 import Home from "@/features/home/pages/HomePage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import PrivacyPage from "@/features/legal/pages/PrivacyPage";
@@ -16,8 +17,22 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/sign-in" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route
+        path="/sign-in"
+        element={
+          <GuestOnly>
+            <LoginPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <GuestOnly>
+            <SignupPage />
+          </GuestOnly>
+        }
+      />
       <Route path="/my-profile" element={<ProfilePage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />

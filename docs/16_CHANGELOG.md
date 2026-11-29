@@ -23,6 +23,9 @@ No application has been released. Versioning starts at the first release (TBD).
 ### [Unreleased]
 
 #### Added
+- Emails no longer say "Sent via ERPNext": the app turns on Frappe's System Settings > Disable Standard Email Footer on install and migrate; the sign-in email ends with "Sent via PyaarePets".
+- When logged in, the home page shows **My profile** instead of Log in / Sign up, and `/sign-in` and `/signup` go straight to `/my-profile`. The home page's "Create free account" and "I already have an account" buttons are removed.
+- Sign-in emails: one subject ("Your PyaarePets sign-in code"), resend after 5 minutes, and a clear error ("We can't send email right now. Please try again later.") plus an Error Log entry when the outgoing Email Account cannot be used. All non-field errors use one shared `ErrorAlert` component.
 - Pet Parent login page is now at `/sign-in` (D-025). `/login` is Frappe's standard page again, so `/app` (Desk) login works for staff.
 - **Login, signup and profile (FEAT-001)**. Not deployed anywhere.
   - Backend (Frappe app `pyaarepets` at the repo root):
