@@ -22,7 +22,7 @@ Agents and developers must register every DocType here **in the same PR** that c
 
 | Module | App folder | Description | DocTypes | Status |
 |---|---|---|---|---|
-| PyaarePets | `backend/pyaarepets/pyaarepets/pyaarepets/` | Accounts and profiles (more to follow) | PyaarePets Profile | Implemented |
+| PyaarePets | `pyaarepets/pyaarepets/` | Accounts and profiles (more to follow) | PyaarePets Profile | Implemented |
 
 The module is named "PyaarePets" because "Accounts" would clash with ERPNext's Accounts module.
 

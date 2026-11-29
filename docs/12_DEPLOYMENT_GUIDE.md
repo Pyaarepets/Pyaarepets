@@ -38,8 +38,9 @@ bench init --frappe-branch version-15 frappe-bench
 cd frappe-bench
 bench get-app --branch version-15 erpnext
 
-# 2. PyaarePets app (lives in this repo under backend/pyaarepets, D-012)
-ln -s /path/to/Pyaarepets/backend/pyaarepets apps/pyaarepets
+# 2. PyaarePets app (the repo root IS the Frappe app, D-012)
+bench get-app https://github.com/Pyaarepets/Pyaarepets --branch <branch>
+# or, for local editing: ln -s /path/to/Pyaarepets apps/pyaarepets
 echo pyaarepets >> sites/apps.txt
 ./env/bin/pip install -e apps/pyaarepets
 
@@ -63,6 +64,13 @@ Notes:
 - `FRAPPE_URL` is read when Next.js **builds**, because rewrites are compiled. Rebuild after changing it.
 - Frappe picks the site from the Host header. Locally, `bench use <site>` and `serve_default_site` make `localhost` resolve. In production, set `host_name` and DNS so the proxied host maps to the site (KI-013).
 - In some sandboxed environments, `yarn install` for Frappe's desk assets fails if `codeload.github.com` is blocked. The API and tests still work without those assets; the Desk UI won't render.
+
+## 4a. Frappe Cloud
+
+- The repository root holds `pyproject.toml` and the `pyaarepets/` package, which is what Frappe Cloud validates.
+- In Frappe Cloud → Bench Group → Apps → Add App, choose the GitHub repo and the **branch that contains the app**. `main` has only the initial README until a PR is merged. Use `claude/laughing-fermat-1bivpw` for trials, or merge first.
+- Install ERPNext v15 and PyaarePets on the site. The Next.js `web/` folder is ignored by Frappe and is hosted separately (D-005).
+- Verified locally on 2026-11-29: an editable install from the repo root, and a wheel build that contains only the `pyaarepets` package (no `web/`).
 
 ## 5. Production Checklist for Auth (FEAT-001), to be done before launch
 

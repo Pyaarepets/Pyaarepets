@@ -49,7 +49,8 @@
 - [ ] Add an entry under `[Unreleased]` in `docs/16_CHANGELOG.md` for user-visible or notable changes.
 - [ ] Update the technical docs you affected (DocType Catalog, API, DB Design, Roles, and so on).
 - [ ] Record any significant decision in `docs/15_DECISION_LOG.md`.
-- [ ] Record the commands you ran and the actual test results. If tests were not run, write `Not run`.
+- [ ] Write tests for the change (backend + React), run the full suite before and after, and record the commands and actual results (§7). If tests were not run, write `Not run`.
+- [ ] If the change alters an existing flow, confirm it with the founder **before** implementing (§8).
 - [ ] Add new bugs, limitations, or risks you found to `docs/14_KNOWN_ISSUES.md`.
 - [ ] Update the `Last updated` date of every doc you edited.
 
@@ -62,7 +63,7 @@
 ## 6. Commands
 
 ```bash
-# Backend pure unit tests (no Frappe needed), from backend/pyaarepets
+# Backend pure unit tests (no Frappe needed), from the repo root
 python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py" -t .
 # Backend integration tests (local bench with the app installed; see docs/12 §4)
 bench --site <test-site> run-tests --app pyaarepets
@@ -73,3 +74,22 @@ E2E_OTP_LOG=<frappe console log> npm run test:e2e
 ```
 
 Local setup: [Deployment Guide §4](docs/12_DEPLOYMENT_GUIDE.md).
+
+## 7. Testing Policy (founder rule, 2026-11-29). MANDATORY
+
+1. **Every change ships with automated tests.** That covers new features, bug fixes and UI changes:
+   - Backend (Frappe): unit and/or integration tests in `pyaarepets/tests/` for every API, DocType rule, permission and service function.
+   - Web (React/Next.js): component/page tests with Vitest + React Testing Library in `web/src/**/__tests__/` for every page, component, form validation, API call and redirect.
+   - User flows: extend the browser e2e test (`web/e2e/`) when a flow changes.
+2. **Confirm "working" before changing anything.** Run the full suite first and report the baseline (for example "backend 53/53, web 93/93, e2e 12/12 passing"). If the baseline is not green, stop and report before making changes.
+3. **Confirm "working" after the change.** Run the full suite again and report the real results in the reply and in `docs/13` (Testing Log).
+4. **Never delete, skip or weaken a test to make it pass.** If a test must change because behaviour changed, say so explicitly and get approval (rule 8).
+5. Never record a test as passed unless it was actually run.
+
+## 8. Change-Control Policy (founder rule, 2026-11-29). MANDATORY
+
+- **Any change to an existing, working flow must be described to the founder and confirmed _before_ it is implemented.** "Existing flow" includes signup, login, profile, Terms text, and anything else marked implemented in `docs/13`.
+- The description must say what changes, why, what the user will see differently, and which tests will change.
+- Wait for an explicit "yes" before coding. Bug fixes that restore documented behaviour may proceed, but must be reported.
+- New features still need the founder's approval to start (D-016 / blueprint rule).
+

@@ -18,9 +18,11 @@ This document makes sure every feature is verified, and that recorded test resul
 
 | Suite | Location | Count | Last result |
 |---|---|---|---|
-| Backend pure unit | `backend/pyaarepets/pyaarepets/tests/test_utils_pure.py` | 7 | Passed 2026-11-29 |
-| Backend integration (real DB + Redis) | `backend/pyaarepets/pyaarepets/tests/test_auth_profile.py` | 27 | Passed 2026-11-29 |
-| Web unit (vitest) | `web/src/lib/__tests__/` | 29 | Passed 2026-11-29 |
+| Backend pure unit | `pyaarepets/tests/test_utils_pure.py` | 7 | Passed 2026-11-29 |
+| Backend integration: auth & profile (real DB + Redis) | `pyaarepets/tests/test_auth_profile.py` | 27 | Passed 2026-11-29 |
+| Backend integration: install hooks, permission hooks, SMS modes, dev OTP, Google Social Login Key, password policy | `pyaarepets/tests/test_platform.py` | 19 | Passed 2026-11-29 |
+| Web unit: validators, API client, wrappers, ticket storage | `web/src/lib/__tests__/` | 46 | Passed 2026-11-29 |
+| Web React component/page tests (Vitest + React Testing Library, jsdom) | `web/src/components/__tests__/`, `web/src/app/__tests__/` | 47 | Passed 2026-11-29 |
 | Web typecheck / lint / build | `web/` | — | Passed 2026-11-29 |
 | End-to-end (browser + real Frappe) | `web/e2e/auth-flow.e2e.cjs` | 12 steps | Passed 2026-11-29 |
 
@@ -30,9 +32,9 @@ These were run in a throwaway local environment (Frappe 15.128.0, ERPNext 15.127
 
 | Level | Tool / command | Scope |
 |---|---|---|
-| Backend pure unit | `python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py" -t .` (from `backend/pyaarepets`) | Phone normalisation, OTP hashing; no Frappe needed |
+| Backend pure unit | `python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py" -t .` (from the repo root) | Phone normalisation, OTP hashing; no Frappe needed |
 | Backend integration | `bench --site <test-site> run-tests --app pyaarepets` | APIs, DocType validation, permissions, Redis OTP store. SMS and session creation are stubbed. |
-| Web unit | `cd web && npm test` | Validators, safe redirects, Frappe error parsing |
+| Web unit + React | `cd web && npm test` | Validators, API client and every API wrapper, OTP form, password form, Google button, login/signup/profile pages, middleware redirects, Terms page content |
 | Web static | `npm run typecheck && npm run lint && npm run build` | Types, lint, production build |
 | E2E | `cd web && E2E_OTP_LOG=<frappe console log> npm run test:e2e` | Real browser → Next.js → Frappe: signup, login (OTP and password), profile edit, email rename, set password, logout, access control |
 | Manual / UAT | Checklist (TBD) | Google login once a Social Login Key exists (FEAT-003); real SMS once D-015 is decided |
@@ -42,8 +44,9 @@ These were run in a throwaway local environment (Frappe 15.128.0, ERPNext 15.127
 - Tests run on a **dedicated local test site** with synthetic data. Never against staging or production.
 - The site needs `allow_tests: true`. E2E needs `developer_mode: 1`, so OTPs go to the server log instead of SMS.
 - `pyaarepets_dev_fixed_otp` (dev only, ignored unless `developer_mode`) can be used for deterministic e2e runs. Never set it on a shared or production site.
+- **Mandatory (founder rule):** every change ships with backend and React tests. Run the full suite before (baseline) and after every change and report both. Never weaken tests to pass. See CLAUDE.md §7 and §8.
 - **Record only actual results.** If tests were not run, record `Not Run`.
-- Not covered by automated tests yet: real Google OAuth round-trip, real SMS delivery, rate limits at the HTTP layer (Frappe's IP limiter is bypassed when functions are called directly in tests).
+- Not covered by automated tests yet: the real Google OAuth round-trip with Google's servers (the authorize URL and state are tested), real SMS delivery, rate limits at the HTTP layer (Frappe's IP limiter is bypassed when functions are called directly in tests).
 
 ## 5. Recording Results
 

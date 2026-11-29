@@ -16,7 +16,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 
 ## 2. Current Status
 
-10 accepted, 3 provisional (implemented by the CTO pending founder review), 4 pending. The founder decision session reached Topic 5, then paused on 2026-11-29 so the founder could start login/signup/profile development first (D-016).
+11 accepted, 2 provisional (implemented by the CTO pending founder review), 4 pending. The founder decision session reached Topic 5, then paused on 2026-11-29 so the founder could start login/signup/profile development first (D-016).
 
 ## 3. Decision Statuses
 
@@ -37,7 +37,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-009 | Shared API layer and consistent auth/permissions across web and mobile | **Accepted** | 2026-11-29 | Founder |
 | D-010 | Which ERPNext modules are used | Proposed | — | Pending; decide per module |
 | D-011 | Authentication: mobile + OTP signup; OTP, Google and email/password login | **Accepted** | 2026-11-29 | Founder |
-| D-012 | Repository structure: monorepo (`backend/`, `web/`, later `mobile/`) | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
+| D-012 | Repository structure: Frappe app at repo root; `web/` (and later `mobile/`) as sub-folders | **Accepted** | 2026-11-29 | Founder (Frappe Cloud requires `pyproject.toml` at the app root) |
 | D-013 | Guest (unauthenticated) OTP endpoints, rate limited | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
 | D-014 | Web session: same-origin proxy to Frappe, Frappe `sid` cookie | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
 | D-015 | SMS gateway provider for OTP | Proposed | — | Pending |
@@ -139,10 +139,10 @@ This document preserves *why* things are the way they are. Agents must not rever
 
 ### D-012: Repository structure (Provisional)
 
-- **Status:** Provisional (2026-11-29). Chosen by the CTO to unblock FEAT-001; awaiting founder review.
-- **Decision:** one monorepo. `backend/pyaarepets/` holds the Frappe app (installed into a bench by symlink or `bench get-app`), `web/` holds Next.js, and `mobile/` will hold Expo later.
+- **Status:** Accepted (2026-11-29). The first version put the app in `backend/pyaarepets/`. Frappe Cloud rejected it ("pyproject.toml does not exist in app directory"), and the founder asked for `pyproject.toml` at the app root.
+- **Decision:** the repository root **is** the Frappe app (`pyproject.toml`, `pyaarepets/`). `web/` holds Next.js; `mobile/` will hold Expo later.
 - **Why:** API contracts, docs and the three clients change together. One PR can update all of them (mitigates KI-007).
-- **Trade-off:** Frappe Cloud and `bench get-app` normally expect the app at the repo root. Deployment may need a sub-directory install or a split later (KI-012).
+- **Trade-off:** the Frappe app's repo also carries the web code. Frappe ignores it, and the Python wheel contains only `pyaarepets/` (verified).
 
 ### D-013: Guest OTP endpoints (Provisional)
 
@@ -186,7 +186,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 
 ## 7. Pending Decisions
 
-D-004, D-005, D-010, D-015; founder review of the provisional D-012, D-013 and D-014; and founder session Topics 5 (remaining parts) to 17.
+D-004, D-005, D-010, D-015; founder review of the provisional D-013 and D-014; and founder session Topics 5 (remaining parts) to 17.
 
 ## 8. Related Documents
 

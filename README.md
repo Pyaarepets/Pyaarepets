@@ -28,7 +28,7 @@ Rollout: **pilot in Surat, Gujarat**, then the rest of Gujarat, then other India
 
 | Path | What it is | Status |
 |---|---|---|
-| `backend/pyaarepets/` | Custom Frappe app: mobile + OTP signup and login, profile APIs, `PyaarePets Profile` DocType | Implemented, tested locally |
+| `pyproject.toml`, `pyaarepets/` | Custom Frappe app at the repo root (required by Frappe Cloud): mobile + OTP signup and login, profile APIs, `PyaarePets Profile` DocType | Implemented, tested locally |
 | `web/` | Next.js web app: home, login, signup, profile | Implemented, tested locally |
 | `mobile/` | React Native + Expo app | Not started |
 | `docs/` | Project documentation (source of truth) | Active |

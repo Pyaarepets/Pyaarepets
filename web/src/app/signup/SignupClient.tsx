@@ -209,7 +209,7 @@ function DetailsForm({
           <span>
             I agree to the{" "}
             <Link href="/terms" className="font-medium text-brand-700 underline" target="_blank">
-              Terms of Service
+              Terms &amp; Conditions
             </Link>{" "}
             and{" "}
             <Link href="/privacy" className="font-medium text-brand-700 underline" target="_blank">

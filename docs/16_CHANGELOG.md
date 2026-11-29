@@ -24,7 +24,7 @@ No application has been released. Versioning starts at the first release (TBD).
 
 #### Added
 - **Login, signup and profile (FEAT-001)**. Not deployed anywhere.
-  - Backend (Frappe app `pyaarepets` in `backend/pyaarepets`):
+  - Backend (Frappe app `pyaarepets` at the repo root):
     - Mobile + OTP signup and login, with OTPs held in the Frappe Redis cache.
     - `PyaarePets Profile` DocType and `Pet Parent` / `Service Provider` roles.
     - Profile APIs, plus password setup for Frappe's built-in email/password login.
@@ -32,6 +32,13 @@ No application has been released. Versioning starts at the first release (TBD).
   - Web (Next.js 15 in `web/`): home, `/login`, `/signup` and `/profile` pages, plus placeholder `/terms` and `/privacy`.
   - Tests: backend 34, web unit 29, browser e2e 12 steps.
 - Root `.gitignore` (FND-003).
+- Terms & Conditions page with the founder-supplied text (effective 29 November 2026). Signup now links to "Terms & Conditions".
+- React component and page tests (Vitest + React Testing Library): 47 new tests. Web total: 93.
+- Backend tests for install hooks, permission hooks, SMS modes, dev-only OTP, Google Social Login Key and password policy: 19 new tests. Backend total: 53.
+- Mandatory testing and change-control rules in CLAUDE.md and AGENTS.md.
+
+#### Fixed
+- Frappe Cloud rejected the repository because `pyproject.toml` was not at the app root. The Frappe app now lives at the repository root (D-012, KI-012).
 - Documentation system: `README.md` (rewritten), `CLAUDE.md`, `AGENTS.md`, and `docs/00`–`docs/16`, plus a documentation implementation report. Task `DOC-001`.
 
 #### Changed

@@ -17,7 +17,7 @@ This document is the reference for how PyaarePets is built. Agents must check it
 ## 2. Current Status
 
 - **Accepted by the founder (2026-11-29):** Frappe + ERPNext backend; Next.js (React + TypeScript) web frontend; React Native + Expo mobile apps; a shared API layer consumed by both clients.
-- **Implementation [VERIFIED 2026-11-29]:** FEAT-001 (login, signup, profile) is implemented in `backend/pyaarepets` (Frappe app) and `web/` (Next.js), and tested locally. Nothing is deployed. No CI or infrastructure-as-code yet.
+- **Implementation [VERIFIED 2026-11-29]:** FEAT-001 (login, signup, profile) is implemented in the Frappe app at the repo root (`pyaarepets/`) and `web/` (Next.js), and tested locally. Nothing is deployed. No CI or infrastructure-as-code yet.
 
 ## 3. Business Context [STATED by founder]
 
@@ -112,12 +112,13 @@ Pet Parent · Pet Service Provider · Provider Staff · Admin.
 ## 10. Repository Structure (D-012, provisional monorepo)
 
 ```
-/backend/pyaarepets/          Frappe app (pyproject.toml, hooks.py)
-  pyaarepets/api/             whitelisted endpoints (auth.py, profile.py)
-  pyaarepets/services/        business logic (accounts, otp_service, signup_ticket, sms, session)
-  pyaarepets/utils/           pure helpers (phone, otp), no Frappe import
-  pyaarepets/pyaarepets/doctype/   DocTypes (module "PyaarePets")
-  pyaarepets/tests/           unit + integration tests
+/pyproject.toml               Frappe app definition (must be at the repo root for Frappe Cloud)
+/pyaarepets/                  Frappe app package (hooks.py, modules.txt, patches.txt)
+  api/                        whitelisted endpoints (auth.py, profile.py)
+  services/                   business logic (accounts, otp_service, signup_ticket, sms, session)
+  utils/                      pure helpers (phone, otp), no Frappe import
+  pyaarepets/doctype/         DocTypes (module "PyaarePets")
+  tests/                      unit + integration tests
 /web/                         Next.js 15 app (src/app pages, src/lib API client, e2e/)
 /mobile/                      Expo app (not created yet, FEAT-004)
 /docs/                        documentation

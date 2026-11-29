@@ -21,7 +21,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | Features implemented (awaiting founder review) | 1: FEAT-001 login, signup, profile (web + backend) |
 | Features live in any environment | **0** (nothing deployed) |
 | Tasks Done | 3 (ARC-001, FND-003, DOC-002) |
-| Tasks In Review | 2 (DOC-001, FEAT-001) |
+| Tasks In Review | 3 (DOC-001, FEAT-001, FEAT-007) |
 | Tasks In Progress / Paused | 1 (DIS-003, paused) |
 | Tasks Backlog | 13 |
 
@@ -55,7 +55,8 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | FEAT-003 | Auth | Configure Google Social Login Key and test the full Google round-trip | P1 | Backlog | TBD (needs Google Cloud credentials) | — | — | Not Started | — |
 | FEAT-004 | Mobile | Expo app: login/signup/profile using the same APIs | P1 | Backlog | TBD | — | — | Not Started | — |
 | FEAT-005 | Profile | Profile photo upload (`profile_image` field exists; no UI) | P3 | Backlog | TBD | — | — | Not Started | — |
-| FEAT-006 | Legal | Terms of Service and Privacy Policy content (pages are placeholders) | P0 (before launch) | Backlog | Founder / legal | — | — | N/A | — |
+| FEAT-006 | Legal | Terms & Conditions (published 2026-11-29 from the founder's text) and Privacy Policy (text still needed) | P0 (before launch) | In Progress | Founder / Claude Code | 2026-11-29 | — | Terms page: Passed (React test checks every section) | see FEAT-007 commit |
+| FEAT-007 | Platform | Move the Frappe app to the repo root for Frappe Cloud; add React component tests and extra backend tests; testing and change-control rules | P0 | In Review | Claude Code | 2026-11-29 | — | **Passed** (local): backend 53/53, web 93/93, e2e 12/12 | Branch `claude/laughing-fermat-1bivpw`; commit: see git log |
 | OPS-001 | CI | GitHub Actions: backend tests on a bench, web lint/typecheck/test/build | P1 | Backlog | TBD | — | — | Not Started | — |
 
 ## 5. Testing Log
@@ -69,6 +70,11 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-11-29 | FEAT-001 | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` (web) | Node 22, Next.js 15.5.29 | 29/29 passed; typecheck, lint and build clean | Claude Code |
 | 2026-11-29 | FEAT-001 | `npm run test:e2e` (Chromium, iPhone 13 profile) against `next start` + Frappe dev server | Same local bench | First run 7/8 (test selector bug, fixed); re-runs **12/12 passed**, including after UI fixes | Claude Code |
 | 2026-11-29 | FEAT-001 | Google OAuth round-trip; real SMS delivery | — | **Not Run** (no Google credentials, no SMS provider) | — |
+| 2026-11-29 | FEAT-007 | **Baseline before changes:** backend `run-tests` + web `npm test` | Local bench | 34/34 and 29/29 passed | Claude Code |
+| 2026-11-29 | FEAT-007 | After moving the app to the root: editable install, `uv build --wheel`, `bench migrate`, backend `run-tests` | Local bench | Install OK; wheel has `pyaarepets/` only; 34/34 passed | Claude Code |
+| 2026-11-29 | FEAT-007 | Backend with new `test_platform.py` | Local bench | First run 18/19 (test-setup issue: System Settings on an un-wizarded site; test fixed); then **53/53 passed** | Claude Code |
+| 2026-11-29 | FEAT-007 | Web `npm test` (Vitest + RTL), `typecheck`, `lint`, `build` | Node 22 | **93/93 passed**; one type error in a test fixed; lint and build clean | Claude Code |
+| 2026-11-29 | FEAT-007 | `npm run test:e2e` after the restructure | Local bench + `next start` | **12/12 passed** | Claude Code |
 
 ## 6. Blockers
 
@@ -80,7 +86,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 
 ## 7. Pending Decisions
 
-See [Decision Log](15_DECISION_LOG.md): D-004, D-005, D-010, D-015, and the provisional D-012, D-013, D-014.
+See [Decision Log](15_DECISION_LOG.md): D-004, D-005, D-010, D-015, and the provisional D-013, D-014.
 
 ## 8. Related Documents
 
