@@ -23,6 +23,15 @@ No application has been released. Versioning starts at the first release (TBD).
 ### [Unreleased]
 
 #### Added
+- **Login, signup and profile (FEAT-001)**. Not deployed anywhere.
+  - Backend (Frappe app `pyaarepets` in `backend/pyaarepets`):
+    - Mobile + OTP signup and login, with OTPs held in the Frappe Redis cache.
+    - `PyaarePets Profile` DocType and `Pet Parent` / `Service Provider` roles.
+    - Profile APIs, plus password setup for Frappe's built-in email/password login.
+    - Google login through Frappe Social Login Key.
+  - Web (Next.js 15 in `web/`): home, `/login`, `/signup` and `/profile` pages, plus placeholder `/terms` and `/privacy`.
+  - Tests: backend 34, web unit 29, browser e2e 12 steps.
+- Root `.gitignore` (FND-003).
 - Documentation system: `README.md` (rewritten), `CLAUDE.md`, `AGENTS.md`, and `docs/00`–`docs/16`, plus a documentation implementation report. Task `DOC-001`.
 
 #### Changed

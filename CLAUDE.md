@@ -13,11 +13,12 @@
 
 ## 1. Project Snapshot (keep current)
 
-- **Phase:** Pre-development. Founder decision session in progress (DIS-003). **No application code exists.**
+- **Phase:** Early development. FEAT-001 (login, signup, profile) is implemented and tested locally, awaiting founder review. **Nothing is deployed.** The founder decision session (DIS-003) is paused.
 - **Product:** a two-sided pet-care platform (B2C pet parents, B2B providers). Pilot in Surat, Gujarat.
 - **Accepted stack:** Frappe + ERPNext backend (D-003, D-006); Next.js + TypeScript web (D-007); React Native + Expo mobile (D-008); shared secure API layer with consistent auth and permissions for web and mobile (D-009).
-- **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), API auth (D-011), repo structure (D-012).
-- **Do not start application development** until the founder approves the finalised blueprint.
+- **Auth (D-011):** signup is mobile + OTP only (OTP in Frappe Redis cache). Login: OTP, Frappe email/password, Frappe Google Social Login.
+- **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), SMS gateway (D-015). Provisional and awaiting founder review: monorepo (D-012), guest OTP endpoints (D-013), proxy session (D-014).
+- **Do not start other application development.** Only FEAT-001 (auth/profile) was approved early (D-016). Everything else waits for the founder to approve the finalised blueprint.
 - **Never put business rules only in a client** (web or mobile). The server enforces everything.
 - **Legacy system:** An existing Supabase app lives outside this repository. **Do not touch it.**
 
@@ -60,4 +61,15 @@
 
 ## 6. Commands
 
-Build, test, and lint commands are **TBD**. No code exists yet. Add them here when they exist.
+```bash
+# Backend pure unit tests (no Frappe needed), from backend/pyaarepets
+python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py" -t .
+# Backend integration tests (local bench with the app installed; see docs/12 §4)
+bench --site <test-site> run-tests --app pyaarepets
+# Web, from web/
+npm test && npm run typecheck && npm run lint && npm run build
+# End-to-end (local Frappe dev site + `next start`)
+E2E_OTP_LOG=<frappe console log> npm run test:e2e
+```
+
+Local setup: [Deployment Guide §4](docs/12_DEPLOYMENT_GUIDE.md).

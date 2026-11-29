@@ -18,17 +18,18 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 
 | Metric | Value |
 |---|---|
-| Application features implemented | **0** |
-| Tasks Done | 1 (ARC-001, decision only) |
-| Tasks In Review | 2 (DOC-001, DOC-002) |
-| Tasks In Progress | 1 (DIS-003) |
-| Tasks Backlog | 9 |
+| Features implemented (awaiting founder review) | 1: FEAT-001 login, signup, profile (web + backend) |
+| Features live in any environment | **0** (nothing deployed) |
+| Tasks Done | 3 (ARC-001, FND-003, DOC-002) |
+| Tasks In Review | 2 (DOC-001, FEAT-001) |
+| Tasks In Progress / Paused | 1 (DIS-003, paused) |
+| Tasks Backlog | 13 |
 
 ## 3. Conventions
 
-- **Task ID:** `<PREFIX>-<NNN>`. Prefixes: `DOC` documentation, `FND` foundation/setup, `DIS` discovery, `ARC` architecture, `FEAT` feature, `BUG` bug, `MIG` migration, `TEST` testing, `OPS` ops/CI.
+- **Task ID:** `<PREFIX>-<NNN>`. Prefixes: `DOC`, `FND` (foundation), `DIS` (discovery), `ARC` (architecture), `FEAT`, `BUG`, `MIG`, `TEST`, `OPS`.
 - **Priority:** `P0` critical, `P1` high, `P2` medium, `P3` low.
-- **Status:** `Backlog`, `Ready`, `In Progress`, `In Review`, `Blocked`, `Done`, `Cancelled`.
+- **Status:** `Backlog`, `Ready`, `In Progress`, `In Review`, `Blocked`, `Paused`, `Done`, `Cancelled`.
 - **Testing:** `Not Started`, `Not Run`, `In Progress`, `Passed`, `Failed`, `N/A`.
 - **Dates:** YYYY-MM-DD. Use `—` if not applicable.
 - **Commit/PR:** short SHA and/or `#PR`. Use `—` if none yet.
@@ -37,35 +38,49 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 
 | Task ID | Module | Description | Priority | Status | Assigned | Start | Completed | Testing | Commit / PR |
 |---|---|---|---|---|---|---|---|---|---|
-| DOC-001 | Documentation | Create Phase 1 documentation system (README, CLAUDE.md, AGENTS.md, docs/00–16) based on repository inspection | P0 | In Review | Claude Code (AI agent) | 2026-11-29 | — | N/A (docs only; links checked, see Testing Log) | Branch `claude/laughing-fermat-1bivpw`; commit `77903fb`; PR: — |
-| FND-001 | Governance | Assign Product Owner, Tech Lead, and team; fill owners in all docs | P0 | Backlog | TBD | — | — | N/A | — |
-| FND-002 | Governance | Enable branch protection on `main` (require PR + review) | P1 | Backlog | TBD (repo admin) | — | — | N/A | — |
-| FND-003 | Repo setup | Add `.gitignore` (Frappe/Python/Node + secrets patterns) | P1 | Backlog | TBD | — | — | N/A | — |
+| DOC-001 | Documentation | Create Phase 1 documentation system (README, CLAUDE.md, AGENTS.md, docs/00–16) | P0 | In Review | Claude Code | 2026-11-29 | — | N/A (docs; link check passed) | `77903fb`; PR: — |
+| DOC-002 | Documentation | Record accepted stack decisions D-003, D-006–D-009 | P0 | Done | Claude Code | 2026-11-29 | 2026-11-29 | N/A (docs; link check passed) | `f1cf60b` |
+| FEAT-001 | Auth & Profile | Mobile + OTP signup (Frappe Redis cache); login via OTP, email/password (Frappe built-in), Google (Frappe Social Login Key); PyaarePets Profile DocType; profile APIs; Next.js login/signup/profile pages | P0 | In Review | Claude Code | 2026-11-29 | — | **Passed** (local): backend 34/34, web unit 29/29, e2e 12/12. Google round-trip and real SMS **Not Run**. | Branch `claude/laughing-fermat-1bivpw`; commit: see git log; PR: — |
+| FND-003 | Repo setup | Add `.gitignore` (Python, Node/Next, secrets patterns) | P1 | Done | Claude Code | 2026-11-29 | 2026-11-29 | N/A (verified nothing unwanted is staged) | with FEAT-001 |
+| DIS-003 | Discovery | Founder decision session: Topics 1–17, then Founder Decision Summary | P0 | Paused (Topics 1–4 done; Topic 5 started: services = all) | Founder + Claude Code | 2026-11-29 | — | N/A | — |
+| ARC-001 | Architecture | Confirm stack: D-003, D-006, D-007, D-008, D-009 | P0 | Done (decision) | Founder | 2026-11-29 | 2026-11-29 | N/A (decision) | `f1cf60b` |
+| FND-001 | Governance | Assign Product Owner, Tech Lead, team; fill owners in docs | P0 | Backlog | TBD | — | — | N/A | — |
+| FND-002 | Governance | Enable branch protection on `main` | P1 | Backlog | Repo admin | — | — | N/A | — |
 | FND-004 | Repo setup | Decide on and add a LICENSE | P3 | Backlog | TBD | — | — | N/A | — |
-| DIS-001 | Discovery | Define product vision, personas, and MVP scope | P0 | Backlog | Product Owner (TBD) | — | — | N/A | — |
-| DIS-002 | Discovery | Human-led **read-only** review of existing Supabase app features and a sanitised schema export | P1 | Backlog | TBD | — | — | N/A | — |
-| DOC-002 | Documentation | Record accepted stack decisions (Frappe, ERPNext, Next.js, React Native + Expo, shared API layer) in 04, 13, 15, README, CLAUDE.md, AGENTS.md, 14, 16 | P0 | In Review | Claude Code (AI agent) | 2026-11-29 | — | N/A (docs only; link/section check, see Testing Log) | Branch `claude/laughing-fermat-1bivpw`; commit `f1cf60b`; PR: — |
-| DIS-003 | Discovery | Founder decision session: finalise Topics 1–17, then produce the Founder Decision Summary | P0 | In Progress (Topics 1–4 done) | Founder + Claude Code | 2026-11-29 | — | N/A | — |
-| ARC-001 | Architecture | Confirm backend and client stack: Frappe (D-003), ERPNext (D-006), Next.js (D-007), React Native + Expo (D-008), API layer (D-009) | P0 | Done (decision) | Founder | 2026-11-29 | 2026-11-29 | N/A (decision) | Recorded in DOC-002 |
-| ARC-002 | Architecture | Decide on Supabase relationship (D-004) and hosting (D-005) | P0 | Backlog | Founder | — | — | N/A | — |
-| ARC-003 | Architecture | Decide ERPNext modules (D-010), API auth mechanism (D-011), repository structure (D-012), and Frappe/ERPNext version | P1 | Backlog | Founder + Tech Architect (TBD) | — | — | N/A | — |
+| DIS-001 | Discovery | Product vision, personas, MVP scope | P0 | Backlog | Founder | — | — | N/A | — |
+| DIS-002 | Discovery | Human-led **read-only** review of the existing Supabase app (sanitised schema) | P1 | Backlog | TBD | — | — | N/A | — |
+| ARC-002 | Architecture | Decide Supabase relationship (D-004) and hosting (D-005) | P0 | Backlog | Founder | — | — | N/A | — |
+| ARC-003 | Architecture | ERPNext modules (D-010); founder review of provisional D-012, D-013, D-014 | P1 | Backlog | Founder | — | — | N/A | — |
+| FEAT-002 | Auth | Integrate an SMS gateway for OTP (D-015), incl. DLT registration | P0 (before launch) | Backlog | TBD | — | — | Not Started | — |
+| FEAT-003 | Auth | Configure Google Social Login Key and test the full Google round-trip | P1 | Backlog | TBD (needs Google Cloud credentials) | — | — | Not Started | — |
+| FEAT-004 | Mobile | Expo app: login/signup/profile using the same APIs | P1 | Backlog | TBD | — | — | Not Started | — |
+| FEAT-005 | Profile | Profile photo upload (`profile_image` field exists; no UI) | P3 | Backlog | TBD | — | — | Not Started | — |
+| FEAT-006 | Legal | Terms of Service and Privacy Policy content (pages are placeholders) | P0 (before launch) | Backlog | Founder / legal | — | — | N/A | — |
+| OPS-001 | CI | GitHub Actions: backend tests on a bench, web lint/typecheck/test/build | P1 | Backlog | TBD | — | — | Not Started | — |
 
 ## 5. Testing Log
 
 | Date | Task ID | What was tested / command | Environment | Result | By |
 |---|---|---|---|---|---|
-| 2026-11-29 | DOC-001 | Script check that all 20 required files exist and that every relative Markdown link resolves | Local container | See [Implementation Report](DOCUMENTATION_IMPLEMENTATION_REPORT.md) §5 | Claude Code |
-| 2026-11-29 | DOC-002 | Same file/section/link check re-run after the stack-decision update | Local container | 21 files, 0 problems | Claude Code |
+| 2026-11-29 | DOC-001 | File, section and relative-link check script | Local container | 21 files, 0 problems | Claude Code |
+| 2026-11-29 | DOC-002 | Same check after the stack update | Local container | 21 files, 0 problems | Claude Code |
+| 2026-11-29 | FEAT-001 | `python -m unittest … test_utils_pure.py` | Python 3.13, no Frappe | 7/7 passed | Claude Code |
+| 2026-11-29 | FEAT-001 | `bench --site test.localhost run-tests --app pyaarepets` | Local throwaway bench: Frappe 15.128.0, ERPNext 15.127.0, MariaDB 10.11, Redis, Python 3.11 | First run 32/34 (bug: wrong `rename_doc` call, fixed); re-run **34/34 passed** | Claude Code |
+| 2026-11-29 | FEAT-001 | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` (web) | Node 22, Next.js 15.5.29 | 29/29 passed; typecheck, lint and build clean | Claude Code |
+| 2026-11-29 | FEAT-001 | `npm run test:e2e` (Chromium, iPhone 13 profile) against `next start` + Frappe dev server | Same local bench | First run 7/8 (test selector bug, fixed); re-runs **12/12 passed**, including after UI fixes | Claude Code |
+| 2026-11-29 | FEAT-001 | Google OAuth round-trip; real SMS delivery | — | **Not Run** (no Google credentials, no SMS provider) | — |
 
 ## 6. Blockers
 
 | Task ID | Blocker | Since |
 |---|---|---|
-| ARC-002, ARC-003 | Awaiting founder answers in decision session (DIS-003) | 2026-11-29 |
+| FEAT-002 | SMS provider not chosen (D-015) | 2026-11-29 |
+| FEAT-003 | Google OAuth client credentials needed | 2026-11-29 |
+| ARC-002, ARC-003 | Awaiting founder decisions (DIS-003 paused) | 2026-11-29 |
 
 ## 7. Pending Decisions
 
-See [Decision Log](15_DECISION_LOG.md): D-004, D-005, D-010, D-011, D-012.
+See [Decision Log](15_DECISION_LOG.md): D-004, D-005, D-010, D-015, and the provisional D-012, D-013, D-014.
 
 ## 8. Related Documents
 

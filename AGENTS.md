@@ -14,14 +14,15 @@
 
 | Item | Value | Source |
 |---|---|---|
-| Phase | Pre-development; founder decision session in progress (DIS-003) | [VERIFIED] |
+| Phase | Early development: FEAT-001 (auth/profile) implemented and tested locally, awaiting founder review; nothing deployed; DIS-003 paused | [VERIFIED] |
 | Product | Two-sided pet-care platform (B2C pet parents, B2B providers); pilot in Surat, Gujarat | [STATED by founder] |
-| Application code | None | [VERIFIED] |
+| Application code | `backend/pyaarepets` (Frappe app), `web/` (Next.js). No mobile app yet. | [VERIFIED] |
+| Auth | Mobile + OTP signup only; login via OTP, Frappe email/password, Frappe Google (D-011) | Accepted |
 | Backend | Frappe Framework + ERPNext (D-003, D-006) | Accepted |
 | Web frontend | Next.js, React + TypeScript (D-007). Not Frappe UI or Web Pages. | Accepted |
 | Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
 | API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |
-| Application development | **Blocked** until the founder approves the finalised blueprint | Policy |
+| Application development | Only FEAT-001 (auth/profile) approved early (D-016). Everything else is **blocked** until the founder approves the finalised blueprint. | Policy |
 | Legacy system | Existing Supabase app, outside this repo, read-only to everyone here | [STATED] |
 | Production access | None granted to agents | Policy |
 
@@ -50,7 +51,8 @@ Before writing any code or docs, read the following, in this order:
 | S5 | Never push directly to `main`. Use branches named per [Handbook §5](docs/00_PROJECT_HANDBOOK.md). |
 | S6 | Do not open PRs, merge, or approve unless a human asks you to. |
 | S7 | Do not fabricate. Unknown information is written as **TBD**. Test results are recorded only when the tests were actually run. |
-| S8 | Do not start application development (Frappe, Next.js, or Expo) until the founder explicitly approves the finalised blueprint. |
+| S8 | Do not start application development (Frappe, Next.js, or Expo) beyond what the founder has explicitly approved. Currently that is only FEAT-001 (D-016). |
+| S10 | Never enable `developer_mode` or `pyaarepets_dev_fixed_otp` outside local development. They expose OTPs. |
 | S9 | Business rules and permissions are enforced in the backend. Web and mobile clients must use the shared APIs (D-009). |
 
 ## 4. Definition of Done for Any Agent Task

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Describes system components, technology stack, integrations, and boundaries |
-| **Current status** | Active (partially decided). The core stack is **accepted**. Hosting, the Supabase relationship, and API authentication details are pending. **Nothing has been implemented.** |
+| **Current status** | Active (partially decided). Core stack and auth methods accepted. Hosting and the Supabase relationship are pending. FEAT-001 is implemented locally; nothing is deployed. |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | Accepted: D-003, D-006, D-007, D-008, D-009. Pending: D-004 (Supabase relationship), D-005 (hosting), D-010 (ERPNext modules), D-011 (API auth mechanism), D-012 (repository structure). |
+| **Dependencies** | Accepted: D-003, D-006–D-009, D-011. Provisional: D-012, D-013, D-014. Pending: D-004, D-005, D-010, D-015. |
 | **Owner** | Technical Architect (TBD) |
 
 ---
@@ -17,7 +17,7 @@ This document is the reference for how PyaarePets is built. Agents must check it
 ## 2. Current Status
 
 - **Accepted by the founder (2026-11-29):** Frappe + ERPNext backend; Next.js (React + TypeScript) web frontend; React Native + Expo mobile apps; a shared API layer consumed by both clients.
-- **Implementation [VERIFIED 2026-11-29]:** none. No application code, services, infrastructure-as-code, or CI exist in the repository.
+- **Implementation [VERIFIED 2026-11-29]:** FEAT-001 (login, signup, profile) is implemented in `backend/pyaarepets` (Frappe app) and `web/` (Next.js), and tested locally. Nothing is deployed. No CI or infrastructure-as-code yet.
 
 ## 3. Business Context [STATED by founder]
 
@@ -109,9 +109,32 @@ Whether inventory and analytics use ERPNext modules (for example Stock) or custo
 
 Pet Parent · Pet Service Provider · Provider Staff · Admin.
 
-## 10. Repository Structure
+## 10. Repository Structure (D-012, provisional monorepo)
 
-TBD (D-012). Options: a monorepo holding the Frappe app, Next.js, and Expo, or separate repositories. Currently only `/docs` and the root files exist.
+```
+/backend/pyaarepets/          Frappe app (pyproject.toml, hooks.py)
+  pyaarepets/api/             whitelisted endpoints (auth.py, profile.py)
+  pyaarepets/services/        business logic (accounts, otp_service, signup_ticket, sms, session)
+  pyaarepets/utils/           pure helpers (phone, otp), no Frappe import
+  pyaarepets/pyaarepets/doctype/   DocTypes (module "PyaarePets")
+  pyaarepets/tests/           unit + integration tests
+/web/                         Next.js 15 app (src/app pages, src/lib API client, e2e/)
+/mobile/                      Expo app (not created yet, FEAT-004)
+/docs/                        documentation
+```
+
+## 10a. Authentication Architecture (D-011, D-014)
+
+```
+Browser ──► Next.js (same origin) ──rewrite /api/method/*──► Frappe
+             pages: /login /signup /profile        pyaarepets.api.auth / .profile
+                                                   Frappe login, logout, Google OAuth
+Session = Frappe `sid` HttpOnly cookie (first-party via the proxy)
+OTP state = Frappe Redis cache (HMAC only, TTL)
+```
+
+- **Signup:** `send_otp` → `verify_otp` returns a `signup_token` → `complete_signup` creates the User and Profile, then logs in.
+- **Login:** OTP (`verify_otp` → session), email/password (Frappe `login`), Google (Frappe Social Login Key; existing accounts only).
 
 ## 11. Integrations
 
@@ -127,8 +150,9 @@ TBD (D-012). Options: a monorepo holding the Frappe app, Next.js, and Expo, or s
 - **D-004:** Relationship with the Supabase app (Topic 12)
 - **D-005:** Hosting and infrastructure (Topic 13)
 - **D-010:** Which ERPNext modules are used (Accounting/GST, CRM, HR, Inventory/Selling). The founder chose "not sure yet; decide per module".
-- **D-011:** API authentication mechanism for web and mobile (Topic 14)
-- **D-012:** Repository structure (monorepo or separate repositories)
+- **D-015:** SMS gateway provider
+- **D-012, D-013, D-014:** provisional, awaiting founder review
+- Mobile auth transport (when Expo work starts)
 - Frappe/ERPNext version
 - Role of Frappe Desk (Topic 9)
 

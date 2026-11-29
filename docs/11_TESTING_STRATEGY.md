@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Defines test levels and tooling, and how test results are recorded |
-| **Current status** | Draft. **No tests or test infrastructure exist.** |
+| **Current status** | Active. Backend, web unit and e2e tests exist for FEAT-001. No CI yet. |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | D-003 (stack), [Requirements](03_REQUIREMENTS.md), [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
+| **Dependencies** | D-003, [Requirements](03_REQUIREMENTS.md), [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | QA (TBD) |
 
 ---
@@ -16,35 +16,44 @@ This document makes sure every feature is verified, and that recorded test resul
 
 ## 2. Current Status
 
-0 tests exist and 0 test runs have been recorded [VERIFIED 2026-11-29]. No CI.
-
-## 3. Test Levels (proposed, for Frappe)
-
-| Level | Tool | Scope | Status |
+| Suite | Location | Count | Last result |
 |---|---|---|---|
-| Unit / integration | `bench --site <test-site> run-tests --app <app>` (`FrappeTestCase`) | DocType controllers, whitelisted methods | Not set up |
-| UI / end-to-end | TBD (Cypress or Playwright) | Critical user flows | Not set up |
-| API | TBD | `/api/resource`, `/api/method` contracts | Not set up |
-| Migration tests | TBD | Supabase → Frappe data transforms on sanitised data | Only if D-004 requires |
-| Manual / UAT | Checklist | Acceptance by the Product Owner | Not set up |
+| Backend pure unit | `backend/pyaarepets/pyaarepets/tests/test_utils_pure.py` | 7 | Passed 2026-11-29 |
+| Backend integration (real DB + Redis) | `backend/pyaarepets/pyaarepets/tests/test_auth_profile.py` | 27 | Passed 2026-11-29 |
+| Web unit (vitest) | `web/src/lib/__tests__/` | 29 | Passed 2026-11-29 |
+| Web typecheck / lint / build | `web/` | — | Passed 2026-11-29 |
+| End-to-end (browser + real Frappe) | `web/e2e/auth-flow.e2e.cjs` | 12 steps | Passed 2026-11-29 |
+
+These were run in a throwaway local environment (Frappe 15.128.0, ERPNext 15.127.0, MariaDB 10.11, Redis, Python 3.11, Node 22, Chromium via Playwright 1.63). **No CI exists yet** (OPS-001).
+
+## 3. Test Levels
+
+| Level | Tool / command | Scope |
+|---|---|---|
+| Backend pure unit | `python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py" -t .` (from `backend/pyaarepets`) | Phone normalisation, OTP hashing; no Frappe needed |
+| Backend integration | `bench --site <test-site> run-tests --app pyaarepets` | APIs, DocType validation, permissions, Redis OTP store. SMS and session creation are stubbed. |
+| Web unit | `cd web && npm test` | Validators, safe redirects, Frappe error parsing |
+| Web static | `npm run typecheck && npm run lint && npm run build` | Types, lint, production build |
+| E2E | `cd web && E2E_OTP_LOG=<frappe console log> npm run test:e2e` | Real browser → Next.js → Frappe: signup, login (OTP and password), profile edit, email rename, set password, logout, access control |
+| Manual / UAT | Checklist (TBD) | Google login once a Social Login Key exists (FEAT-003); real SMS once D-015 is decided |
 
 ## 4. Rules
 
-- Tests run on a **dedicated test site** with synthetic data. Never against production.
-- Each requirement (`FR-xxx`) maps to at least one test case.
-- **Record only actual results.** If tests were not run, record `Not Run`. Never record an assumed pass.
-- CI (TBD) must pass before merge, once it exists.
-- Coverage target: TBD.
+- Tests run on a **dedicated local test site** with synthetic data. Never against staging or production.
+- The site needs `allow_tests: true`. E2E needs `developer_mode: 1`, so OTPs go to the server log instead of SMS.
+- `pyaarepets_dev_fixed_otp` (dev only, ignored unless `developer_mode`) can be used for deterministic e2e runs. Never set it on a shared or production site.
+- **Record only actual results.** If tests were not run, record `Not Run`.
+- Not covered by automated tests yet: real Google OAuth round-trip, real SMS delivery, rate limits at the HTTP layer (Frappe's IP limiter is bypassed when functions are called directly in tests).
 
 ## 5. Recording Results
 
-Record results in the *Testing Log* in [Development Progress](13_DEVELOPMENT_PROGRESS.md) with: date, task ID, command or test plan, environment, result (Passed / Failed + counts), and who ran it.
+Record results in the *Testing Log* in [Development Progress](13_DEVELOPMENT_PROGRESS.md): date, task ID, command, environment, result, who ran it.
 
 ## 6. Pending Decisions
 
-- E2E tooling
+- CI provider and pipeline (OPS-001)
 - Coverage target
-- CI provider and configuration
+- Whether to adopt `@playwright/test` as the e2e runner as the suite grows
 
 ## 7. Related Documents
 

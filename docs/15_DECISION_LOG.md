@@ -16,7 +16,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 
 ## 2. Current Status
 
-7 accepted, 5 pending. The founder decision session is in progress; Topics 1–4 of 17 are complete.
+10 accepted, 3 provisional (implemented by the CTO pending founder review), 4 pending. The founder decision session reached Topic 5, then paused on 2026-11-29 so the founder could start login/signup/profile development first (D-016).
 
 ## 3. Decision Statuses
 
@@ -36,8 +36,13 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-008 | Mobile apps: React Native + Expo (Android + iOS) | **Accepted** | 2026-11-29 | Founder |
 | D-009 | Shared API layer and consistent auth/permissions across web and mobile | **Accepted** | 2026-11-29 | Founder |
 | D-010 | Which ERPNext modules are used | Proposed | — | Pending; decide per module |
-| D-011 | API authentication mechanism (web and mobile) | Proposed | — | Pending (Topic 14) |
-| D-012 | Repository structure (monorepo vs separate repos) | Proposed | — | Pending |
+| D-011 | Authentication: mobile + OTP signup; OTP, Google and email/password login | **Accepted** | 2026-11-29 | Founder |
+| D-012 | Repository structure: monorepo (`backend/`, `web/`, later `mobile/`) | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
+| D-013 | Guest (unauthenticated) OTP endpoints, rate limited | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
+| D-014 | Web session: same-origin proxy to Frappe, Frappe `sid` cookie | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
+| D-015 | SMS gateway provider for OTP | Proposed | — | Pending |
+| D-016 | Start login/signup/profile development before the full blueprint is final | **Accepted** | 2026-11-29 | Founder |
+| D-017 | Surat pilot offers every service type | **Accepted** | 2026-11-29 | Founder (Topic 5) |
 
 ## 5. Decision Records
 
@@ -118,15 +123,54 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Founder position (2026-11-29):** "Not sure yet". Decide module by module later. The founder has stated that inventory is a backend responsibility; whether it uses ERPNext Stock or custom DocTypes is TBD.
 - **CTO recommendation given:** start with Accounting & GST invoicing and enable the others as needed.
 
-### D-011: API authentication mechanism (Proposed)
+### D-011: Authentication methods
 
-- **Options (to discuss under Topic 14):** Frappe token (API key/secret), session cookies for web, OAuth 2.0, OTP-based login.
-- **Decision:** TBD.
+- **Status:** Accepted (2026-11-29), by the founder
+- **Decision (founder's words, summarised):**
+  - **Signup is mobile number + OTP only.** A successful signup creates the Frappe User.
+  - The OTP is stored in **Frappe's Redis cache**.
+  - **Login options:** mobile + OTP, **Google**, and **email + password**. Google and email/password use **Frappe's built-in features** (Social Login Key; `/api/method/login`), not custom code.
+  - No SMS gateway exists yet, so SMS delivery is deferred (D-015).
+- **Implementation notes (FEAT-001):**
+  - Only an HMAC of the OTP is cached. Limits: 5-minute expiry, 5 wrong attempts, 30-second resend cooldown, 5 sends per hour per number, plus Frappe's IP rate limiter.
+  - Users who sign up without an email get an internal placeholder login id (`u-<random>@users.pyaarepets.invalid`). Adding an email in the profile renames the Frappe User to that email, which is what enables Frappe's email/password and Google logins.
+  - Frappe's own website/OAuth self-signup is disabled on install, so mobile + OTP is the only signup path. Google can log in existing accounts only.
+- **Consequences:** Google needs a Social Login Key configured by an admin (FEAT-003). Production needs an SMS provider (D-015).
 
-### D-012: Repository structure (Proposed)
+### D-012: Repository structure (Provisional)
 
-- **Options:** a single monorepo (Frappe app + Next.js + Expo), or separate repositories per codebase.
-- **Decision:** TBD.
+- **Status:** Provisional (2026-11-29). Chosen by the CTO to unblock FEAT-001; awaiting founder review.
+- **Decision:** one monorepo. `backend/pyaarepets/` holds the Frappe app (installed into a bench by symlink or `bench get-app`), `web/` holds Next.js, and `mobile/` will hold Expo later.
+- **Why:** API contracts, docs and the three clients change together. One PR can update all of them (mitigates KI-007).
+- **Trade-off:** Frappe Cloud and `bench get-app` normally expect the app at the repo root. Deployment may need a sub-directory install or a split later (KI-012).
+
+### D-013: Guest OTP endpoints (Provisional)
+
+- **Status:** Provisional (2026-11-29), CTO
+- **Decision:** `send_otp`, `verify_otp`, `complete_signup` and `get_social_login_providers` are `allow_guest=True`, because they must work before login. Each one is rate limited and validates all input. No other guest endpoints are allowed without a new Decision Log entry.
+
+### D-014: Web session handling (Provisional)
+
+- **Status:** Provisional (2026-11-29), CTO
+- **Decision:** the browser only talks to the Next.js origin. Next.js rewrites `/api/method/*`, `/api/resource/*` and `/files/*` to Frappe. Frappe's own HttpOnly `sid` cookie is the session, the same mechanism Frappe's Google login and password login already use.
+- **Why:** no custom tokens, and it reuses Frappe's session security. Google OAuth redirects work unchanged.
+- **Mobile (later):** the Expo app can use the same session (store `sid` in secure storage), or Frappe OAuth bearer tokens. This is to be decided when mobile work starts.
+
+### D-015: SMS gateway (Proposed)
+
+- **Candidates:** MSG91, Twilio, Gupshup, or others. DLT registration is required for transactional SMS in India.
+- **Decision:** TBD. Until then, OTPs are only printed to the server log in developer mode, and sending fails closed elsewhere.
+
+### D-016: Start auth/profile development early
+
+- **Status:** Accepted (2026-11-29), by the founder ("let's first create login and signup page and profile, then we will decide next thing").
+- **Scope:** only login, signup and profile (FEAT-001). All other application development still waits for blueprint approval.
+
+### D-017: Every service type in the Surat pilot
+
+- **Status:** Accepted (2026-11-29), by the founder (Topic 5)
+- **Decision:** the pilot covers all service types (grooming, veterinary, boarding, daycare, training, walking/sitting, transport, and others).
+- **CTO note given at decision time:** a narrower start (2–3 types) would be faster and lower-risk. The founder chose all.
 
 ## 6. Template
 
@@ -142,7 +186,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 
 ## 7. Pending Decisions
 
-D-004, D-005, D-010, D-011, D-012, plus founder session Topics 5–17.
+D-004, D-005, D-010, D-015; founder review of the provisional D-012, D-013 and D-014; and founder session Topics 5 (remaining parts) to 17.
 
 ## 8. Related Documents
 

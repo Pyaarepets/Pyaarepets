@@ -67,7 +67,7 @@ Example: `docs(handbook): add branching rules [DOC-001]`
 
 ## 7. Frappe Conventions (D-003 accepted 2026-11-29)
 
-- Frappe app name: **TBD**. Proposed placeholder `pyaarepets`.
+- Frappe app name: `pyaarepets` (in `backend/pyaarepets`, D-012 provisional). Module: `PyaarePets`. Keep pure helpers in `pyaarepets/utils` (no Frappe import) and business logic in `pyaarepets/services`; API modules in `pyaarepets/api` stay thin.
 - DocType names: Title Case, singular (for example `Pet`, not `Pets`).
 - Field names: `snake_case`.
 - Keep business logic in DocType controllers or service modules. Do not hard-code logic in client scripts.

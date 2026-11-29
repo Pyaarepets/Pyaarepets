@@ -3,52 +3,66 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Defines user roles and the DocType permission matrix |
-| **Current status** | Draft. **No roles have been defined or implemented.** |
+| **Current status** | Active. 2 end-user roles implemented (FEAT-001). Provider Staff and Admin roles are not yet defined. |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | [Product Vision](01_PRODUCT_VISION.md) personas, [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md) |
+| **Dependencies** | [Product Vision](01_PRODUCT_VISION.md), [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-011 |
 | **Owner** | Technical Architect (TBD) |
 
 ---
 
 ## 1. Purpose
 
-This document is the single place to see who can do what. In Frappe, permissions are set per DocType per Role, optionally narrowed by User Permissions, permission levels, and `has_permission` / `permission_query_conditions` hooks.
+This document is the single place to see who can do what. In Frappe, permissions are set per DocType per Role, and are narrowed further with `has_permission` / `permission_query_conditions` hooks.
 
 ## 2. Current Status
 
-No custom roles exist [VERIFIED: no code]. The roles below are **placeholders** pending persona definition.
+`Pet Parent` and `Service Provider` roles are created on install and migrate by `pyaarepets.install.ensure_roles`. They have **no Desk access** (`desk_access = 0`), so their users are Frappe *Website Users*.
 
 ## 3. Roles
 
-| Role | Description | Desk access | Status |
-|---|---|---|---|
-| System Manager | Frappe built-in super-admin | Yes | Built-in |
-| Guest | Frappe built-in, unauthenticated | No | Built-in |
-| TBD (for example PyaarePets Admin) | TBD | TBD | Proposed |
-| TBD (for example Pet Owner) | TBD | TBD (likely portal only) | Proposed |
-| TBD (for example Service Provider) | TBD | TBD | Proposed |
+| Role | Description | Desk access | Assigned when | Status |
+|---|---|---|---|---|
+| System Manager | Frappe built-in super-admin | Yes | Manually | Built-in |
+| Guest | Frappe built-in, unauthenticated | No | — | Built-in |
+| Pet Parent | Pet owner who books services | No | Signup with account type "Pet Parent" | **Implemented** |
+| Service Provider | Business offering pet-care services | No | Signup with account type "Service Provider" | **Implemented** |
+| Provider Staff | Staff member of a provider business | TBD | TBD (Topic 6) | Not defined |
+| PyaarePets Admin | Platform operations / verification | TBD | TBD (Topic 9) | Not defined |
 
 ## 4. Permission Matrix
 
-Legend: R = Read, W = Write, C = Create, D = Delete, S = Submit, X = Cancel, E = Export, P = Print, Sh = Share
+Legend: R = Read, W = Write, C = Create, D = Delete
 
-| DocType | Role | Perms | User Permission restriction | Notes |
+| DocType | Role | Perms | Record-level restriction | Mechanism |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| PyaarePets Profile | System Manager | R W C D + report/export/share | None | DocPerm |
+| PyaarePets Profile | Pet Parent | R W | Own record only (`profile.user == session user`) | DocPerm + `has_permission` + `permission_query_conditions` (`pyaarepets/permissions.py`) |
+| PyaarePets Profile | Service Provider | R W | Own record only | same |
+| PyaarePets Profile | Guest | none | — | — |
 
-## 5. Rules
+Identity fields (`user`, `mobile_no`, `account_type`, `accepted_terms_on`) are immutable for everyone through normal saves; the controller enforces this.
+
+## 5. Authentication Rules (D-011)
+
+| Rule | Enforced by |
+|---|---|
+| Mobile OTP login works only for users with a PyaarePets Profile, which are Website Users. Staff or System Users can never log in by OTP, even if their mobile number matches. | `accounts.get_user_for_mobile` |
+| Disabled users cannot log in by OTP | same |
+| Signup is mobile + OTP only. Frappe website/OAuth self-signup is disabled. | `install.after_install` sets Website Settings → Disable Signup |
+| Profile APIs require a logged-in user | `@frappe.whitelist()` (not guest) + `_require_login()` |
+
+## 6. Rules
 
 - Principle of least privilege.
 - Every new DocType must add rows to the matrix above in the same PR.
-- Record-level restrictions (for example "owners see only their own pets") must be documented here along with the mechanism used.
 - Never grant `System Manager` to application end users.
 
-## 6. Pending Decisions
+## 7. Pending Decisions
 
-- Final role list (depends on personas)
-- Portal vs Desk access per role
-- Authentication method (Frappe login, social login, OTP; migration of Supabase Auth users is TBD)
+- Provider Staff role and how staff are linked to a provider (Topic 6)
+- Admin and verification roles (Topic 9)
+- Whether the internal team uses Frappe Desk (Topic 9)
 
-## 7. Related Documents
+## 8. Related Documents
 
 [DocType Catalog](06_DOCTYPE_CATALOG.md) · [Security](10_SECURITY_GUIDELINES.md) · [API](08_API_DOCUMENTATION.md)
