@@ -173,3 +173,13 @@ frontend/src/
 - If the root cause is outside the code (site configuration, credentials, hosting), say so plainly and give the founder the exact steps to fix it there. Also fix whatever in our code made the problem silent or confusing.
 - Every fix ships with a test that reproduces the original problem (§7).
 
+
+## 15. UI and Flow Approval First (founder rule, 2026-11-29). MANDATORY
+
+- **Before building or changing any screen, show the founder the flow and the UI first and wait for an explicit "yes".** No UI code before that approval.
+- Present it in this order:
+  1. **Flow**: step by step, what the user does and what they see after each step (including errors, empty and loading states).
+  2. **UI**: a simple text mock-up of each screen: every heading, field, button, link and message with its exact wording.
+  3. **What changes** compared with today, and which tests will change.
+- Build only what was approved. If something new comes up while building, stop and ask again.
+- After building, show the result (screenshots) so the founder can confirm it matches.
