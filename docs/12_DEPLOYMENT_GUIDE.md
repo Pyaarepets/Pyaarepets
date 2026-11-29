@@ -78,6 +78,7 @@ Notes:
 | Item | Detail |
 |---|---|
 | Email (required) | Desk → **Email Account**: set up Gmail (or another SMTP) with **Enable Outgoing** and **Default Outgoing** ticked. OTP emails are sent through it. Without it, signup and login fail with "We could not send the verification email". Test by signing up with your own email. |
+| Background workers | OTP emails are sent by a Frappe background job (`short` queue). Frappe Cloud runs workers by default; on self-hosted benches, `bench start`/supervisor must run workers and the scheduler. |
 | After deploying this version | Run `bench --site <site> migrate` (Frappe Cloud does this on deploy). The patch moves any old "PyaarePets Profile" records into "Pet Parent". |
 | SMS provider (mobile OTP, coming soon) | Choose and integrate (D-015). Store credentials in `site_config.json` or a secrets manager. Set `pyaarepets_sms_provider`. |
 | developer_mode | **Must be off** on live sites. In developer mode the OTP is also printed to the server log. |

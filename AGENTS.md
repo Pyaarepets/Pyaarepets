@@ -55,6 +55,7 @@ Before writing any code or docs, read the following, in this order:
 | S8 | Do not start application development (Frappe, Next.js, or Expo) beyond what the founder has explicitly approved. Currently that is only FEAT-001 (D-016). |
 | S11 | **Tests are mandatory.** Every change ships with backend and React tests. Run the full suite before the change (baseline "working") and after it, and report both. Never delete, skip or weaken tests to pass. Details: CLAUDE.md §7. |
 | S12 | **Change control.** Any change to an existing, working flow must be described to the founder and confirmed **before** implementation. Details: CLAUDE.md §8. |
+| S13 | **Frappe standards only.** Keep the `bench new-app` layout, create and modify DocTypes through Frappe (never hand-written JSON), use Frappe built-ins (Naming Series, sendmail + Email Queue, enqueue, cache, rate_limiter, permission hooks, patches), and run pre-commit + Frappe semgrep before committing. Details: CLAUDE.md §9. |
 | S10 | Never enable `developer_mode` or `pyaarepets_dev_fixed_otp` outside local development. They expose OTPs. |
 | S9 | Business rules and permissions are enforced in the backend. Web and mobile clients must use the shared APIs (D-009). |
 

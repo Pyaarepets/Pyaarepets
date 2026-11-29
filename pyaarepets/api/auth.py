@@ -8,7 +8,8 @@ Login options:
 - mobile + OTP            -> coming soon (needs an SMS gateway, D-015)
 - logout                  -> Frappe built-in: POST /api/method/logout
 
-Guest endpoints here are approved in docs/15_DECISION_LOG.md (D-013) and are rate limited.
+Guest endpoints here were security-reviewed (docs/15_DECISION_LOG.md, D-013) and are rate limited;
+they carry Frappe's standard `# nosemgrep: guest-whitelisted-method` review marker.
 """
 
 import frappe
@@ -19,7 +20,7 @@ from pyaarepets.services import accounts, otp_email, otp_service, signup_ticket
 from pyaarepets.services import session as session_service
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=10, seconds=10 * 60)
 def send_otp(email: str, purpose: str = "login"):
 	"""Email a 6-digit code.
@@ -42,7 +43,7 @@ def send_otp(email: str, purpose: str = "login"):
 	return {"sent": True, "email": email, "purpose": purpose, **info}
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=20, seconds=10 * 60)
 def verify_otp(email: str, otp: str):
 	"""Verify the emailed code.
@@ -70,7 +71,7 @@ def verify_otp(email: str, otp: str):
 	}
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=10, seconds=10 * 60)
 def complete_signup(signup_token: str, full_name: str, mobile_no: str, accept_terms: int | str = 0):
 	"""Create the Pet Parent account for the email verified by ``verify_otp`` and log in."""
@@ -101,7 +102,7 @@ def _safe_redirect(redirect_to: str | None) -> str:
 	return redirect_to
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=60, seconds=10 * 60)
 def get_social_login_providers(redirect_to: str | None = None):
 	"""Enabled Frappe Social Login Keys (e.g. Google) with ready-to-use authorize URLs.

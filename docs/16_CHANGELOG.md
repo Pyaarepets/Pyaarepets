@@ -45,6 +45,9 @@ No application has been released. Versioning starts at the first release (TBD).
 - Tests moved to Frappe 16's `IntegrationTestCase`. Backend 74 tests, web 96 tests.
 
 #### Changed (FEAT-010)
+- Pet Parent DocType re-exported by Frappe itself: Naming Series `PP-.YYYY.-`, `pet_parent.js`, auto-generated typed fields, Frappe 16 test template.
+- OTP emails are queued and sent by a background job (Frappe standard), so mail-server problems no longer cause errors (KI-021).
+- Frappe pre-commit and semgrep checks pass. Mandatory Frappe-standards rule added to CLAUDE.md / AGENTS.md.
 - Repository aligned with Frappe 16 `bench new-app` conventions: pyproject template, full hooks.py, license.txt, editor/lint configs, pre-commit, GitHub CI and linter workflows. Python code formatted with Frappe's ruff rules.
 
 #### Fixed

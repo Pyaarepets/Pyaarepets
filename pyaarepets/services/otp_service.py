@@ -28,9 +28,12 @@ def _key(kind: str, identifier: str) -> str:
 
 
 def _incr(key: str, ttl: int) -> int:
-	"""Atomic counter with a fixed window (same pattern as frappe.rate_limiter)."""
+	"""Atomic counter with a fixed window (same pattern as frappe.rate_limiter).
+
+	Raw redis ``set`` is safe here because ``full_key`` is already site-scoped by ``make_key``.
+	"""
 	full_key = frappe.cache.make_key(key)
-	frappe.cache.set(full_key, 0, ex=ttl, nx=True)
+	frappe.cache.set(full_key, 0, ex=ttl, nx=True)  # nosemgrep: frappe-cache-breaks-multitenancy
 	return int(frappe.cache.incrby(full_key, 1))
 
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, PyaarePets
+# Copyright (c) 2026, PyaarePets and Contributors
 # See license.txt
 
 import random
@@ -8,8 +8,12 @@ from frappe.tests import IntegrationTestCase
 
 from pyaarepets.services import accounts
 
-# Users and Languages are created/standard; don't let Frappe auto-generate records for their
-# (ERPNext-wide) link graph, which includes DocTypes from apps not installed (e.g. Payment Gateway).
+# On IntegrationTestCase, the doctype test records and all
+# link-field test record dependencies are recursively loaded
+# Use these module variables to add/remove to/from that list
+EXTRA_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
+# Users are created by the tests and Languages are standard records; skip auto-generating
+# their (ERPNext-wide) link graph, which includes DocTypes from apps not installed.
 IGNORE_TEST_RECORD_DEPENDENCIES = ["User", "Language"]
 
 
@@ -22,6 +26,11 @@ def random_email() -> str:
 
 
 class IntegrationTestPetParent(IntegrationTestCase):
+	"""
+	Integration tests for PetParent.
+	Use this class for testing interactions between multiple components.
+	"""
+
 	def make(self, **kw):
 		frappe.set_user("Administrator")
 		user = accounts.create_pet_parent(
@@ -36,6 +45,7 @@ class IntegrationTestPetParent(IntegrationTestCase):
 
 	def test_naming_series(self):
 		doc = self.make()
+		self.assertEqual(doc.naming_series, "PP-.YYYY.-")
 		self.assertRegex(doc.name, r"^PP-\d{4}-\d{5}$")
 
 	def test_defaults_and_verification_flags(self):

@@ -51,7 +51,7 @@ Web, mobile and integrations use this document to find endpoints without reading
 - **Params:** `email`; `purpose` = `signup` or `login` (default `login`)
 - **signup:** refused (417) if any User already has this email.
 - **login:** refused (404) if no Pet Parent has this email. Disabled accounts get 401.
-- **Delivery:** emailed through the site's **Default Outgoing Email Account** (e.g. Gmail). The message body is redacted from Email Queue after sending. In developer mode the code is also printed to the server console.
+- **Delivery:** `frappe.sendmail` queues the email (Email Queue) for the site's **Default Outgoing Email Account** (e.g. Gmail). A background job on the `short` queue sends it within seconds. SMTP errors never fail the request: Frappe marks the email "Not Sent" and retries. The message body is redacted from Email Queue after sending. In developer mode the code is also printed to the server console.
 - **Response:** `{"sent": true, "email": "asha@example.com", "purpose": "signup", "expires_in": 300, "resend_after": 30}`. The code is **never** returned.
 - **Errors:** 417 invalid email or purpose; 429 cooldown or hourly limit; 417 "We could not send the verification email right now" if no outgoing account exists outside developer mode.
 
