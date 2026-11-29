@@ -1,17 +1,12 @@
 """Integration tests for the logged-in Pet Parent profile API (Frappe 16)."""
 
-import random
-
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.password import check_password
 
 from pyaarepets.api import profile
 from pyaarepets.services import accounts
-
-
-def random_mobile() -> str:
-	return "+91" + random.choice("6789") + "".join(random.choices("0123456789", k=9))
+from pyaarepets.tests.utils import random_mobile
 
 
 def make_pet_parent(full_name="Asha Patel") -> str:

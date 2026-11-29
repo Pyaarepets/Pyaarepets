@@ -5,7 +5,7 @@
 | **Purpose** | Describes system components, technology stack, integrations, and boundaries |
 | **Current status** | Active (partially decided). Core stack and auth methods accepted. Hosting and the Supabase relationship are pending. FEAT-001 is implemented locally; nothing is deployed. |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | Accepted: D-003, D-006–D-009, D-012, D-018–D-021. Provisional: D-013, D-014. Pending: D-004, D-005, D-010, D-015. |
+| **Dependencies** | Accepted: D-003, D-006–D-009, D-012, D-018–D-021. Provisional: D-013. React app in Frappe: D-022. Pending: D-004, D-005, D-010, D-015. |
 | **Owner** | Technical Architect (TBD) |
 
 ---
@@ -16,8 +16,8 @@ This document is the reference for how PyaarePets is built. Agents must check it
 
 ## 2. Current Status
 
-- **Accepted by the founder (2026-11-29):** Frappe + ERPNext backend; Next.js (React + TypeScript) web frontend; React Native + Expo mobile apps; a shared API layer consumed by both clients.
-- **Implementation [VERIFIED 2026-11-29]:** FEAT-001 (login, signup, profile) is implemented in the Frappe app at the repo root (`pyaarepets/`) and `web/` (Next.js), and tested locally. Nothing is deployed. No CI or infrastructure-as-code yet.
+- **Accepted by the founder (2026-11-29):** Frappe + ERPNext backend; React + TypeScript web app served by Frappe (D-022; originally Next.js, D-007); React Native + Expo mobile apps; a shared API layer consumed by both clients.
+- **Implementation [VERIFIED 2026-11-29]:** FEAT-001 (login, signup, profile) is implemented in the Frappe app at the repo root (`pyaarepets/`) and the React app in `frontend/` (served by Frappe, D-022), and tested locally on Frappe 16. Nothing is deployed. No CI or infrastructure-as-code yet.
 
 ## 3. Business Context [STATED by founder]
 
@@ -34,7 +34,7 @@ Rollout: **pilot in Surat, Gujarat** → the rest of Gujarat → other Indian st
 |---|---|---|---|
 | Existing Supabase app | Existing application outside this repo. Its features and location are TBD. | Live (assumed). **Off-limits.** Future pending D-004. | [STATED] |
 | PyaarePets backend (Frappe + ERPNext) | New backend | Not started | Accepted (D-003, D-006) |
-| PyaarePets web app (Next.js) | New web frontend | Not started | Accepted (D-007) |
+| PyaarePets web app (React in `frontend/`) | Website served by Frappe at pyaarepets.com | Pet Parent auth/profile built | Accepted (D-022) |
 | PyaarePets mobile apps (React Native + Expo) | New Android and iOS apps | Not started | Accepted (D-008) |
 
 ## 5. High-Level Architecture (accepted components; hosting is pending)
@@ -44,7 +44,7 @@ Rollout: **pilot in Surat, Gujarat** → the rest of Gujarat → other Indian st
         │                              │
 ┌───────▼──────────────┐     ┌────────▼─────────────────┐
 │ Web app              │     │ Mobile apps              │
-│ Next.js (React + TS) │     │ React Native + Expo      │
+│ React app (frontend/) │     │ React Native + Expo      │
 │ responsive,          │     │ Android + iOS            │
 │ mobile-first         │     │                          │
 └───────┬──────────────┘     └────────┬─────────────────┘
@@ -78,7 +78,7 @@ Rollout: **pilot in Surat, Gujarat** → the rest of Gujarat → other Indian st
 | Server language | Python | Follows from Frappe | — |
 | Database | MariaDB (Frappe/ERPNext default) | Follows from D-003/D-006; to be confirmed under Topic 14 | — |
 | Cache / queue | Redis | Follows from Frappe | — |
-| Web frontend | **Next.js (React + TypeScript)**: premium, responsive, mobile-first | **Accepted** | D-007 |
+| Web frontend | **React + TypeScript** SPA in `frontend/` (Doppio, `frappe-react-sdk`, React Router, Tailwind), built by `bench build`, served by Frappe | **Accepted** | D-022 |
 | Mobile apps | **React Native + Expo** (Android + iOS) | **Accepted** | D-008 |
 | Communication layer | **Frappe REST APIs + custom secure APIs**, shared by web and mobile | **Accepted** | D-009 |
 | Not used as primary frontend | Frappe UI, Frappe Web Pages / Portal | **Accepted (excluded)** | D-007 |
@@ -91,7 +91,7 @@ Rollout: **pilot in Surat, Gujarat** → the rest of Gujarat → other Indian st
 | Layer | Responsible for |
 |---|---|
 | Frappe + ERPNext | Business workflows, provider management, appointments, calendars, inventory, analytics, administration. Server-side validation and permissions are the **source of truth**. |
-| Next.js web | UI for Pet Parents, Pet Service Providers, Provider Staff, and Admin. No business rules that are not also enforced on the server. |
+| React web app | UI for Pet Parents, Pet Service Providers, Provider Staff, and Admin. No business rules that are not also enforced on the server. |
 | React Native + Expo | Native Android and iOS UI for the same user roles. It does not reuse the web app as its mobile app. |
 | API layer | The only path from clients to data. Consistent authentication, authorisation, validation, and role-based permissions for web and mobile. |
 
@@ -99,7 +99,7 @@ Whether inventory and analytics use ERPNext modules (for example Stock) or custo
 
 ## 8. Architecture Principles (accepted with D-009)
 
-1. **API-first, client-agnostic:** every feature is exposed through APIs usable by both Next.js and React Native. There is no web-only server logic.
+1. **API-first, client-agnostic:** every feature is exposed through APIs usable by both the React web app and React Native. There is no web-only server logic.
 2. **One backend, one set of rules:** authentication, authorisation, validation, and role permissions live in Frappe and are identical for web and mobile.
 3. **Server is authoritative:** client-side checks are only for user experience. Every rule is re-enforced on the server.
 4. **Secure by default:** no `allow_guest` endpoints without a Decision Log entry. See [Security Guidelines](10_SECURITY_GUIDELINES.md).
@@ -119,15 +119,16 @@ Pet Parent · Pet Service Provider · Provider Staff · Admin.
   utils/                      pure helpers (phone, otp), no Frappe import
   pyaarepets/doctype/         DocTypes (module "PyaarePets")
   tests/                      unit + integration tests
-/web/                         Next.js 15 app (src/app pages, src/lib API client, e2e/)
+/frontend/                    React app (Doppio): src/pages, src/components, src/lib (frappe-react-sdk), e2e/
+/package.json                 build scripts `bench build` runs (→ frontend build)
 /mobile/                      Expo app (not created yet, FEAT-004)
 /docs/                        documentation
 ```
 
-## 10a. Authentication Architecture (D-014, D-020)
+## 10a. Authentication Architecture (D-020, D-022)
 
 ```
-Browser ──► Next.js (same origin) ──rewrite /api/method/*──► Frappe
+Browser ──► Frappe (pyaarepets.com) ── serves React page (www/frontend) + /api/method/*
              pages: /login /signup /profile        pyaarepets.api.auth / .profile
                                                    Frappe login, logout, Google OAuth
 Session = Frappe `sid` HttpOnly cookie (first-party via the proxy)
@@ -154,7 +155,7 @@ Account = Frappe User (login, password, role "Pet Parent") + Pet Parent DocType 
 - **D-005:** Hosting and infrastructure (Topic 13)
 - **D-010:** Which ERPNext modules are used (Accounting/GST, CRM, HR, Inventory/Selling). The founder chose "not sure yet; decide per module".
 - **D-015:** SMS gateway provider
-- **D-012, D-013, D-014:** provisional, awaiting founder review
+- **D-013:** provisional, awaiting founder review
 - Mobile auth transport (when Expo work starts)
 - Frappe/ERPNext version
 - Role of Frappe Desk (Topic 9)

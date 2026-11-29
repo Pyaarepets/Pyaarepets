@@ -16,10 +16,10 @@
 - **Phase:** Early development. Pet Parent signup/login/profile (FEAT-001, FEAT-009) implemented and tested locally on Frappe 16, awaiting founder review. **Nothing is deployed.** The founder decision session (DIS-003) is paused.
 - **Product:** a two-sided pet-care platform (B2C pet parents, B2B providers). Pilot in Surat, Gujarat.
 - **Framework version: Frappe 16 + ERPNext 16** (Python 3.14, Node 24). `pyproject.toml` declares `frappe >=16.0.0,<17.0.0`. Write all code for Frappe 16 APIs.
-- **Accepted stack:** Frappe + ERPNext backend (D-003, D-006); Next.js + TypeScript web (D-007); React Native + Expo mobile (D-008); shared secure API layer with consistent auth and permissions for web and mobile (D-009).
+- **Accepted stack:** Frappe + ERPNext backend (D-003, D-006); React + TypeScript web app in `frontend/` (Doppio + `frappe-react-sdk`), **served by Frappe at pyaarepets.com** (D-022, supersedes D-007's Next.js/Vercel); React Native + Expo mobile (D-008); shared secure API layer with consistent auth and permissions for web and mobile (D-009).
 - **Auth (D-020, supersedes D-011's mobile-OTP signup):** Pet Parent signup = **email + OTP** (code emailed via the site's Default Outgoing Email Account, e.g. Gmail; OTP state in Frappe Redis cache), then name + mobile (mobile stored *not verified*). Login: Email OTP, Frappe email/password (password lives on the standard Frappe **User**), Frappe Google Social Login. **Mobile OTP is shown as "coming soon".**
 - **Pet Parent DocType (D-019):** `Pet Parent` (naming `PP-.YYYY.-.#####`) is linked 1:1 to a Frappe `User`; it is for Pet Parents **only**. Service Providers will get their own separately named DocType later. The login page has a Pet Parent / Service Provider switch; Service Provider is "coming soon". Follow Frappe 16 conventions: typed controllers, `IntegrationTestCase`/`UnitTestCase`, DocType tests in the DocType folder, record-level permission hooks.
-- **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), SMS gateway (D-015). Provisional and awaiting founder review: guest OTP endpoints (D-013), proxy session (D-014).
+- **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), SMS gateway (D-015). Provisional and awaiting founder review: guest OTP endpoints (D-013).
 - **Do not start other application development.** Only FEAT-001 (auth/profile) was approved early (D-016). Everything else waits for the founder to approve the finalised blueprint.
 - **Never put business rules only in a client** (web or mobile). The server enforces everything.
 - **Legacy system:** An existing Supabase app lives outside this repository. **Do not touch it.**
@@ -69,10 +69,12 @@
 python -m unittest discover -s pyaarepets/tests -p "test_utils_pure.py" -t .
 # Backend integration tests (local bench with the app installed; see docs/12 §4)
 bench --site <test-site> run-tests --app pyaarepets
-# Web, from web/
-npm test && npm run typecheck && npm run lint && npm run build
-# End-to-end (local Frappe dev site + `next start`)
-E2E_OTP_LOG=<frappe console log> npm run test:e2e
+# React app, from frontend/
+yarn test && yarn typecheck && yarn lint && yarn build
+# End-to-end (local Frappe dev site serving the built React app)
+E2E_OTP_LOG=<frappe console log> yarn test:e2e
+# Frappe PR checks (before every commit)
+pre-commit run --all-files && semgrep --config <frappe/semgrep-rules>/rules
 ```
 
 Local setup: [Deployment Guide §4](docs/12_DEPLOYMENT_GUIDE.md).
@@ -81,8 +83,8 @@ Local setup: [Deployment Guide §4](docs/12_DEPLOYMENT_GUIDE.md).
 
 1. **Every change ships with automated tests.** That covers new features, bug fixes and UI changes:
    - Backend (Frappe): unit and/or integration tests in `pyaarepets/tests/` for every API, DocType rule, permission and service function.
-   - Web (React/Next.js): component/page tests with Vitest + React Testing Library in `web/src/**/__tests__/` for every page, component, form validation, API call and redirect.
-   - User flows: extend the browser e2e test (`web/e2e/`) when a flow changes.
+   - Web (React): component/page tests with Vitest + React Testing Library in `frontend/src/**/__tests__/` (Frappe faked with MSW) for every page, component, form validation, API call and redirect.
+   - User flows: extend the browser e2e test (`frontend/e2e/`) when a flow changes.
 2. **Confirm "working" before changing anything.** Run the full suite first and report the baseline (for example "backend 53/53, web 93/93, e2e 12/12 passing"). If the baseline is not green, stop and report before making changes.
 3. **Confirm "working" after the change.** Run the full suite again and report the real results in the reply and in `docs/13` (Testing Log).
 4. **Never delete, skip or weaken a test to make it pass.** If a test must change because behaviour changed, say so explicitly and get approval (rule 8).
@@ -111,4 +113,48 @@ Use Frappe's standard way for everything. Do not invent a parallel mechanism whe
    - `pre-commit run --all-files`, which must pass;
    - Frappe semgrep rules (`semgrep --config <frappe/semgrep-rules>/rules`), which must report 0 findings.
    - Only add a `# nosemgrep: <rule>` marker the way Frappe core does, after a recorded review (e.g. guest endpoints → D-013).
-5. Code outside Frappe's scope (the Next.js `web/` app) follows its own framework's standards and must not break `bench get-app`/`bench build`.
+5. The React app in `frontend/` follows the React structure rule (§12) and must not break `bench get-app` / `bench build`.
+
+## 10. Frappe Commands Only for Creating Files and Folders (founder rule, 2026-11-29). MANDATORY
+
+- **Create every Frappe file or folder with Frappe's own commands or tools, never by hand**, so the structure, boilerplate, headers and coding standard are exactly Frappe's:
+  - New app → `bench new-app`.
+  - New module → Frappe "Module Def" (Desk, or the API on a developer-mode site).
+  - New DocType, Report, Page, Print Format, Web Form, Workspace and similar → create them in Desk or through Frappe's API on a **developer-mode** site, so Frappe writes the files.
+  - New patch → `bench create-patch`.
+  - Front-end / web pages → the Frappe-provided command or tool for it.
+- If no Frappe command exists for something, **stop and ask the founder** before creating it another way.
+- After Frappe generates a file, add logic inside the generated structure. Never rewrite or replace the generated boilerplate.
+
+## 11. Ask Before New Decisions (founder rule, 2026-11-29). MANDATORY
+
+- Before any **new** product, architecture, hosting, framework, URL, structure or tooling decision, **ask the founder first**: short options, a recommendation and the trade-offs.
+- Do not build on an assumption, even if it seems obvious (e.g. hosting the website on Vercel when Frappe already serves `pyaarepets.com`). Rework costs more than a question.
+
+## 12. Code Quality and React Structure (founder rule, 2026-11-29). MANDATORY
+
+**KISS, DRY, YAGNI.** Keep code simple, readable and proper. Do not over-engineer.
+
+- **KISS:** prefer the plainest solution that works. No abstractions "for later", no clever indirection.
+- **DRY:** no duplicated logic. Shared logic lives in one place (backend `services/` and `utils/`; front-end `src/lib/` and `src/components/`; test helpers in `pyaarepets/tests/utils.py` and `frontend/src/test/`).
+- **YAGNI:** do not add code, settings or files that nothing uses yet. Remove dead code (with its tests) instead of keeping it "for the future".
+- No extra or duplicate checks: validate once on the client for user experience, and once on the server as the source of truth.
+
+**React app (`frontend/`, generated by Doppio).** Use only this structure:
+
+```
+frontend/src/
+  App.tsx            FrappeProvider + router + routes (one route per page)
+  main.tsx           entry (generated)
+  pages/             one file per route; thin: page logic + composition only
+  components/        shared UI (ui.tsx, AuthShell, OtpForm, …)
+    <feature>/       components used by one feature (profile/, signup/)
+  lib/               api.ts (all backend calls via frappe-react-sdk hooks), errors.ts, validation.ts, small helpers
+  content/           static content (e.g. Terms text)
+  test/              test setup and helpers (MSW fake Frappe server, render helper)
+  **/__tests__/      tests next to the code they test
+```
+
+- **All backend calls go through `frappe-react-sdk`**, wrapped in `src/lib/api.ts`. Only Frappe's standard `/api/method/...` endpoints. No direct `fetch`/axios calls.
+- **Keep it movable:** never hard-code the backend host. `VITE_FRAPPE_URL` (empty = same origin) is the only switch, so the app can later move to separate hosting (e.g. Vercel) without code changes. The remaining steps for that are listed in KI-022.
+

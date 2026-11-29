@@ -1,4 +1,4 @@
-exclude: "node_modules|.git|^web/"
+exclude: "node_modules|.git|^frontend/"
 default_stages: [pre-commit]
 fail_fast: false
 

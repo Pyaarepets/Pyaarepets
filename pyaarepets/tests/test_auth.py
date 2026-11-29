@@ -4,7 +4,6 @@ Run: bench --site <test-site> run-tests --app pyaarepets
 Email delivery and session creation are stubbed; Redis cache and the database are real.
 """
 
-import random
 from unittest.mock import patch
 
 import frappe
@@ -12,14 +11,7 @@ from frappe.tests import IntegrationTestCase
 
 from pyaarepets.api import auth
 from pyaarepets.services import otp_service
-
-
-def random_mobile() -> str:
-	return "+91" + random.choice("6789") + "".join(random.choices("0123456789", k=9))
-
-
-def random_email(prefix="pp") -> str:
-	return f"{prefix}.{frappe.generate_hash(length=8)}@example.com"
+from pyaarepets.tests.utils import random_email, random_mobile
 
 
 class AuthTestCase(IntegrationTestCase):
@@ -227,6 +219,6 @@ class TestCompleteSignup(AuthTestCase):
 
 class TestRedirect(AuthTestCase):
 	def test_safe_redirect(self):
-		self.assertEqual(auth._safe_redirect("/profile?x=1"), "/profile?x=1")
+		self.assertEqual(auth._safe_redirect("/my-profile?x=1"), "/my-profile?x=1")
 		for bad in [None, "", "https://evil.example", "//evil.example", "/\\evil", "profile"]:
-			self.assertEqual(auth._safe_redirect(bad), "/profile")
+			self.assertEqual(auth._safe_redirect(bad), "/my-profile")

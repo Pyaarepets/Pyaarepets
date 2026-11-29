@@ -1,0 +1,214 @@
+/* End-to-end test of Pet Parent signup / login / profile against a REAL local Frappe dev server.
+ *
+ * Prerequisites (local development only, never staging/production):
+ *   - Frappe 16 dev site with erpnext + pyaarepets and developer_mode = 1
+ *     (OTP emails are also printed to the server console as "[PyaarePets DEV ONLY] ...")
+ *   - the React app built (`yarn build` in frontend/) and served by that Frappe site
+ *   - Playwright with Chromium available (`require("playwright")`)
+ *
+ * Env:
+ *   E2E_BASE_URL     default http://127.0.0.1:8000 (the Frappe site)
+ *   E2E_OTP_LOG      path to the Frappe server console log (OTP is read from the DEV ONLY line), or
+ *   E2E_FIXED_OTP    if the site sets pyaarepets_dev_fixed_otp
+ *   E2E_SCREENSHOTS  optional directory for screenshots
+ *
+ * Run: npm run test:e2e
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium, devices } = require("playwright");
+
+const BASE = process.env.E2E_BASE_URL || "http://127.0.0.1:8000"; // Frappe serves the React app
+const SHOTS = process.env.E2E_SCREENSHOTS;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let step = 0;
+const results = [];
+async function check(name, fn) {
+  step += 1;
+  try {
+    await fn();
+    results.push(["PASS", name]);
+    console.log(`  ✓ ${step}. ${name}`);
+  } catch (e) {
+    results.push(["FAIL", name]);
+    console.log(`  ✗ ${step}. ${name}\n      ${String(e.message).split("\n")[0]}`);
+    throw e;
+  }
+}
+
+/** Same masking as pyaarepets/utils/masking.py */
+function maskEmail(email) {
+  const [local, domain] = email.split("@");
+  if (local.length <= 4) return local[0] + "*".repeat(Math.max(local.length - 1, 1)) + "@" + domain;
+  return local.slice(0, 2) + "*".repeat(local.length - 4) + local.slice(-2) + "@" + domain;
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const logSize = () => (process.env.E2E_OTP_LOG ? fs.statSync(process.env.E2E_OTP_LOG).size : 0);
+
+async function readOtp(email, purpose, notBefore) {
+  if (process.env.E2E_FIXED_OTP) return process.env.E2E_FIXED_OTP;
+  const log = process.env.E2E_OTP_LOG;
+  if (!log) throw new Error("Set E2E_OTP_LOG or E2E_FIXED_OTP");
+  const re = new RegExp(`${purpose} OTP for ${escapeRe(maskEmail(email))} is (\\d{6})`, "g");
+  for (let i = 0; i < 50; i++) {
+    const matches = [...fs.readFileSync(log, "utf8").slice(notBefore).matchAll(re)];
+    if (matches.length) return matches[matches.length - 1][1];
+    await sleep(200);
+  }
+  throw new Error("OTP not found in log");
+}
+
+async function shot(page, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+}
+
+(async () => {
+  const stamp = Date.now();
+  const email = `e2e.${stamp}@example.com`;
+  const mobile = "9" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+  const password = "Pyaare-E2E-Pass-2026";
+  console.log(`E2E against ${BASE} with ${email}`);
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await context.newPage();
+
+  try {
+    await check("protected /my-profile redirects guests to /login", async () => {
+      await page.goto(`${BASE}/my-profile`);
+      await page.waitForURL(/\/login\?next=(%2F|\/)my-profile/);
+      await page.getByRole("radio", { name: /Pet Parent/ }).waitFor();
+      await shot(page, "01-login-pet-parent");
+    });
+
+    await check("Service Provider and Mobile OTP show 'coming soon'", async () => {
+      await page.getByRole("radio", { name: /Service Provider/ }).click();
+      await page.getByText(/Service Provider login is coming soon/).waitFor();
+      await page.getByRole("radio", { name: /Pet Parent/ }).click();
+      await page.getByRole("tab", { name: /Mobile OTP/ }).click();
+      await page.getByText(/Login with a mobile OTP is coming soon/).waitFor();
+      await page.getByRole("tab", { name: "Email OTP" }).click();
+    });
+
+    await check("login with an unknown email is refused by the server", async () => {
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByRole("button", { name: "Email me a code" }).click();
+      await page.getByText(/No Pet Parent account found/).waitFor();
+      await page.getByRole("link", { name: "Create a Pet Parent account" }).click();
+      await page.waitForURL(/\/signup/);
+      // React Router updates the URL before the new page renders: wait for the page itself.
+      await page.getByRole("heading", { name: "Create your Pet Parent account" }).waitFor();
+    });
+
+    let before = 0;
+    await check("signup: email code is sent; wrong code rejected", async () => {
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      before = logSize();
+      await page.getByRole("button", { name: "Email me a code" }).click();
+      await page.getByLabel("6-digit code").fill("000000");
+      await page.getByRole("button", { name: "Verify email" }).click();
+      await page.getByText("Incorrect or expired code").waitFor();
+      await shot(page, "02-signup-code");
+    });
+
+    await check("signup: correct code verifies the email and opens the details form", async () => {
+      await page.getByLabel("6-digit code").fill(await readOtp(email, "signup", before));
+      await page.getByRole("button", { name: "Verify email" }).click();
+      await page.getByText(`${email} verified`).waitFor();
+    });
+
+    await check("signup: details validate, then the Pet Parent account is created", async () => {
+      await page.getByRole("button", { name: "Create account" }).click();
+      await page.getByText("Enter your full name").waitFor();
+      await page.getByLabel("Full name").fill("Asha  Patel");
+      await page.getByLabel("Mobile number").fill(mobile);
+      await page.locator('input[name="accept_terms"]').check();
+      await shot(page, "03-signup-details");
+      await page.getByRole("button", { name: "Create account" }).click();
+      await page.waitForURL(/\/my-profile$/);
+      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      await page.getByText(/^ID PP-\d{4}-\d{5}$/).waitFor();
+      await page.getByText("· Verified").waitFor();
+      await page.getByText("· Not verified (coming soon)").waitFor();
+    });
+
+    await check("profile: email read-only; invalid pincode blocked; changes persist", async () => {
+      if (!(await page.getByLabel("Email", { exact: true }).isDisabled())) throw new Error("email editable");
+      await page.getByLabel("Pincode").fill("12345");
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await page.getByText("Enter a valid 6-digit pincode.").waitFor();
+      await page.getByLabel("Pincode").fill("395007");
+      await page.getByLabel("Address").fill("Adajan");
+      await page.getByLabel("Preferred language").selectOption("gu");
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await page.getByText("Profile saved.").waitFor();
+      await page.reload();
+      if ((await page.getByLabel("Pincode").inputValue()) !== "395007") throw new Error("pincode not persisted");
+      if ((await page.getByLabel("Preferred language").inputValue()) !== "gu") throw new Error("language not persisted");
+    });
+
+    await check("set password on the Frappe user", async () => {
+      await page.getByLabel("New password", { exact: true }).fill(password);
+      await page.getByLabel("Confirm new password").fill(password);
+      await page.getByRole("button", { name: "Set password" }).click();
+      await page.getByText("Password set.").waitFor();
+      await shot(page, "04-profile");
+    });
+
+    await check("log out ends the session", async () => {
+      await page.getByRole("button", { name: "Log out" }).click();
+      await page.waitForURL(/\/login/);
+      await page.goto(`${BASE}/my-profile`);
+      await page.waitForURL(/\/login/);
+    });
+
+    await check("wrong password rejected; correct email+password logs in (Frappe built-in)", async () => {
+      await page.getByRole("tab", { name: "Password" }).click();
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill("wrong-password-123");
+      await page.getByRole("button", { name: "Log in" }).click();
+      await page.getByText("Incorrect email or password.").waitFor();
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByRole("button", { name: "Log in" }).click();
+      await page.waitForURL(/\/my-profile$/);
+      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+    });
+
+    await check("existing Pet Parent logs in with email OTP", async () => {
+      await page.getByRole("button", { name: "Log out" }).click();
+      await page.waitForURL(/\/login/);
+      await sleep(31000); // server-side resend cooldown is 30s per email
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      const mark = logSize();
+      await page.getByRole("button", { name: "Email me a code" }).click();
+      await page.getByLabel("6-digit code").fill(await readOtp(email, "login", mark));
+      await page.getByRole("button", { name: "Verify & log in" }).click();
+      await page.waitForURL(/\/my-profile$/);
+      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+    });
+
+    await check("guest API call to profile is refused by Frappe", async () => {
+      const res = await (await browser.newContext()).request.get(`${BASE}/api/method/pyaarepets.api.profile.get_my_profile`);
+      if (res.status() !== 403) throw new Error(`expected 403, got ${res.status()}`);
+    });
+
+    if (SHOTS) {
+      const desk = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+      const p = await desk.newPage();
+      await p.goto(`${BASE}/login`);
+      await p.getByLabel("Email", { exact: true }).waitFor();
+      await shot(p, "05-login-desktop");
+      await desk.close();
+    }
+  } catch {
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+    const failed = results.filter(([s]) => s === "FAIL").length;
+    console.log(`\n${results.length - failed} passed, ${failed} failed`);
+  }
+})();

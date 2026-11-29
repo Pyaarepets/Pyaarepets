@@ -16,11 +16,11 @@
 |---|---|---|
 | Phase | Early development: FEAT-001 (auth/profile) implemented and tested locally, awaiting founder review; nothing deployed; DIS-003 paused | [VERIFIED] |
 | Product | Two-sided pet-care platform (B2C pet parents, B2B providers); pilot in Surat, Gujarat | [STATED by founder] |
-| Application code | Frappe app at the repo root (`pyproject.toml`, `pyaarepets/`), `web/` (Next.js). No mobile app yet. | [VERIFIED] |
+| Application code | Frappe app at the repo root (`pyproject.toml`, `pyaarepets/`); React app in `frontend/` (Doppio, `frappe-react-sdk`), built by `bench build` and served by Frappe. No mobile app yet. | [VERIFIED] |
 | Auth | Pet Parent signup = email + OTP (Default Outgoing Email Account); login via Email OTP, Frappe email/password (password on Frappe User), Frappe Google; Mobile OTP "coming soon" (D-020) | Accepted |
 | Pet Parent | `Pet Parent` DocType linked 1:1 to Frappe User, Pet Parents only; Service Provider gets its own DocType later; login shows a Pet Parent / Service Provider switch with Service Provider "coming soon" (D-019, D-021) | Accepted |
 | Backend | Frappe Framework **16** + ERPNext **16** (D-003, D-006, D-018); Python 3.14, Node 24 | Accepted |
-| Web frontend | Next.js, React + TypeScript (D-007). Not Frappe UI or Web Pages. | Accepted |
+| Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/login`, `/signup`, `/my-profile`, `/terms`, `/privacy`); Desk at `/app` (D-022) | Accepted |
 | Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
 | API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |
 | Application development | Only FEAT-001 (auth/profile) approved early (D-016). Everything else is **blocked** until the founder approves the finalised blueprint. | Policy |
@@ -52,10 +52,13 @@ Before writing any code or docs, read the following, in this order:
 | S5 | Never push directly to `main`. Use branches named per [Handbook §5](docs/00_PROJECT_HANDBOOK.md). |
 | S6 | Do not open PRs, merge, or approve unless a human asks you to. |
 | S7 | Do not fabricate. Unknown information is written as **TBD**. Test results are recorded only when the tests were actually run. |
-| S8 | Do not start application development (Frappe, Next.js, or Expo) beyond what the founder has explicitly approved. Currently that is only FEAT-001 (D-016). |
+| S8 | Do not start application development (Frappe, React, or Expo) beyond what the founder has explicitly approved. Currently that is only FEAT-001 (D-016). |
 | S11 | **Tests are mandatory.** Every change ships with backend and React tests. Run the full suite before the change (baseline "working") and after it, and report both. Never delete, skip or weaken tests to pass. Details: CLAUDE.md §7. |
 | S12 | **Change control.** Any change to an existing, working flow must be described to the founder and confirmed **before** implementation. Details: CLAUDE.md §8. |
 | S13 | **Frappe standards only.** Keep the `bench new-app` layout, create and modify DocTypes through Frappe (never hand-written JSON), use Frappe built-ins (Naming Series, sendmail + Email Queue, enqueue, cache, rate_limiter, permission hooks, patches), and run pre-commit + Frappe semgrep before committing. Details: CLAUDE.md §9. |
+| S14 | **Frappe commands only.** Create Frappe files and folders only with Frappe's commands or tools (`bench new-app`, Desk / developer-mode API for DocTypes and other documents, `bench create-patch`, Frappe's front-end tooling). Never hand-create them. If no Frappe command exists, ask the founder first. Details: CLAUDE.md §10. |
+| S15 | **Ask before new decisions.** Any new product, architecture, hosting, framework, URL, structure or tooling decision must be put to the founder (options + recommendation) **before** building. Details: CLAUDE.md §11. |
+| S16 | **KISS, DRY, YAGNI.** Simple, readable code; no duplication; no unused code or speculative features. React code follows the fixed `frontend/src` structure, and all backend calls go through `frappe-react-sdk` in `src/lib/api.ts`. Details: CLAUDE.md §12. |
 | S10 | Never enable `developer_mode` or `pyaarepets_dev_fixed_otp` outside local development. They expose OTPs. |
 | S9 | Business rules and permissions are enforced in the backend. Web and mobile clients must use the shared APIs (D-009). |
 

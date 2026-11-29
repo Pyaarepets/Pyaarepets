@@ -29,7 +29,7 @@ Rollout: **pilot in Surat, Gujarat**, then the rest of Gujarat, then other India
 | Path | What it is | Status |
 |---|---|---|
 | `pyproject.toml`, `pyaarepets/` | Custom Frappe app at the repo root (required by Frappe Cloud): Pet Parent email-OTP signup and login, profile APIs, `Pet Parent` DocType (Frappe 16) | Implemented, tested locally |
-| `web/` | Next.js web app: home, login, signup, profile | Implemented, tested locally |
+| `frontend/` | React website (Doppio + frappe-react-sdk), built by `bench build` and served by Frappe at pyaarepets.com | Implemented, tested locally |
 | `mobile/` | React Native + Expo app | Not started |
 | `docs/` | Project documentation (source of truth) | Active |
 

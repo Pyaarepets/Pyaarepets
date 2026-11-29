@@ -50,6 +50,11 @@ No application has been released. Versioning starts at the first release (TBD).
 - Frappe pre-commit and semgrep checks pass. Mandatory Frappe-standards rule added to CLAUDE.md / AGENTS.md.
 - Repository aligned with Frappe 16 `bench new-app` conventions: pyproject template, full hooks.py, license.txt, editor/lint configs, pre-commit, GitHub CI and linter workflows. Python code formatted with Frappe's ruff rules.
 
+#### Changed (FEAT-011)
+- The website now runs **inside Frappe at pyaarepets.com**: React app in `frontend/` (generated with Doppio, uses `frappe-react-sdk`), served at `/`, `/login`, `/signup`, `/my-profile`, `/terms`, `/privacy`. Desk stays at `/app`. The Next.js `web/` folder and the Vercel plan are removed.
+- The profile page moved from `/profile` to `/my-profile`, because Frappe core uses `/profile`.
+- Clean-up following KISS/DRY/YAGNI: unused SMS code removed, test helpers shared, pages split into components.
+
 #### Fixed
 - Frappe Cloud rejected the repository because `pyproject.toml` was not at the app root. The Frappe app now lives at the repository root (D-012, KI-012).
 - Documentation system: `README.md` (rewritten), `CLAUDE.md`, `AGENTS.md`, and `docs/00`–`docs/16`, plus a documentation implementation report. Task `DOC-001`.

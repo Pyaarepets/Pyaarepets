@@ -1,10 +1,9 @@
-"""Integration tests for install hooks, permission hooks, OTP email delivery, SMS (coming soon),
+"""Integration tests for install hooks, permission hooks, OTP email delivery,
 dev-only OTP, Google (Frappe Social Login Key), password policy and the v0.2 migration patch.
 
 Run: bench --site <test-site> run-tests --app pyaarepets
 """
 
-import random
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
@@ -14,16 +13,9 @@ from frappe.tests import IntegrationTestCase
 from pyaarepets import install, permissions
 from pyaarepets.api import auth, profile
 from pyaarepets.patches.v0_2 import migrate_pyaarepets_profile_to_pet_parent as migration
-from pyaarepets.services import accounts, otp_email, otp_service, sms
+from pyaarepets.services import accounts, otp_email, otp_service
+from pyaarepets.tests.utils import random_email, random_mobile
 from pyaarepets.utils.otp import is_valid_otp_format
-
-
-def random_mobile() -> str:
-	return "+91" + random.choice("6789") + "".join(random.choices("0123456789", k=9))
-
-
-def random_email(prefix="pp") -> str:
-	return f"{prefix}.{frappe.generate_hash(length=8)}@example.com"
 
 
 def make_pet_parent() -> str:
@@ -183,25 +175,6 @@ class TestOtpEmail(IntegrationTestCase):
 		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp_cooldown:{email}", expires=True))
 
 
-class TestSmsComingSoon(IntegrationTestCase):
-	"""SMS delivery is kept for the upcoming mobile-OTP login (D-015); not wired to any endpoint yet."""
-
-	def test_dev_mode_logs_instead_of_sending(self):
-		with patch.object(sms, "is_dev_mode", return_value=True), patch("builtins.print") as printed:
-			sms.send_otp("+919876543210", "123456")
-		self.assertIn("+91******3210", printed.call_args[0][0])
-
-	def test_production_without_provider_fails_closed(self):
-		with patch.object(sms, "is_dev_mode", return_value=False), patch.object(frappe, "log_error"):
-			with self.assertRaises(frappe.ValidationError):
-				sms.send_otp("+919876543210", "123456")
-
-	def test_unknown_provider_rejected(self):
-		with patch.dict(frappe.conf, {"pyaarepets_sms_provider": "nope"}):
-			with self.assertRaises(frappe.ValidationError):
-				sms.send_otp("+919876543210", "123456")
-
-
 class TestDevFixedOtp(IntegrationTestCase):
 	def test_ignored_without_developer_mode(self):
 		with patch.dict(frappe.conf, {"pyaarepets_dev_fixed_otp": "123456", "developer_mode": 0}):
@@ -241,7 +214,7 @@ class TestGoogleSocialLogin(IntegrationTestCase):
 		frappe.delete_doc("Social Login Key", "google", force=True)
 
 	def test_google_authorize_url(self):
-		providers = auth.get_social_login_providers("/profile")
+		providers = auth.get_social_login_providers("/my-profile")
 		self.assertEqual([p["label"] for p in providers], ["Google"])
 		url = urlparse(providers[0]["auth_url"])
 		self.assertEqual(url.netloc, "accounts.google.com")
@@ -252,18 +225,18 @@ class TestGoogleSocialLogin(IntegrationTestCase):
 		)
 		self.assertIn("email", qs["scope"][0])
 		state = qs["state"][0]
-		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/profile")
+		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/my-profile")
 
 	def test_open_redirect_is_neutralised(self):
 		url = auth.get_social_login_providers("https://evil.example")[0]["auth_url"]
 		state = parse_qs(urlparse(url).query)["state"][0]
-		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/profile")
+		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/my-profile")
 
 	def test_disabled_key_hidden(self):
 		frappe.set_user("Administrator")
 		frappe.db.set_value("Social Login Key", "google", "enable_social_login", 0)
 		frappe.set_user("Guest")
-		self.assertEqual(auth.get_social_login_providers("/profile"), [])
+		self.assertEqual(auth.get_social_login_providers("/my-profile"), [])
 
 	def test_google_cannot_create_accounts(self):
 		from frappe.integrations.doctype.social_login_key.social_login_key import provider_allows_signup

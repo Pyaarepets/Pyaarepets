@@ -5,7 +5,7 @@
 | **Purpose** | Describes environments, local setup, and the release and rollback process |
 | **Current status** | Draft. Local development setup has been validated (2026-11-29). **Nothing has been deployed. No staging or production exists.** |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | D-003, D-005 (hosting, pending), D-012, D-014, D-015, [Security](10_SECURITY_GUIDELINES.md) |
+| **Dependencies** | D-003, D-005 (hosting, pending), D-012, D-015, D-022, [Security](10_SECURITY_GUIDELINES.md) |
 | **Owner** | TBD (DevOps) |
 
 ---
@@ -61,7 +61,7 @@ npm run dev                       # http://localhost:3000
 Notes:
 
 - In developer mode, the OTP appears in the `bench start` console as `[PyaarePets DEV ONLY] OTP for +91******3210 is 123456`.
-- `FRAPPE_URL` is read when Next.js **builds**, because rewrites are compiled. Rebuild after changing it.
+- The React app (`frontend/`) is built by `bench build` (root `package.json` → `yarn build`). For hot reload: `cd frontend && yarn dev` (port 8080, proxies `/api` to the bench). After changing `website_route_rules`, run `bench --site <site> clear-cache` (KI-023).
 - Frappe picks the site from the Host header. Locally, `bench use <site>` and `serve_default_site` make `localhost` resolve. In production, set `host_name` and DNS so the proxied host maps to the site (KI-013).
 - In some sandboxed environments, `yarn install` for Frappe's desk assets fails if `codeload.github.com` is blocked. The API and tests still work without those assets; the Desk UI won't render.
 
@@ -70,7 +70,7 @@ Notes:
 - The repository follows the Frappe 16 `bench new-app` layout: `pyproject.toml`, `license.txt`, `pyaarepets/` (hooks.py, modules.txt, patches.txt, module folder with `.frappe` marker), CI workflows (FEAT-010).
 - **Frappe Cloud builds the branch you select. The default is `main`.** If `main` does not contain `pyproject.toml`, you get "pyproject.toml does not exist in app directory" (KI-020).
 - In Frappe Cloud → Bench Group → Apps → Add App, choose the GitHub repo and the **branch that contains the app**. `main` has only the initial README until a PR is merged. Use `claude/laughing-fermat-1bivpw` for trials, or merge first.
-- Install ERPNext v15 and PyaarePets on the site. The Next.js `web/` folder is ignored by Frappe and is hosted separately (D-005).
+- Install ERPNext and PyaarePets on the site. Frappe Cloud's build runs `bench build`, which builds the React app; the pages are then live at the site's domain (`/`, `/login`, `/signup`, `/my-profile`, `/terms`, `/privacy`).
 - Verified locally on 2026-11-29: an editable install from the repo root, and a wheel build that contains only the `pyaarepets` package (no `web/`).
 
 ## 5. Production Checklist for Pet Parent Auth (FEAT-009)
@@ -85,8 +85,7 @@ Notes:
 | `pyaarepets_dev_fixed_otp` | **Must not be set** |
 | Google login | Desk → Social Login Key → Google: client ID and secret, enable. Redirect URI: `https://<web-domain>/api/method/frappe.integrations.oauth2_logins.login_via_google`. Set site `host_name` to the web domain. |
 | Website Settings | "Disable Signup" stays checked (set on install) |
-| HTTPS and cookies | Terminate TLS in front of Next.js. Make sure Frappe marks `sid` as `Secure` behind the proxy (KI-013). |
-| Rate limiting | Frappe's limiter keys on the client IP. Make sure the real client IP is forwarded through Next.js and any load balancer. |
+| Rate limiting | Frappe's limiter keys on the client IP. Make sure the real client IP is forwarded through any load balancer. |
 
 ## 6. Release Process (proposed)
 
