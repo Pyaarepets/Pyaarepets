@@ -28,10 +28,10 @@ All results below are on **Frappe 16.61.0 + ERPNext 16.61.0, Python 3.14** (FEAT
 | Profile and password API | `pyaarepets/tests/test_profile.py` | 9 | Passed |
 | Platform: install, permissions, OTP email queue + background send, SMS (coming soon), dev OTP, Google, password policy, migration patch | `pyaarepets/tests/test_platform.py` | 32 | Passed |
 | Frappe linters: pre-commit (ruff, prettier, eslint, checks) + Frappe semgrep rules | repo root | 12 hooks / 48 rules | Passed / 0 findings |
-| Web unit: validators, API client and wrappers, ticket storage | `web/src/lib/__tests__/` | 46 | Passed |
-| Web React component/page tests (Vitest + RTL) | `web/src/components/__tests__/`, `web/src/app/__tests__/` | 50 | Passed |
-| Web typecheck / lint / build | `web/` | — | Passed |
-| End-to-end (browser + real Frappe 16) | `web/e2e/auth-flow.e2e.cjs` | 12 steps | Passed |
+| Frontend lib: validators, errors, API hooks (frappe-react-sdk + MSW), ticket storage | `frontend/src/lib/__tests__/` | 42 | Passed |
+| Frontend components and pages (Vitest + RTL + MSW) | `frontend/src/components/__tests__/`, `frontend/src/pages/__tests__/` | 50 | Passed |
+| Frontend typecheck / oxlint / build | `frontend/` | — | Passed |
+| End-to-end (browser + real Frappe 16) | `frontend/e2e/auth-flow.e2e.cjs` (against Frappe serving the built app) | 12 steps | Passed |
 | Migration patch on real data | `bench migrate` on a v16 site with 17 legacy profiles | 17 → 17 | Passed |
 | OTP email via Default Outgoing account | local test mail server registered as the default outgoing account | delivered, code matches, body redacted | Passed |
 
@@ -45,7 +45,7 @@ Earlier runs used a throwaway local environment (Frappe 15.128.0, ERPNext 15.127
 | Backend integration | `bench --site <test-site> run-tests --app pyaarepets` | APIs, DocType validation, permissions, Redis OTP store. SMS and session creation are stubbed. |
 | Web unit + React | `cd web && npm test` | Validators, API client and every API wrapper, OTP form, password form, Google button, login/signup/profile pages, middleware redirects, Terms page content |
 | Web static | `npm run typecheck && npm run lint && npm run build` | Types, lint, production build |
-| E2E | `cd web && E2E_OTP_LOG=<frappe console log> npm run test:e2e` | Real browser → Next.js → Frappe: signup, login (OTP and password), profile edit, email rename, set password, logout, access control |
+| E2E | `cd frontend && E2E_OTP_LOG=<frappe console log> yarn test:e2e` | Real browser → Frappe-served React app: signup, login (OTP and password), profile edit, email rename, set password, logout, access control |
 | Manual / UAT | Checklist (TBD) | Google login once a Social Login Key exists (FEAT-003); real SMS once D-015 is decided |
 
 ## 4. Rules

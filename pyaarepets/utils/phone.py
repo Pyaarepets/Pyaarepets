@@ -37,8 +37,3 @@ def normalize_indian_mobile(raw: object) -> str:
 		raise InvalidMobileNumber("Enter a valid 10-digit Indian mobile number")
 
 	return "+91" + value
-
-
-def mask_mobile(mobile: str) -> str:
-	"""Mask a canonical mobile for logs/UI: ``+91******3210``."""
-	return mobile[:3] + "*" * (len(mobile) - 7) + mobile[-4:]

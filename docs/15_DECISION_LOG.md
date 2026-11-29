@@ -32,14 +32,14 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-004 | Future of the existing Supabase app (separate / integrate / migrate) | Proposed | — | Pending (Topic 12) |
 | D-005 | Hosting and infrastructure | Proposed | — | Pending (Topic 13) |
 | D-006 | ERPNext is installed alongside Frappe | **Accepted** | 2026-11-29 | Founder |
-| D-007 | Web frontend: Next.js (React + TypeScript) | **Accepted** | 2026-11-29 | Founder |
+| D-007 | Web frontend: Next.js (React + TypeScript) | **Superseded by D-022** | 2026-11-29 | Founder |
 | D-008 | Mobile apps: React Native + Expo (Android + iOS) | **Accepted** | 2026-11-29 | Founder |
 | D-009 | Shared API layer and consistent auth/permissions across web and mobile | **Accepted** | 2026-11-29 | Founder |
 | D-010 | Which ERPNext modules are used | Proposed | — | Pending; decide per module |
 | D-011 | Authentication: mobile + OTP signup; OTP, Google and email/password login | **Partly superseded by D-020** | 2026-11-29 | Founder |
 | D-012 | Repository structure: Frappe app at repo root; `web/` (and later `mobile/`) as sub-folders | **Accepted** | 2026-11-29 | Founder (Frappe Cloud requires `pyproject.toml` at the app root) |
 | D-013 | Guest (unauthenticated) OTP endpoints, rate limited | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
-| D-014 | Web session: same-origin proxy to Frappe, Frappe `sid` cookie | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
+| D-014 | Web session: same-origin proxy to Frappe, Frappe `sid` cookie | **Superseded by D-022** | 2026-11-29 | CTO, awaiting founder review |
 | D-015 | SMS gateway provider for OTP | Proposed | — | Pending |
 | D-016 | Start login/signup/profile development before the full blueprint is final | **Accepted** | 2026-11-29 | Founder |
 | D-017 | Surat pilot offers every service type | **Accepted** | 2026-11-29 | Founder (Topic 5) |
@@ -47,6 +47,9 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-019 | `Pet Parent` DocType for Pet Parents only (replaces "PyaarePets Profile"); Service Providers get a separate DocType later | **Accepted** | 2026-11-29 | Founder |
 | D-020 | Pet Parent signup and login by **email OTP** (Default Outgoing Email Account); mobile OTP "coming soon"; passwords on Frappe User | **Accepted** | 2026-11-29 | Founder |
 | D-021 | Login page: Pet Parent / Service Provider switch (Service Provider "coming soon"); methods Email OTP, Mobile OTP (coming soon), Password, Google | **Accepted** | 2026-11-29 | Founder |
+| D-022 | Web front-end = React SPA inside the Frappe app (Doppio + frappe-react-sdk), served by Frappe at pyaarepets.com main URLs; profile at `/my-profile`; `web/` (Next.js/Vercel) removed | **Accepted** | 2026-11-29 | Founder |
+| D-023 | SEO: public pages as Frappe server-rendered web pages (sitemap/meta built in); React app only for logged-in/interactive pages; no Next.js | **Accepted** | 2026-11-29 | Founder |
+| D-024 | React code organised in feature folders, each with its own `api.ts` (not one global API file) | **Accepted** | 2026-11-29 | Founder |
 
 ## 5. Decision Records
 
@@ -211,6 +214,40 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Decision:**
   - A Pet Parent / Service Provider switch; Service Provider shows "coming soon".
   - Pet Parent methods: **Email OTP** (default), **Mobile OTP** (visible, "coming soon"), **Password**, plus **Continue with Google** when configured.
+
+### D-022: React app served by Frappe
+
+- **Status:** Accepted (2026-11-29), by the founder. Their Frappe site is hosted at pyaarepets.com, and they want the UI there, not on Vercel.
+- **Choices (asked before building):**
+  - React inside Frappe (not Frappe UI/Vue or Jinja pages);
+  - main URLs `/`, `/login`, `/signup`, `/my-profile`, `/terms`, `/privacy`;
+  - remove `web/`;
+  - create it with Doppio `bench add-spa --framework react --typescript --tailwindcss` (Frappe core has no React command);
+  - use `frappe-react-sdk`.
+- **URL note:** Frappe core already owns `/profile` (a route rule to its "me" page), so the founder chose `/my-profile`.
+- **How it works:**
+  - `bench build` runs the root `package.json` `build` → `frontend/` Vite build → `pyaarepets/public/frontend/` + `www/frontend.html`.
+  - `website_route_rules` map the URLs to that page, and `website_user_home_page = "frontend"` makes it the home page.
+  - The browser uses Frappe's own `sid` cookie and CSRF token (rendered into the page). No proxy.
+- **Separable later:** `VITE_FRAPPE_URL` is the only host setting. The steps for separate hosting are in KI-022.
+- **Supersedes:** D-007 (Next.js/Vercel) and D-014 (proxy session).
+
+### D-023: SEO approach
+
+- **Status:** Accepted (2026-11-29), by the founder ("I want SEO"; chose option A).
+- **Options considered:**
+  - **A:** React (logged-in) + Frappe server-rendered public pages, on one deploy.
+  - **B:** Next.js on Vercel, with two deploys.
+  - **C:** Next.js static export served by Frappe. Live data needs rebuilds, and there is no Frappe tooling for it.
+- **Decision:** A. Next.js cannot run its server inside Frappe Cloud.
+- **Consequences:**
+  - The home page `/` should move from the React app to a Frappe server-rendered page (FEAT-012, needs approval).
+  - Provider and service pages will use DocType web views.
+
+### D-024: Feature folders in the React app
+
+- **Status:** Accepted (2026-11-29), by the founder ("don't make all backend calls in one file").
+- **Decision:** `frontend/src/features/<feature>/{api.ts, components/, pages/, __tests__/}`; shared UI in `components/`, shared helpers in `lib/`.
 
 ## 6. Template
 

@@ -1,0 +1,1 @@
+Test helpers: `server.ts` (MSW fake Frappe server), `frappe-mock.ts` (route `/api/method/*` calls and record them), `render.tsx` (FrappeProvider + router), `setup.ts` (global setup; `hardNavigate` is mocked).

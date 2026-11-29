@@ -8,7 +8,7 @@ import unittest
 
 from pyaarepets.utils.masking import mask_email
 from pyaarepets.utils.otp import OTP_LENGTH, generate_otp, hash_otp, is_valid_otp_format, otp_matches
-from pyaarepets.utils.phone import InvalidMobileNumber, mask_mobile, normalize_indian_mobile
+from pyaarepets.utils.phone import InvalidMobileNumber, normalize_indian_mobile
 
 
 class TestNormalizeIndianMobile(unittest.TestCase):
@@ -31,9 +31,6 @@ class TestNormalizeIndianMobile(unittest.TestCase):
 			with self.subTest(raw=raw):
 				with self.assertRaises(InvalidMobileNumber):
 					normalize_indian_mobile(raw)
-
-	def test_mask(self):
-		self.assertEqual(mask_mobile("+919876543210"), "+91******3210")
 
 
 class TestOtp(unittest.TestCase):

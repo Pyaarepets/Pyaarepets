@@ -67,3 +67,8 @@ site_config.json
 # Next.js web app (see also web/.gitignore)
 .next/
 *.tsbuildinfo
+
+# React front-end build output (built by `bench build` on deploy)
+pyaarepets/public/frontend/
+pyaarepets/www/frontend.html
+frontend/node_modules/

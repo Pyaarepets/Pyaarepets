@@ -1,12 +1,11 @@
 # Copyright (c) 2026, PyaarePets and Contributors
 # See license.txt
 
-import random
-
 import frappe
 from frappe.tests import IntegrationTestCase
 
 from pyaarepets.services import accounts
+from pyaarepets.tests.utils import random_email, random_mobile
 
 # On IntegrationTestCase, the doctype test records and all
 # link-field test record dependencies are recursively loaded
@@ -15,14 +14,6 @@ EXTRA_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 # Users are created by the tests and Languages are standard records; skip auto-generating
 # their (ERPNext-wide) link graph, which includes DocTypes from apps not installed.
 IGNORE_TEST_RECORD_DEPENDENCIES = ["User", "Language"]
-
-
-def random_mobile() -> str:
-	return "+91" + random.choice("6789") + "".join(random.choices("0123456789", k=9))
-
-
-def random_email() -> str:
-	return f"pp.{frappe.generate_hash(length=8)}@example.com"
 
 
 class IntegrationTestPetParent(IntegrationTestCase):

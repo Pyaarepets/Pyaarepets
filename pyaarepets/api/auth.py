@@ -98,7 +98,7 @@ def _safe_redirect(redirect_to: str | None) -> str:
 		or redirect_to.startswith("//")
 		or "\\" in redirect_to
 	):
-		return "/profile"
+		return "/my-profile"
 	return redirect_to
 
 

@@ -5,7 +5,7 @@
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-014, D-020 |
+| **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
 ---
@@ -16,7 +16,7 @@ Web, mobile and integrations use this document to find endpoints without reading
 
 ## 2. Current Status
 
-7 PyaarePets endpoints, plus Frappe built-ins. TypeScript wrappers live in `web/src/lib/api.ts`. **Mobile-number OTP login is "coming soon"** (no endpoint yet).
+7 PyaarePets endpoints, plus Frappe built-ins. React hooks (via `frappe-react-sdk`) live in each feature's `api.ts`: `frontend/src/features/auth/api.ts` and `frontend/src/features/profile/api.ts`. **Mobile-number OTP login is "coming soon"** (no endpoint yet).
 
 ## 3. Conventions
 
@@ -27,7 +27,7 @@ Web, mobile and integrations use this document to find endpoints without reading
   - `403`: not permitted or not logged in.
   - `404`: not found, e.g. no Pet Parent account for this email.
   - `429`: rate limited.
-- **Auth:** Frappe session cookie `sid`. Web clients reach Frappe through the Next.js same-origin proxy (D-014).
+- **Auth:** Frappe session cookie `sid`. The React app is served by Frappe itself (D-022), so it is same-origin and sends Frappe's CSRF token (`window.csrf_token`) via `frappe-react-sdk`.
 - **Guest endpoints** are listed in D-013 and are rate limited.
 
 ## 4. Endpoint Registry

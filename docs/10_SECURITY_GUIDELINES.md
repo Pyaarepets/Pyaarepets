@@ -17,7 +17,7 @@ This document protects users, pet and owner data, and existing systems.
 ## 2. Current Status
 
 - No secrets, `.env` files, or config files exist in the repository [VERIFIED 2026-11-29].
-- A root `.gitignore` (and `web/.gitignore`) exclude `.env*`, `site_config.json`, keys, `node_modules` and build output (FND-003, done).
+- A root `.gitignore` (and `frontend/.gitignore`) exclude `.env*`, `site_config.json`, keys, `node_modules` and build output (FND-003, done).
 
 ## 3. Mandatory Safety Rules (all contributors and AI agents)
 
@@ -56,7 +56,7 @@ This document protects users, pet and owner data, and existing systems.
 | Enumeration | **Accepted trade-off:** login says "No Pet Parent account found" and signup says "already exists", which reveals whether an email is registered (KI-017). Mitigated by rate limits. |
 | Staff accounts | Email OTP never logs into System Users or users without a Pet Parent record |
 | Signup paths | Frappe website/OAuth self-signup is disabled on install. Email + OTP is the only way to create an account. |
-| Sessions | Frappe's own HttpOnly `sid` cookie through a same-origin proxy (D-014). No tokens in browser storage. The short-lived signup ticket lives in `sessionStorage` for up to 10 minutes. |
+| Sessions | Frappe's own HttpOnly `sid` cookie; the React app is served by Frappe (same origin) and sends Frappe's CSRF token on every request (D-022). No tokens in browser storage. The short-lived signup ticket lives in `sessionStorage` for up to 10 minutes. |
 | Open redirects | `redirect_to` / `next` accept only relative paths (server and client) |
 | Record access | End users can only read or write their own profile (`has_permission` and query conditions) |
 | Dev-only behaviour | OTP logging and `pyaarepets_dev_fixed_otp` only work when `developer_mode` is on. Production must have it off. |

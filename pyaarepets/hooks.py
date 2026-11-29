@@ -281,3 +281,17 @@ export_python_type_annotations = True
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
+
+# PyaarePets React app (frontend/, generated with Doppio `bench add-spa`), served by Frappe at
+# the site's main URLs. Frappe's Desk stays at /app. See docs/04_SYSTEM_ARCHITECTURE.md.
+website_route_rules = [
+	{"from_route": "/frontend/<path:app_path>", "to_route": "frontend"},
+	{"from_route": "/login", "to_route": "frontend"},
+	{"from_route": "/signup", "to_route": "frontend"},
+	{"from_route": "/my-profile", "to_route": "frontend"},
+	{"from_route": "/terms", "to_route": "frontend"},
+	{"from_route": "/privacy", "to_route": "frontend"},
+]
+
+# "/" shows the React home page.
+website_user_home_page = "frontend"

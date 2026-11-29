@@ -1,0 +1,27 @@
+{
+  "name": "pyaarepets",
+  "version": "1.0.0",
+  "description": "PyaarePets Frappe app: front-end build scripts (React app in frontend/, built by `bench build`)",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "(cd frontend && yarn install)",
+    "build": "(cd frontend && yarn build)",
+    "dev": "(cd frontend && yarn dev)"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pyaarepets/Pyaarepets.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Pyaarepets/Pyaarepets/issues"
+  },
+  "homepage": "https://github.com/Pyaarepets/Pyaarepets#readme",
+  "private": true
+}
