@@ -1,22 +1,23 @@
-"""Profile API for the logged-in PyaarePets user (web and mobile)."""
+"""Profile API for the logged-in Pet Parent (web and mobile)."""
 
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
 
 from pyaarepets.services import accounts
-from pyaarepets.services import session as session_service
 
-EDITABLE_FIELDS = ("full_name", "city", "address", "pincode", "preferred_language")
+EDITABLE_FIELDS = ("full_name", "mobile_no", "preferred_language", "address", "city", "pincode")
 PUBLIC_FIELDS = (
-	"account_type",
+	"name",
 	"full_name",
-	"mobile_no",
 	"email",
-	"city",
-	"address",
-	"pincode",
+	"email_verified",
+	"mobile_no",
+	"mobile_verified",
 	"preferred_language",
+	"address",
+	"city",
+	"pincode",
 	"profile_image",
 )
 MIN_PASSWORD_LENGTH = 8
@@ -28,84 +29,71 @@ def _require_login() -> str:
 	return frappe.session.user
 
 
-def _get_profile(user: str):
-	name = frappe.db.get_value(accounts.PROFILE_DOCTYPE, {"user": user}, "name")
+def _get_pet_parent(user: str):
+	name = frappe.db.get_value(accounts.PET_PARENT_DOCTYPE, {"user": user}, "name")
 	if not name:
-		frappe.throw(_("No PyaarePets profile found for this account."), frappe.DoesNotExistError)
-	return frappe.get_doc(accounts.PROFILE_DOCTYPE, name)
+		frappe.throw(_("No Pet Parent profile found for this account."), frappe.DoesNotExistError)
+	return frappe.get_doc(accounts.PET_PARENT_DOCTYPE, name)
 
 
-def serialize(profile) -> dict:
-	data = {field: profile.get(field) for field in PUBLIC_FIELDS}
-	has_email = bool(profile.email) and not accounts.is_placeholder_email(profile.user)
-	has_password = accounts.has_password(profile.user)
-	data["login_methods"] = {
-		"mobile_otp": True,
-		"email_password": has_email and has_password,
-		"google": has_email,
-	}
+def serialize(doc) -> dict:
+	data = {field: doc.get(field) for field in PUBLIC_FIELDS}
+	data["email_verified"] = bool(doc.email_verified)
+	data["mobile_verified"] = bool(doc.mobile_verified)
+	has_password = accounts.has_password(doc.user)
 	data["has_password"] = has_password
+	data["login_methods"] = {
+		"email_otp": True,
+		"email_password": has_password,
+		"google": True,
+		"mobile_otp": False,  # coming soon (D-015)
+	}
 	return data
 
 
 @frappe.whitelist(methods=["GET"])
 def get_my_profile():
 	user = _require_login()
-	profile = _get_profile(user)
-	profile.check_permission("read")
-	return serialize(profile)
+	doc = _get_pet_parent(user)
+	doc.check_permission("read")
+	return serialize(doc)
 
 
 @frappe.whitelist(methods=["POST", "PUT"])
 def update_my_profile(
 	full_name: str | None = None,
-	city: str | None = None,
-	address: str | None = None,
-	pincode: str | None = None,
+	mobile_no: str | None = None,
 	preferred_language: str | None = None,
-	email: str | None = None,
+	address: str | None = None,
+	city: str | None = None,
+	pincode: str | None = None,
 ):
-	"""Update editable fields. Setting ``email`` also makes it the login email
-	(enables Frappe email/password login and Google login for this account)."""
+	"""Update the logged-in Pet Parent's editable fields. Email is the verified login and cannot change here."""
 	user = _require_login()
-	profile = _get_profile(user)
-
+	doc = _get_pet_parent(user)
 	values = {
 		"full_name": full_name,
-		"city": city,
-		"address": address,
-		"pincode": pincode,
+		"mobile_no": mobile_no,
 		"preferred_language": preferred_language,
+		"address": address,
+		"city": city,
+		"pincode": pincode,
 	}
 	changes = {k: v for k, v in values.items() if v is not None and k in EDITABLE_FIELDS}
 	if changes:
-		profile.update(changes)
-		profile.save()  # enforces DocType + has_permission checks
-
-	if email is not None:
-		new_email = accounts.clean_email(email)
-		if not new_email:
-			frappe.throw(_("Email cannot be empty."))
-		if new_email != profile.user:
-			new_user = accounts.change_login_email(profile.user, new_email)
-			profile = _get_profile(new_user)
-			profile.db_set("email", new_email)
-			frappe.db.commit()  # rename must persist before the session is re-issued
-			# The User was renamed, so re-issue the session for the new user id.
-			session_service.start_session(new_user)
-
-	return serialize(profile)
+		doc.update(changes)
+		doc.save()  # DocType permissions + has_permission hook + controller validation
+	return serialize(doc)
 
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=10, seconds=10 * 60)
 def set_password(new_password: str, current_password: str | None = None):
-	"""Set or change the password used with Frappe's email/password login."""
+	"""Set or change the password on the Pet Parent's Frappe User (Frappe's default password store)."""
 	from frappe.utils.password import check_password, update_password
 
 	user = _require_login()
-	if accounts.is_placeholder_email(user):
-		frappe.throw(_("Add your email address first. Password login uses your email."))
+	_get_pet_parent(user)  # only Pet Parents use this endpoint
 
 	if not isinstance(new_password, str) or len(new_password) < MIN_PASSWORD_LENGTH:
 		frappe.throw(_("Password must be at least {0} characters.").format(MIN_PASSWORD_LENGTH))

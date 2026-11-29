@@ -4,18 +4,25 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Logo } from "@/components/Logo";
 import { Alert, Button, Card, Spinner, TextField, cx } from "@/components/ui";
-import { getMyProfile, logout, setPassword, updateMyProfile, type Language, type Profile } from "@/lib/api";
+import {
+  LANGUAGES,
+  getMyProfile,
+  logout,
+  setPassword,
+  updateMyProfile,
+  type LanguageCode,
+  type Profile,
+  type ProfileChanges,
+} from "@/lib/api";
 import { FrappeError } from "@/lib/frappe";
 import {
   cleanFullName,
   formatMobileForDisplay,
-  isValidEmail,
   isValidFullName,
   isValidPincode,
+  normalizeIndianMobile,
   withoutKey,
 } from "@/lib/validation";
-
-const LANGUAGES: Language[] = ["English", "Hindi", "Gujarati"];
 
 export function ProfileClient() {
   const router = useRouter();
@@ -85,6 +92,14 @@ function initials(name: string) {
     .join("");
 }
 
+function VerifiedTag({ verified, soon }: { verified: boolean; soon?: boolean }) {
+  return verified ? (
+    <span className="text-success">· Verified</span>
+  ) : (
+    <span className="text-ink-500">· Not verified{soon ? " (coming soon)" : ""}</span>
+  );
+}
+
 function ProfileHeader({ profile }: { profile: Profile }) {
   return (
     <Card className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -94,11 +109,17 @@ function ProfileHeader({ profile }: { profile: Profile }) {
       <div className="min-w-0">
         <h1 className="truncate text-2xl font-bold tracking-tight">{profile.full_name}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-brand-100 px-3 py-1 font-semibold text-brand-800">{profile.account_type}</span>
-          <span className="rounded-full bg-ink-100/70 px-3 py-1 text-ink-700">
-            {formatMobileForDisplay(profile.mobile_no)} <span className="text-success">· Verified</span>
-          </span>
+          <span className="rounded-full bg-brand-100 px-3 py-1 font-semibold text-brand-800">Pet Parent</span>
+          <span className="rounded-full bg-ink-100/70 px-3 py-1 text-ink-700">ID {profile.name}</span>
         </div>
+        <ul className="mt-3 space-y-1 text-sm text-ink-700">
+          <li className="break-all">
+            {profile.email} <VerifiedTag verified={profile.email_verified} />
+          </li>
+          <li>
+            {formatMobileForDisplay(profile.mobile_no)} <VerifiedTag verified={profile.mobile_verified} soon />
+          </li>
+        </ul>
       </div>
     </Card>
   );
@@ -107,8 +128,8 @@ function ProfileHeader({ profile }: { profile: Profile }) {
 function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const [form, setForm] = useState({
     full_name: profile.full_name,
-    email: profile.email ?? "",
-    preferred_language: (profile.preferred_language ?? "English") as Language,
+    mobile_no: profile.mobile_no.replace(/^\+91/, ""),
+    preferred_language: (profile.preferred_language ?? "en") as LanguageCode,
     address: profile.address ?? "",
     city: profile.city ?? "",
     pincode: profile.pincode ?? "",
@@ -126,23 +147,21 @@ function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Prof
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const errs: Record<string, string> = {};
+    const mobile = normalizeIndianMobile(form.mobile_no);
     if (!isValidFullName(form.full_name)) errs.full_name = "Enter your full name (2–80 characters).";
-    if (form.email && !isValidEmail(form.email)) errs.email = "Enter a valid email.";
-    if (!form.email && profile.email) errs.email = "Email can't be removed once added.";
+    if (!mobile) errs.mobile_no = "Enter a valid 10-digit Indian mobile number.";
     if (form.pincode && !isValidPincode(form.pincode)) errs.pincode = "Enter a valid 6-digit pincode.";
     setErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length || !mobile) return;
 
-    const changes: Parameters<typeof updateMyProfile>[0] = {};
+    const changes: ProfileChanges = {};
     const fullName = cleanFullName(form.full_name);
     if (fullName !== profile.full_name) changes.full_name = fullName;
-    if (form.preferred_language !== (profile.preferred_language ?? "English"))
-      changes.preferred_language = form.preferred_language;
+    if (mobile !== profile.mobile_no) changes.mobile_no = mobile;
+    if (form.preferred_language !== (profile.preferred_language ?? "en")) changes.preferred_language = form.preferred_language;
     if (form.address.trim() !== (profile.address ?? "")) changes.address = form.address.trim();
     if (form.city.trim() !== (profile.city ?? "")) changes.city = form.city.trim();
     if (form.pincode.trim() !== (profile.pincode ?? "")) changes.pincode = form.pincode.trim();
-    const email = form.email.trim().toLowerCase();
-    if (email && email !== (profile.email ?? "")) changes.email = email;
 
     if (!Object.keys(changes).length) {
       setStatus({ tone: "success", text: "Nothing to update." });
@@ -151,8 +170,7 @@ function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Prof
 
     setBusy(true);
     try {
-      const updated = await updateMyProfile(changes);
-      onSaved(updated);
+      onSaved(await updateMyProfile(changes));
       setStatus({ tone: "success", text: "Profile saved." });
     } catch (err) {
       setStatus({ tone: "error", text: err instanceof FrappeError ? err.message : "Could not save." });
@@ -178,11 +196,22 @@ function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Prof
           label="Email"
           name="email"
           type="email"
-          autoComplete="email"
-          value={form.email}
-          onChange={(e) => set("email")(e.target.value)}
-          error={errors.email}
-          hint="Also used to sign in with Google or a password."
+          value={profile.email}
+          readOnly
+          disabled
+          hint="Your verified login email. It can't be changed here."
+        />
+        <TextField
+          label="Mobile number"
+          name="mobile_no"
+          prefix="+91"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          maxLength={14}
+          value={form.mobile_no}
+          onChange={(e) => set("mobile_no")(e.target.value)}
+          error={errors.mobile_no}
         />
         <div>
           <label htmlFor="preferred_language" className="mb-1.5 block text-sm font-medium text-ink-700">
@@ -196,10 +225,19 @@ function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Prof
             className="h-12 w-full rounded-xl border border-ink-100 bg-white px-3 text-[15px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15"
           >
             {LANGUAGES.map((l) => (
-              <option key={l}>{l}</option>
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
             ))}
           </select>
         </div>
+        <TextField
+          label="City"
+          name="city"
+          autoComplete="address-level2"
+          value={form.city}
+          onChange={(e) => set("city")(e.target.value)}
+        />
         <div className="sm:col-span-2">
           <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-ink-700">
             Address
@@ -215,13 +253,6 @@ function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Prof
             className="w-full rounded-xl border border-ink-100 bg-white px-3.5 py-3 text-[15px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15"
           />
         </div>
-        <TextField
-          label="City"
-          name="city"
-          autoComplete="address-level2"
-          value={form.city}
-          onChange={(e) => set("city")(e.target.value)}
-        />
         <TextField
           label="Pincode"
           name="pincode"
@@ -243,20 +274,20 @@ function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Prof
   );
 }
 
-function MethodRow({ title, enabled, detail }: { title: string; enabled: boolean; detail: string }) {
+function MethodRow({ title, state, detail }: { title: string; state: "on" | "off" | "soon"; detail: string }) {
   return (
     <li className="flex items-start justify-between gap-4 py-4">
-      <div>
+      <div className="min-w-0">
         <p className="font-semibold">{title}</p>
-        <p className="text-sm text-ink-500">{detail}</p>
+        <p className="break-all text-sm text-ink-500">{detail}</p>
       </div>
       <span
         className={cx(
           "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
-          enabled ? "bg-success/10 text-success" : "bg-ink-100 text-ink-500",
+          state === "on" ? "bg-success/10 text-success" : "bg-ink-100 text-ink-500",
         )}
       >
-        {enabled ? "On" : "Off"}
+        {state === "on" ? "On" : state === "soon" ? "Coming soon" : "Off"}
       </span>
     </li>
   );
@@ -268,7 +299,6 @@ function SignInMethods({ profile, onChanged }: { profile: Profile; onChanged: ()
   const [confirm, setConfirm] = useState("");
   const [status, setStatus] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const hasEmail = profile.login_methods.google;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -301,58 +331,53 @@ function SignInMethods({ profile, onChanged }: { profile: Profile; onChanged: ()
     <Card>
       <h2 className="text-lg font-bold">Sign-in methods</h2>
       <ul className="mt-2 divide-y divide-ink-100">
-        <MethodRow title="Mobile OTP" enabled detail={formatMobileForDisplay(profile.mobile_no)} />
-        <MethodRow
-          title="Google"
-          enabled={hasEmail}
-          detail={hasEmail ? `Use the Google account for ${profile.email}` : "Add an email above to enable"}
-        />
+        <MethodRow title="Email OTP" state="on" detail={profile.email} />
+        <MethodRow title="Google" state="on" detail={`Use the Google account for ${profile.email}`} />
         <MethodRow
           title="Email & password"
-          enabled={profile.login_methods.email_password}
-          detail={hasEmail ? (profile.has_password ? profile.email ?? "" : "Set a password below") : "Add an email above to enable"}
+          state={profile.login_methods.email_password ? "on" : "off"}
+          detail={profile.has_password ? profile.email : "Set a password below"}
         />
+        <MethodRow title="Mobile OTP" state="soon" detail={formatMobileForDisplay(profile.mobile_no)} />
       </ul>
 
-      {hasEmail && (
-        <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-ink-100 pt-6 sm:grid-cols-2">
-          <h3 className="font-semibold sm:col-span-2">{profile.has_password ? "Change password" : "Set a password"}</h3>
-          {profile.has_password && (
-            <TextField
-              className="sm:col-span-2"
-              label="Current password"
-              name="current_password"
-              type="password"
-              autoComplete="current-password"
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-            />
-          )}
+      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-ink-100 pt-6 sm:grid-cols-2">
+        <h3 className="font-semibold sm:col-span-2">{profile.has_password ? "Change password" : "Set a password"}</h3>
+        {profile.has_password && (
           <TextField
-            label="New password"
-            name="new_password"
+            className="sm:col-span-2"
+            label="Current password"
+            name="current_password"
             type="password"
-            autoComplete="new-password"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            hint="At least 8 characters."
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
           />
-          <TextField
-            label="Confirm new password"
-            name="confirm_password"
-            type="password"
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-          />
-          <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
-            <Button type="submit" variant="secondary" loading={busy}>
-              {profile.has_password ? "Change password" : "Set password"}
-            </Button>
-            {status && <Alert tone={status.tone}>{status.text}</Alert>}
-          </div>
-        </form>
-      )}
+        )}
+        <TextField
+          label="New password"
+          name="new_password"
+          type="password"
+          autoComplete="new-password"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          hint="At least 8 characters."
+        />
+        <TextField
+          label="Confirm new password"
+          name="confirm_password"
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+        />
+        <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
+          <Button type="submit" variant="secondary" loading={busy}>
+            {profile.has_password ? "Change password" : "Set password"}
+          </Button>
+          {status && <Alert tone={status.tone}>{status.text}</Alert>}
+        </div>
+      </form>
     </Card>
   );
 }

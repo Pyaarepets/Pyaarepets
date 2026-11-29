@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
-| **Current status** | Active. Auth and profile endpoints implemented (FEAT-001). |
+| **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-011, D-013, D-014 |
+| **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-014, D-020 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
 ---
@@ -16,95 +16,97 @@ Web, mobile and integrations use this document to find endpoints without reading
 
 ## 2. Current Status
 
-7 PyaarePets endpoints, plus 2 Frappe built-ins used by the clients. TypeScript wrappers live in `web/src/lib/api.ts`.
+7 PyaarePets endpoints, plus Frappe built-ins. TypeScript wrappers live in `web/src/lib/api.ts`. **Mobile-number OTP login is "coming soon"** (no endpoint yet).
 
 ## 3. Conventions
 
 - **Method API:** `/api/method/<dotted.path>`. The response body is `{"message": <return value>}`.
-- **Errors:** Frappe error JSON with `exc_type` and `_server_messages`, where the latter is a JSON string of JSON-encoded `{message}` objects. HTTP status codes:
+- **Errors:** Frappe error JSON (`exc_type`, `_server_messages`). HTTP status codes:
   - `417`: validation error.
-  - `401`: authentication failed, e.g. a wrong OTP.
+  - `401`: authentication failed.
   - `403`: not permitted or not logged in.
+  - `404`: not found, e.g. no Pet Parent account for this email.
   - `429`: rate limited.
 - **Auth:** Frappe session cookie `sid`. Web clients reach Frappe through the Next.js same-origin proxy (D-014).
-- **Guest endpoints** must be listed in D-013 and must be rate limited.
-- Mobile numbers can be given in any common Indian format. They are returned as `+91XXXXXXXXXX`.
+- **Guest endpoints** are listed in D-013 and are rate limited.
 
 ## 4. Endpoint Registry
 
-| Endpoint | HTTP | Auth | Rate limit | Purpose | Status |
-|---|---|---|---|---|---|
-| `pyaarepets.api.auth.send_otp` | POST | Guest | 10 / 10 min / IP; plus 30 s cooldown and 5 / hour per number | Send OTP | Implemented |
-| `pyaarepets.api.auth.verify_otp` | POST | Guest | 20 / 10 min / IP; 5 wrong attempts per OTP | Verify OTP; log in or start signup | Implemented |
-| `pyaarepets.api.auth.complete_signup` | POST | Guest + signup token | 10 / 10 min / IP | Create account, log in | Implemented |
-| `pyaarepets.api.auth.get_social_login_providers` | GET | Guest | 60 / 10 min / IP | Google authorize URL(s) | Implemented |
-| `pyaarepets.api.profile.get_my_profile` | GET | Logged in | — | Read own profile | Implemented |
-| `pyaarepets.api.profile.update_my_profile` | POST/PUT | Logged in | — | Update own profile; set login email | Implemented |
-| `pyaarepets.api.profile.set_password` | POST | Logged in | 10 / 10 min / IP | Set or change password | Implemented |
-| `login` (Frappe) | POST | Guest | Frappe default | Email + password login (`usr`, `pwd`) | Built-in |
-| `logout` (Frappe) | POST | Any | — | End session | Built-in |
-| `frappe.integrations.oauth2_logins.login_via_google` (Frappe) | GET | Guest | — | Google OAuth callback | Built-in |
+| Endpoint | HTTP | Auth | Rate limit | Purpose |
+|---|---|---|---|---|
+| `pyaarepets.api.auth.send_otp` | POST | Guest | 10 / 10 min / IP; 30 s cooldown and 5 / hour per email | Email a 6-digit code (signup or login) |
+| `pyaarepets.api.auth.verify_otp` | POST | Guest | 20 / 10 min / IP; 5 wrong attempts per code | Log in, or start signup |
+| `pyaarepets.api.auth.complete_signup` | POST | Guest + signup token | 10 / 10 min / IP | Create User + Pet Parent, log in |
+| `pyaarepets.api.auth.get_social_login_providers` | GET | Guest | 60 / 10 min / IP | Google authorize URL(s) |
+| `pyaarepets.api.profile.get_my_profile` | GET | Logged-in Pet Parent | — | Read own Pet Parent record |
+| `pyaarepets.api.profile.update_my_profile` | POST/PUT | Logged-in Pet Parent | — | Update own editable fields |
+| `pyaarepets.api.profile.set_password` | POST | Logged-in Pet Parent | 10 / 10 min / IP | Set or change the password on the Frappe User |
+| `login` (Frappe) | POST | Guest | Frappe default | Email + password login (`usr`, `pwd`) |
+| `logout` (Frappe) | POST | Any | — | End session |
+| `frappe.integrations.oauth2_logins.login_via_google` (Frappe) | GET | Guest | — | Google OAuth callback |
 
 ## 5. Endpoint Details
 
 ### POST `pyaarepets.api.auth.send_otp`
-- **Params:** `mobile_no` (string)
-- **Response:** `{"sent": true, "mobile_no": "+919876543210", "expires_in": 300, "resend_after": 30}`. The OTP is **never** returned.
-- **Errors:** 417 invalid number; 429 cooldown or hourly limit; 417 "OTP service is temporarily unavailable" if no SMS provider is configured outside developer mode.
-- **Note:** the response is the same whether or not an account exists, so this endpoint can't be used to discover registered numbers.
+- **Params:** `email`; `purpose` = `signup` or `login` (default `login`)
+- **signup:** refused (417) if any User already has this email.
+- **login:** refused (404) if no Pet Parent has this email. Disabled accounts get 401.
+- **Delivery:** emailed through the site's **Default Outgoing Email Account** (e.g. Gmail). The message body is redacted from Email Queue after sending. In developer mode the code is also printed to the server console.
+- **Response:** `{"sent": true, "email": "asha@example.com", "purpose": "signup", "expires_in": 300, "resend_after": 30}`. The code is **never** returned.
+- **Errors:** 417 invalid email or purpose; 429 cooldown or hourly limit; 417 "We could not send the verification email right now" if no outgoing account exists outside developer mode.
 
 ### POST `pyaarepets.api.auth.verify_otp`
-- **Params:** `mobile_no`, `otp` (6 digits)
-- **Response (existing account):** `{"status": "logged_in", "user": "<user id>"}`, plus a `Set-Cookie: sid=…` header.
-- **Response (new number):** `{"status": "signup_required", "signup_token": "…", "expires_in": 600, "mobile_no": "+91…"}`
-- **Errors:** 401 incorrect or expired OTP (single-use; invalidated after 5 wrong attempts); 401 disabled account.
+- **Params:** `email`, `otp` (6 digits)
+- **login code:** `{"status": "logged_in", "user": "<email>"}` plus a `Set-Cookie: sid=…` header.
+- **signup code:** `{"status": "signup_required", "signup_token": "…", "expires_in": 600, "email": "…"}`
+- **Errors:** 401 incorrect or expired code. Codes are single-use, invalidated after 5 wrong attempts, and bound to their purpose (a signup code can't be used to log in).
 
 ### POST `pyaarepets.api.auth.complete_signup`
 - **Params:**
-  - `signup_token` (from `verify_otp`)
+  - `signup_token`
   - `full_name` (2–80 chars)
-  - `account_type` (`Pet Parent` or `Service Provider`)
-  - `email` (optional)
+  - `mobile_no` (Indian mobile; stored as not verified)
   - `accept_terms` (`1`)
-- **Response:** `{"status": "logged_in", "user": "<user id>"}` + session cookie. The token is consumed only on success.
-- **Errors:** 401 expired or invalid token; 417 validation (name, account type, email format, email taken, number already registered).
+- **Response:** `{"status": "logged_in", "user": "<email>"}` + session cookie. The token is consumed only on success.
+- **Errors:** 401 expired or invalid token; 417 validation (name, mobile, mobile already used, email taken meanwhile).
 
 ### GET `pyaarepets.api.auth.get_social_login_providers`
-- **Params:** `redirect_to` (relative path only; anything else falls back to `/profile`)
-- **Response:** `[{"name": "google", "label": "Google", "auth_url": "https://accounts.google.com/…"}]`, or `[]` if none are configured.
+- **Params:** `redirect_to` (relative path only; otherwise `/profile`)
+- **Response:** `[{"name": "google", "label": "Google", "auth_url": "https://accounts.google.com/…"}]` or `[]`.
 
 ### GET `pyaarepets.api.profile.get_my_profile`
 - **Response:**
   ```json
-  {"account_type": "Pet Parent", "full_name": "Asha Patel", "mobile_no": "+919876543210",
-   "email": null, "city": "Surat", "address": null, "pincode": null,
-   "preferred_language": "English", "profile_image": null, "has_password": false,
-   "login_methods": {"mobile_otp": true, "email_password": false, "google": false}}
+  {"name": "PP-2026-00001", "full_name": "Asha Patel", "email": "asha@example.com",
+   "email_verified": true, "mobile_no": "+919876543210", "mobile_verified": false,
+   "preferred_language": "en", "address": null, "city": "Surat", "pincode": null,
+   "profile_image": null, "has_password": false,
+   "login_methods": {"email_otp": true, "email_password": false, "google": true, "mobile_otp": false}}
   ```
-- **Errors:** 403 if not logged in.
+- **Errors:** 403 not logged in; 404 logged-in user is not a Pet Parent.
 
 ### POST `pyaarepets.api.profile.update_my_profile`
-- **Params (all optional):** `full_name`, `city`, `address`, `pincode`, `preferred_language`, `email`
-- **Behaviour:** setting `email` renames the Frappe User to that email, enabling password and Google login, and re-issues the session cookie. An email can't be removed once set.
-- **Response:** same as `get_my_profile`.
-- **Errors:** 403 not logged in; 417 validation or email taken.
+- **Params (all optional):** `full_name`, `mobile_no`, `preferred_language` (Language code, e.g. `en`/`hi`/`gu`), `address`, `city`, `pincode`
+- **Email cannot be changed** (it is the verified login). Changing `mobile_no` resets `mobile_verified` to false.
+- **Errors:** 403; 417 validation or mobile already used.
 
 ### POST `pyaarepets.api.profile.set_password`
 - **Params:** `new_password` (≥ 8 chars; Frappe password policy applies if enabled), `current_password` (required if a password already exists)
-- **Errors:** 417 no email on the account yet, or too short; 401 wrong current password.
+- Stored on the standard Frappe **User**; afterwards Frappe's `/api/method/login` works with the email + password.
+- **Errors:** 417 too short or weak; 401 wrong current password.
 
-## 6. External APIs Consumed
+## 6. External Services
 
 | Service | Purpose | Status |
 |---|---|---|
-| Google OAuth (via Frappe Social Login Key) | Google login | Supported; needs admin configuration (FEAT-003) |
-| SMS gateway | OTP delivery | Not chosen (D-015) |
-| Supabase | TBD (D-004) | Pending |
+| Default Outgoing Email Account (Gmail, configured by the founder) | OTP emails | Implemented; delivery path verified with a local test mail server |
+| Google OAuth (Frappe Social Login Key) | Google login | Supported; needs admin configuration (FEAT-003) |
+| SMS gateway | Mobile OTP ("coming soon") | Not chosen (D-015) |
 
 ## 7. Pending Decisions
 
-- Mobile app auth transport (session cookie vs Frappe OAuth bearer token), when Expo work starts
-- API versioning strategy
+- Mobile-OTP login API (when the SMS gateway is chosen)
+- Mobile app auth transport (session cookie vs Frappe OAuth bearer token)
 
 ## 8. Related Documents
 

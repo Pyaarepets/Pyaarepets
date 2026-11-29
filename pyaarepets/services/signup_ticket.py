@@ -1,6 +1,7 @@
-"""Short-lived signup ticket issued after a verified OTP for a number with no account yet.
+"""Short-lived signup ticket issued after a verified signup OTP.
 
-Lets the user fill in the signup form without re-entering an OTP. Stored in the Frappe Redis cache.
+It carries the **verified email**, so the details form does not need another OTP.
+Stored in the Frappe Redis cache.
 """
 
 import secrets
@@ -18,9 +19,9 @@ def _valid_token(token: object) -> bool:
 	return isinstance(token, str) and 20 <= len(token) <= 100
 
 
-def create(mobile: str) -> str:
+def create(email: str) -> str:
 	token = secrets.token_urlsafe(32)
-	frappe.cache.set_value(_key(token), mobile, expires_in_sec=SIGNUP_TICKET_TTL_SECONDS)
+	frappe.cache.set_value(_key(token), email, expires_in_sec=SIGNUP_TICKET_TTL_SECONDS)
 	return token
 
 

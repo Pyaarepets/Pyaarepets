@@ -5,16 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { OtpForm } from "@/components/OtpForm";
-import { Alert, Button, TextField, cx } from "@/components/ui";
-import { completeSignup, type AccountType } from "@/lib/api";
+import { Alert, Button, TextField } from "@/components/ui";
+import { completeSignup } from "@/lib/api";
 import { FrappeError } from "@/lib/frappe";
 import { clearSignupTicket, loadSignupTicket, saveSignupTicket, type SignupTicket } from "@/lib/signup-ticket";
-import { cleanFullName, formatMobileForDisplay, isValidEmail, isValidFullName, safeRedirect, withoutKey } from "@/lib/validation";
-
-const ACCOUNT_TYPES: { value: AccountType; title: string; text: string; icon: string }[] = [
-  { value: "Pet Parent", title: "Pet Parent", text: "Find and book care for my pets", icon: "🐾" },
-  { value: "Service Provider", title: "Service Provider", text: "Grow my pet-care business", icon: "🏪" },
-];
+import { cleanFullName, isValidFullName, normalizeIndianMobile, safeRedirect, withoutKey } from "@/lib/validation";
 
 export function SignupClient() {
   const router = useRouter();
@@ -32,20 +27,27 @@ export function SignupClient() {
 
   if (!ticket) {
     return (
-      <AuthShell title="Create your account" subtitle="Sign up with your mobile number. It takes less than a minute.">
+      <AuthShell title="Create your Pet Parent account" subtitle="Start with your email. We'll send you a 6-digit code.">
         <OtpForm
-          submitLabel="Verify mobile"
-          onVerified={(result, mobile) => {
-            if (result.status === "logged_in") {
-              // Number already has an account: the user is now logged in.
-              router.replace(next);
-              router.refresh();
-              return;
-            }
-            saveSignupTicket(result.signup_token, mobile, result.expires_in);
+          purpose="signup"
+          submitLabel="Verify email"
+          onVerified={(result, email) => {
+            if (result.status !== "signup_required") return;
+            saveSignupTicket(result.signup_token, email, result.expires_in);
             setTicket(loadSignupTicket());
           }}
+          footer={
+            <p className="text-sm text-ink-500">
+              Already registered?{" "}
+              <Link href="/login" className="font-semibold text-brand-700 hover:underline">
+                Log in
+              </Link>
+            </p>
+          }
         />
+        <p className="mt-6 text-sm text-ink-500">
+          Are you a pet-care business? Service Provider accounts are coming soon.
+        </p>
         <p className="mt-8 text-center text-[15px] text-ink-500">
           Already have an account?{" "}
           <Link href="/login" className="font-semibold text-brand-700 hover:underline">
@@ -57,7 +59,7 @@ export function SignupClient() {
   }
 
   return (
-    <AuthShell title="Tell us about you" subtitle="Just a few details to set up your account.">
+    <AuthShell title="Tell us about you" subtitle="Just a few details to set up your Pet Parent account.">
       <DetailsForm
         ticket={ticket}
         onRestart={() => {
@@ -84,8 +86,7 @@ function DetailsForm({
   onDone: () => void;
 }) {
   const [fullName, setFullName] = useState("");
-  const [accountType, setAccountType] = useState<AccountType>("Pet Parent");
-  const [email, setEmail] = useState("");
+  const [mobile, setMobile] = useState("");
   const [accept, setAccept] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -94,11 +95,12 @@ function DetailsForm({
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const errs: Record<string, string> = {};
+    const normalizedMobile = normalizeIndianMobile(mobile);
     if (!isValidFullName(fullName)) errs.fullName = "Enter your full name (2–80 characters).";
-    if (email && !isValidEmail(email)) errs.email = "Enter a valid email or leave it empty.";
+    if (!normalizedMobile) errs.mobile = "Enter a valid 10-digit Indian mobile number.";
     if (!accept) errs.accept = "Please accept to continue.";
     setErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length || !normalizedMobile) return;
 
     setBusy(true);
     setFormError(null);
@@ -106,14 +108,13 @@ function DetailsForm({
       await completeSignup({
         signup_token: ticket.token,
         full_name: cleanFullName(fullName),
-        account_type: accountType,
-        email: email.trim().toLowerCase() || undefined,
+        mobile_no: normalizedMobile,
         accept_terms: accept,
       });
       onDone();
     } catch (err) {
       if (err instanceof FrappeError && err.status === 401) {
-        onRestart(); // ticket expired: verify again
+        onRestart(); // ticket expired: verify the email again
         return;
       }
       setFormError(err instanceof FrappeError ? err.message : "Could not create your account.");
@@ -124,46 +125,15 @@ function DetailsForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
-      <div className="flex items-center justify-between rounded-xl bg-success/10 px-4 py-3 text-sm">
-        <span className="text-success">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-success/10 px-4 py-3 text-sm">
+        <span className="min-w-0 break-all text-success">
           <span aria-hidden="true">✓ </span>
-          {formatMobileForDisplay(ticket.mobile)} verified
+          {ticket.email} verified
         </span>
-        <button type="button" onClick={onRestart} className="font-medium text-ink-500 hover:text-ink-700">
+        <button type="button" onClick={onRestart} className="shrink-0 font-medium text-ink-500 hover:text-ink-700">
           Change
         </button>
       </div>
-
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium text-ink-700">I am a</legend>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {ACCOUNT_TYPES.map((t) => (
-            <label
-              key={t.value}
-              className={cx(
-                "flex cursor-pointer items-start gap-3 rounded-2xl border-2 bg-white p-4 transition",
-                accountType === t.value ? "border-brand-500 bg-brand-50/60" : "border-ink-100 hover:border-ink-300",
-              )}
-            >
-              <input
-                type="radio"
-                name="account_type"
-                value={t.value}
-                checked={accountType === t.value}
-                onChange={() => setAccountType(t.value)}
-                className="sr-only"
-              />
-              <span className="text-2xl" aria-hidden="true">
-                {t.icon}
-              </span>
-              <span>
-                <span className="block font-semibold text-ink-900">{t.title}</span>
-                <span className="block text-sm text-ink-500">{t.text}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
 
       <TextField
         label="Full name"
@@ -180,18 +150,21 @@ function DetailsForm({
       />
 
       <TextField
-        label="Email (optional)"
-        name="email"
-        type="email"
-        autoComplete="email"
-        value={email}
+        label="Mobile number"
+        name="mobile_no"
+        prefix="+91"
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+        placeholder="98765 43210"
+        maxLength={14}
+        value={mobile}
         onChange={(e) => {
-          setEmail(e.target.value);
-          setErrors((errs) => withoutKey(errs, "email"));
+          setMobile(e.target.value);
+          setErrors((errs) => withoutKey(errs, "mobile"));
         }}
-        error={errors.email}
-        hint="Add it to also sign in with Google or a password."
-        placeholder="you@example.com"
+        error={errors.mobile}
+        hint="Used by providers to reach you. Mobile verification is coming soon."
       />
 
       <div>

@@ -18,15 +18,23 @@ This document makes sure every feature is verified, and that recorded test resul
 
 | Suite | Location | Count | Last result |
 |---|---|---|---|
-| Backend pure unit | `pyaarepets/tests/test_utils_pure.py` | 7 | Passed 2026-11-29 |
-| Backend integration: auth & profile (real DB + Redis) | `pyaarepets/tests/test_auth_profile.py` | 27 | Passed 2026-11-29 |
-| Backend integration: install hooks, permission hooks, SMS modes, dev OTP, Google Social Login Key, password policy | `pyaarepets/tests/test_platform.py` | 19 | Passed 2026-11-29 |
-| Web unit: validators, API client, wrappers, ticket storage | `web/src/lib/__tests__/` | 46 | Passed 2026-11-29 |
-| Web React component/page tests (Vitest + React Testing Library, jsdom) | `web/src/components/__tests__/`, `web/src/app/__tests__/` | 47 | Passed 2026-11-29 |
-| Web typecheck / lint / build | `web/` | — | Passed 2026-11-29 |
-| End-to-end (browser + real Frappe) | `web/e2e/auth-flow.e2e.cjs` | 12 steps | Passed 2026-11-29 |
+All results below are on **Frappe 16.61.0 + ERPNext 16.61.0, Python 3.14** (FEAT-009, 2026-11-29).
 
-The backend suite was also re-run on Frappe 16.61.0 + ERPNext 16.61.0 (Python 3.14): 53/53 passed (FEAT-008). Original runs used a throwaway local environment (Frappe 15.128.0, ERPNext 15.127.0, MariaDB 10.11, Redis, Python 3.11, Node 22, Chromium via Playwright 1.63). **No CI exists yet** (OPS-001).
+| Suite | Location | Count | Last result |
+|---|---|---|---|
+| Backend pure unit (phone, OTP hashing, email masking) | `pyaarepets/tests/test_utils_pure.py` | 8 | Passed |
+| Pet Parent DocType (`IntegrationTestCase`) | `pyaarepets/pyaarepets/doctype/pet_parent/test_pet_parent.py` | 8 | Passed |
+| Email-OTP signup and login API | `pyaarepets/tests/test_auth.py` | 20 | Passed |
+| Profile and password API | `pyaarepets/tests/test_profile.py` | 9 | Passed |
+| Platform: install, permissions, OTP email delivery, SMS (coming soon), dev OTP, Google, password policy, migration patch | `pyaarepets/tests/test_platform.py` | 29 | Passed |
+| Web unit: validators, API client and wrappers, ticket storage | `web/src/lib/__tests__/` | 46 | Passed |
+| Web React component/page tests (Vitest + RTL) | `web/src/components/__tests__/`, `web/src/app/__tests__/` | 50 | Passed |
+| Web typecheck / lint / build | `web/` | — | Passed |
+| End-to-end (browser + real Frappe 16) | `web/e2e/auth-flow.e2e.cjs` | 12 steps | Passed |
+| Migration patch on real data | `bench migrate` on a v16 site with 17 legacy profiles | 17 → 17 | Passed |
+| OTP email via Default Outgoing account | local test mail server registered as the default outgoing account | delivered, code matches, body redacted | Passed |
+
+Earlier runs used a throwaway local environment (Frappe 15.128.0, ERPNext 15.127.0, MariaDB 10.11, Redis, Python 3.11, Node 22, Chromium via Playwright 1.63). **No CI exists yet** (OPS-001).
 
 ## 3. Test Levels
 

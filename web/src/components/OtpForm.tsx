@@ -1,21 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { sendOtp, verifyOtp, type VerifyOtpResult } from "@/lib/api";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { sendOtp, verifyOtp, type OtpPurpose, type VerifyOtpResult } from "@/lib/api";
 import { FrappeError } from "@/lib/frappe";
-import { formatMobileForDisplay, isValidOtp, normalizeIndianMobile } from "@/lib/validation";
-import { Alert, Button, TextField } from "./ui";
+import { isValidEmail, isValidOtp } from "@/lib/validation";
+import { Button, TextField } from "./ui";
 
 type Props = {
+  purpose: OtpPurpose;
   submitLabel?: string;
-  onVerified: (result: VerifyOtpResult, mobile: string) => void;
+  onVerified: (result: VerifyOtpResult, email: string) => void;
+  /** Rendered under the email step's error, e.g. a "Sign up instead" link. */
+  footer?: ReactNode;
 };
 
-/** Two-step mobile number -> 6-digit OTP form. Used by both /login and /signup. */
-export function OtpForm({ submitLabel = "Continue", onVerified }: Props) {
-  const [step, setStep] = useState<"mobile" | "code">("mobile");
-  const [mobileInput, setMobileInput] = useState("");
-  const [mobile, setMobile] = useState("");
+/** Two-step email -> 6-digit code form. Used by /login (purpose=login) and /signup (purpose=signup). */
+export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer }: Props) {
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [emailInput, setEmailInput] = useState("");
+  const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,25 +39,25 @@ export function OtpForm({ submitLabel = "Continue", onVerified }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const res = await sendOtp(target);
-      setMobile(res.mobile_no);
+      const res = await sendOtp(target, purpose);
+      setEmail(res.email);
       setResendIn(res.resend_after);
       setStep("code");
     } catch (e) {
-      setError(e instanceof FrappeError ? e.message : "Could not send OTP.");
+      setError(e instanceof FrappeError ? e.message : "Could not send the code.");
     } finally {
       setBusy(false);
     }
   }
 
-  function onSubmitMobile(e: FormEvent) {
+  function onSubmitEmail(e: FormEvent) {
     e.preventDefault();
-    const normalized = normalizeIndianMobile(mobileInput);
-    if (!normalized) {
-      setError("Enter a valid 10-digit Indian mobile number.");
+    const value = emailInput.trim().toLowerCase();
+    if (!isValidEmail(value)) {
+      setError("Enter a valid email address.");
       return;
     }
-    void requestOtp(normalized);
+    void requestOtp(value);
   }
 
   async function onSubmitCode(e: FormEvent) {
@@ -66,10 +69,9 @@ export function OtpForm({ submitLabel = "Continue", onVerified }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const result = await verifyOtp(mobile, otp);
-      onVerified(result, mobile);
+      onVerified(await verifyOtp(email, otp), email);
     } catch (e) {
-      setError(e instanceof FrappeError ? e.message : "Could not verify OTP.");
+      setError(e instanceof FrappeError ? e.message : "Could not verify the code.");
       setOtp("");
       otpRef.current?.focus();
     } finally {
@@ -77,29 +79,28 @@ export function OtpForm({ submitLabel = "Continue", onVerified }: Props) {
     }
   }
 
-  if (step === "mobile") {
+  if (step === "email") {
     return (
-      <form onSubmit={onSubmitMobile} noValidate className="space-y-5">
+      <form onSubmit={onSubmitEmail} noValidate className="space-y-5">
         <TextField
-          label="Mobile number"
-          prefix="+91"
-          name="mobile"
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel-national"
-          placeholder="98765 43210"
-          maxLength={14}
-          value={mobileInput}
+          label="Email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={emailInput}
           onChange={(e) => {
-            setMobileInput(e.target.value);
+            setEmailInput(e.target.value);
             setError(null);
           }}
           error={error}
-          hint="We'll send a 6-digit code by SMS."
+          hint="We'll email you a 6-digit code."
           autoFocus
         />
+        {error && footer}
         <Button type="submit" full loading={busy}>
-          Get OTP
+          Email me a code
         </Button>
       </form>
     );
@@ -108,12 +109,12 @@ export function OtpForm({ submitLabel = "Continue", onVerified }: Props) {
   return (
     <form onSubmit={onSubmitCode} noValidate className="space-y-5">
       <p className="text-[15px] text-ink-700">
-        Code sent to <span className="font-semibold text-ink-900">{formatMobileForDisplay(mobile)}</span>{" "}
+        Code sent to <span className="break-all font-semibold text-ink-900">{email}</span>{" "}
         <button
           type="button"
           className="font-medium text-brand-700 underline-offset-2 hover:underline"
           onClick={() => {
-            setStep("mobile");
+            setStep("email");
             setOtp("");
             setError(null);
           }}
@@ -137,6 +138,7 @@ export function OtpForm({ submitLabel = "Continue", onVerified }: Props) {
           setError(null);
         }}
         error={error}
+        hint="Check your inbox and spam folder. The code expires in 5 minutes."
       />
       <Button type="submit" full loading={busy}>
         {submitLabel}
@@ -149,17 +151,12 @@ export function OtpForm({ submitLabel = "Continue", onVerified }: Props) {
             type="button"
             className="font-medium text-brand-700 hover:underline"
             disabled={busy}
-            onClick={() => requestOtp(mobile)}
+            onClick={() => requestOtp(email)}
           >
             Resend code
           </button>
         )}
       </p>
-      {process.env.NODE_ENV !== "production" && (
-        <Alert tone="info">
-          Development mode: no SMS gateway is configured yet. The code is printed in the Frappe server log.
-        </Alert>
-      )}
     </form>
   );
 }

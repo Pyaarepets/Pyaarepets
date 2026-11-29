@@ -12,9 +12,9 @@ after_install = "pyaarepets.install.after_install"
 after_migrate = "pyaarepets.install.after_migrate"
 
 has_permission = {
-	"PyaarePets Profile": "pyaarepets.permissions.profile_has_permission",
+	"Pet Parent": "pyaarepets.permissions.pet_parent_has_permission",
 }
 
 permission_query_conditions = {
-	"PyaarePets Profile": "pyaarepets.permissions.profile_query_conditions",
+	"Pet Parent": "pyaarepets.permissions.pet_parent_query_conditions",
 }

@@ -72,12 +72,14 @@ Notes:
 - Install ERPNext v15 and PyaarePets on the site. The Next.js `web/` folder is ignored by Frappe and is hosted separately (D-005).
 - Verified locally on 2026-11-29: an editable install from the repo root, and a wheel build that contains only the `pyaarepets` package (no `web/`).
 
-## 5. Production Checklist for Auth (FEAT-001), to be done before launch
+## 5. Production Checklist for Pet Parent Auth (FEAT-009)
 
 | Item | Detail |
 |---|---|
-| SMS provider | Choose and integrate (D-015). Store credentials in `site_config.json` or a secrets manager. Set `pyaarepets_sms_provider`. |
-| developer_mode | **Must be off.** Otherwise OTPs are logged and not sent. |
+| Email (required) | Desk → **Email Account**: set up Gmail (or another SMTP) with **Enable Outgoing** and **Default Outgoing** ticked. OTP emails are sent through it. Without it, signup and login fail with "We could not send the verification email". Test by signing up with your own email. |
+| After deploying this version | Run `bench --site <site> migrate` (Frappe Cloud does this on deploy). The patch moves any old "PyaarePets Profile" records into "Pet Parent". |
+| SMS provider (mobile OTP, coming soon) | Choose and integrate (D-015). Store credentials in `site_config.json` or a secrets manager. Set `pyaarepets_sms_provider`. |
+| developer_mode | **Must be off** on live sites. In developer mode the OTP is also printed to the server log. |
 | `pyaarepets_dev_fixed_otp` | **Must not be set** |
 | Google login | Desk → Social Login Key → Google: client ID and secret, enable. Redirect URI: `https://<web-domain>/api/method/frappe.integrations.oauth2_logins.login_via_google`. Set site `host_name` to the web domain. |
 | Website Settings | "Disable Signup" stays checked (set on install) |

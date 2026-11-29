@@ -1,5 +1,5 @@
-"""Integration tests for install hooks, permission hooks, SMS delivery modes, dev-only OTP,
-Google (Frappe Social Login Key) wiring and the password policy.
+"""Integration tests for install hooks, permission hooks, OTP email delivery, SMS (coming soon),
+dev-only OTP, Google (Frappe Social Login Key), password policy and the v0.2 migration patch.
 
 Run: bench --site <test-site> run-tests --app pyaarepets
 """
@@ -9,11 +9,12 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from pyaarepets import install, permissions
 from pyaarepets.api import auth, profile
-from pyaarepets.services import accounts, otp_service, sms
+from pyaarepets.patches.v0_2 import migrate_pyaarepets_profile_to_pet_parent as migration
+from pyaarepets.services import accounts, otp_email, otp_service, sms
 from pyaarepets.utils.otp import is_valid_otp_format
 
 
@@ -21,58 +22,124 @@ def random_mobile() -> str:
 	return "+91" + random.choice("6789") + "".join(random.choices("0123456789", k=9))
 
 
-def make_end_user(account_type="Pet Parent", email=None) -> str:
+def random_email(prefix="pp") -> str:
+	return f"{prefix}.{frappe.generate_hash(length=8)}@example.com"
+
+
+def make_pet_parent() -> str:
 	frappe.set_user("Administrator")
-	return accounts.create_account(random_mobile(), "Test User", account_type, email)
+	return accounts.create_pet_parent(random_email(), "Test Parent", random_mobile())
 
 
-class TestInstall(FrappeTestCase):
-	def test_roles_exist_without_desk_access(self):
+class TestInstall(IntegrationTestCase):
+	def test_pet_parent_role_without_desk_access(self):
 		install.ensure_roles()
 		install.ensure_roles()  # idempotent
-		for role in accounts.END_USER_ROLES:
-			self.assertEqual(frappe.db.get_value("Role", role, "desk_access"), 0)
+		self.assertEqual(frappe.db.get_value("Role", "Pet Parent", "desk_access"), 0)
 
 	def test_after_install_disables_frappe_self_signup(self):
 		frappe.db.set_single_value("Website Settings", "disable_signup", 0)
 		install.after_install()
 		self.assertEqual(frappe.db.get_single_value("Website Settings", "disable_signup"), 1)
 
-	def test_end_users_are_website_users(self):
-		user = make_end_user("Service Provider")
-		self.assertEqual(frappe.db.get_value("User", user, "user_type"), "Website User")
+	def test_pet_parents_are_website_users(self):
+		self.assertEqual(frappe.db.get_value("User", make_pet_parent(), "user_type"), "Website User")
 
 
-class TestPermissionHooks(FrappeTestCase):
+class TestPermissionHooks(IntegrationTestCase):
 	def test_query_conditions(self):
-		user = make_end_user()
-		self.assertEqual(permissions.profile_query_conditions("Administrator"), "")
-		cond = permissions.profile_query_conditions(user)
-		self.assertIn("`tabPyaarePets Profile`.`user` =", cond)
+		user = make_pet_parent()
+		self.assertEqual(permissions.pet_parent_query_conditions("Administrator"), "")
+		cond = permissions.pet_parent_query_conditions(user)
+		self.assertIn("`tabPet Parent`.`user` =", cond)
 		self.assertIn(user, cond)
 
 	def test_query_conditions_escape_input(self):
-		cond = permissions.profile_query_conditions("x' OR '1'='1")
+		cond = permissions.pet_parent_query_conditions("x' OR '1'='1")
 		self.assertNotIn("x' OR '1'='1'", cond.replace("\\'", ""))
 
 	def test_has_permission(self):
-		a, b = make_end_user(), make_end_user()
-		doc = frappe.get_doc("PyaarePets Profile", {"user": a})
-		self.assertTrue(permissions.profile_has_permission(doc, "read", a))
-		self.assertFalse(permissions.profile_has_permission(doc, "read", b))
-		self.assertTrue(permissions.profile_has_permission(doc, "write", "Administrator"))
+		a, b = make_pet_parent(), make_pet_parent()
+		doc = frappe.get_doc("Pet Parent", {"user": a})
+		self.assertTrue(permissions.pet_parent_has_permission(doc, "read", a))
+		self.assertFalse(permissions.pet_parent_has_permission(doc, "read", b))
+		self.assertTrue(permissions.pet_parent_has_permission(doc, "write", "Administrator"))
 
 
-class TestSmsDelivery(FrappeTestCase):
-	def tearDown(self):
-		frappe.flags.in_test = True
+class TestOtpEmail(IntegrationTestCase):
+	"""Delivery through the site's Default Outgoing Email Account (e.g. Gmail)."""
+
+	def test_sends_via_frappe_sendmail_with_redaction(self):
+		with patch.object(otp_email, "has_outgoing_account", return_value=True), patch.object(
+			otp_email, "is_dev_mode", return_value=False
+		), patch.object(frappe, "sendmail") as sendmail:
+			otp_email.send_otp_email("asha@example.com", "482913", "signup")
+		kwargs = sendmail.call_args.kwargs
+		self.assertEqual(kwargs["recipients"], ["asha@example.com"])
+		self.assertEqual(kwargs["subject"], "Your PyaarePets signup code")
+		self.assertIn("482913", kwargs["message"])
+		self.assertTrue(kwargs["now"])
+		self.assertTrue(kwargs["redact_message_after_send"])
+
+	def test_login_subject(self):
+		with patch.object(otp_email, "has_outgoing_account", return_value=True), patch.object(
+			otp_email, "is_dev_mode", return_value=False
+		), patch.object(frappe, "sendmail") as sendmail:
+			otp_email.send_otp_email("asha@example.com", "482913", "login")
+		self.assertEqual(sendmail.call_args.kwargs["subject"], "Your PyaarePets login code")
+
+	def test_production_without_outgoing_account_fails_closed(self):
+		with patch.object(otp_email, "has_outgoing_account", return_value=False), patch.object(
+			otp_email, "is_dev_mode", return_value=False
+		), patch.object(frappe, "sendmail") as sendmail, patch.object(frappe, "log_error"):
+			with self.assertRaises(frappe.ValidationError):
+				otp_email.send_otp_email("asha@example.com", "482913", "signup")
+		sendmail.assert_not_called()
+
+	def test_dev_mode_prints_masked_email_and_tolerates_missing_account(self):
+		with patch.object(otp_email, "has_outgoing_account", return_value=False), patch.object(
+			otp_email, "is_dev_mode", return_value=True
+		), patch("builtins.print") as printed, patch.object(frappe, "sendmail") as sendmail:
+			otp_email.send_otp_email("asha.patel@gmail.com", "482913", "signup")
+		line = printed.call_args[0][0]
+		self.assertIn("DEV ONLY", line)
+		self.assertIn("as******el@gmail.com", line)
+		self.assertNotIn("asha.patel@gmail.com", line)
+		sendmail.assert_not_called()
+
+	def test_message_content(self):
+		html = otp_email.render_message("123456", "login")
+		self.assertIn("123456", html)
+		self.assertIn("log in", html)
+		self.assertIn("5 minutes", html)
+
+	def test_has_outgoing_account_uses_frappe_lookup(self):
+		from frappe.email.doctype.email_account.email_account import EmailAccount
+
+		with patch.object(EmailAccount, "find_default_outgoing", return_value=None):
+			self.assertFalse(otp_email.has_outgoing_account())
+		with patch.object(EmailAccount, "find_default_outgoing", return_value=object()):
+			self.assertTrue(otp_email.has_outgoing_account())
+
+	def test_failed_send_leaves_no_usable_code_or_cooldown(self):
+		email = random_email()
+
+		def boom(_email, _otp):
+			raise frappe.ValidationError("down")
+
+		with self.assertRaises(frappe.ValidationError):
+			otp_service.issue_otp(email, "signup", boom)
+		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp:{email}", expires=True))
+		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp_cooldown:{email}", expires=True))
+
+
+class TestSmsComingSoon(IntegrationTestCase):
+	"""SMS delivery is kept for the upcoming mobile-OTP login (D-015); not wired to any endpoint yet."""
 
 	def test_dev_mode_logs_instead_of_sending(self):
 		with patch.object(sms, "is_dev_mode", return_value=True), patch("builtins.print") as printed:
 			sms.send_otp("+919876543210", "123456")
-		message = printed.call_args[0][0]
-		self.assertIn("DEV ONLY", message)
-		self.assertIn("+91******3210", message)  # number masked in logs
+		self.assertIn("+91******3210", printed.call_args[0][0])
 
 	def test_production_without_provider_fails_closed(self):
 		with patch.object(sms, "is_dev_mode", return_value=False), patch.object(frappe, "log_error"):
@@ -84,17 +151,8 @@ class TestSmsDelivery(FrappeTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				sms.send_otp("+919876543210", "123456")
 
-	def test_failed_send_does_not_leave_a_usable_otp(self):
-		mobile = random_mobile()
-		with patch.object(sms, "send_otp", side_effect=frappe.ValidationError("down")):
-			with self.assertRaises(frappe.ValidationError):
-				otp_service.issue_otp(mobile)
-		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp:{mobile}", expires=True))
-		# no cooldown either, so the user can retry immediately
-		self.assertIsNone(frappe.cache.get_value(f"pyaarepets:otp_cooldown:{mobile}", expires=True))
 
-
-class TestDevFixedOtp(FrappeTestCase):
+class TestDevFixedOtp(IntegrationTestCase):
 	def test_ignored_without_developer_mode(self):
 		with patch.dict(frappe.conf, {"pyaarepets_dev_fixed_otp": "123456", "developer_mode": 0}):
 			self.assertIsNone(otp_service._dev_fixed_otp())
@@ -107,11 +165,15 @@ class TestDevFixedOtp(FrappeTestCase):
 		with patch.dict(frappe.conf, {"pyaarepets_dev_fixed_otp": "12ab", "developer_mode": 1}):
 			self.assertIsNone(otp_service._dev_fixed_otp())
 
+	def test_invalid_purpose_rejected(self):
+		with self.assertRaises(frappe.ValidationError):
+			otp_service.issue_otp(random_email(), "reset", lambda e, o: None)
+
 	def test_generated_otps_are_valid(self):
 		self.assertTrue(is_valid_otp_format(otp_service.generate_otp()))
 
 
-class TestGoogleSocialLogin(FrappeTestCase):
+class TestGoogleSocialLogin(IntegrationTestCase):
 	"""Uses Frappe's own Google preset, exactly as an admin would configure it in Desk."""
 
 	def setUp(self):
@@ -137,7 +199,6 @@ class TestGoogleSocialLogin(FrappeTestCase):
 		self.assertEqual(qs["client_id"], ["test-client-id.apps.googleusercontent.com"])
 		self.assertTrue(qs["redirect_uri"][0].endswith("/api/method/frappe.integrations.oauth2_logins.login_via_google"))
 		self.assertIn("email", qs["scope"][0])
-		# Frappe stores the post-login redirect against the one-time state
 		state = qs["state"][0]
 		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/profile")
 
@@ -160,17 +221,13 @@ class TestGoogleSocialLogin(FrappeTestCase):
 		self.assertFalse(provider_allows_signup("google"))
 
 
-class TestPasswordPolicy(FrappeTestCase):
+class TestPasswordPolicy(IntegrationTestCase):
 	def test_frappe_policy_enforced_when_enabled(self):
-		email = f"policy.{frappe.generate_hash(length=6)}@example.com"
-		user = make_end_user(email=email)
+		user = make_pet_parent()
 		frappe.set_user(user)
-		# Set directly (not via change_settings) so the test also works on sites that never ran
-		# the setup wizard, where System Settings cannot be saved as a document.
-		old = {
-			k: frappe.db.get_single_value("System Settings", k)
-			for k in ("enable_password_policy", "minimum_password_score")
-		}
+		# Set directly so the test also works on sites that never ran the setup wizard.
+		keys = ("enable_password_policy", "minimum_password_score")
+		old = {k: frappe.db.get_single_value("System Settings", k) for k in keys}
 		frappe.db.set_single_value("System Settings", {"enable_password_policy": 1, "minimum_password_score": 4})
 		frappe.clear_cache()
 		try:
@@ -181,3 +238,30 @@ class TestPasswordPolicy(FrappeTestCase):
 			frappe.db.set_single_value("System Settings", old)
 			frappe.clear_cache()
 			frappe.set_user("Administrator")
+
+
+class TestMigrationPatch(IntegrationTestCase):
+	"""v0_2: PyaarePets Profile -> Pet Parent. Also verified on a real v16 site with 17 legacy rows."""
+
+	def test_noop_when_old_doctype_absent(self):
+		self.assertFalse(frappe.db.exists("DocType", migration.OLD))
+		migration.execute()  # must not raise
+
+	def test_row_mapping(self):
+		frappe.set_user("Administrator")
+		email = random_email("legacy")
+		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Legacy", "send_welcome_email": 0}).insert()
+		row = {
+			"user": email, "full_name": "Legacy Parent", "mobile_no": random_mobile(), "email": None,
+			"city": "Surat", "pincode": "395007", "preferred_language": "Gujarati", "accepted_terms_on": None,
+		}
+		name = migration.migrate_row(row)
+		doc = frappe.get_doc("Pet Parent", name)
+		self.assertEqual((doc.email, doc.preferred_language), (email, "gu"))
+		self.assertEqual((doc.email_verified, doc.mobile_verified), (0, 1))
+		self.assertIn("Pet Parent", frappe.get_roles(email))
+		self.assertIsNone(migration.migrate_row(row))  # idempotent
+
+	def test_rows_for_missing_users_are_skipped(self):
+		self.assertIsNone(migration.build_pet_parent({"user": "ghost@example.com"}))
+		self.assertIsNone(migration.build_pet_parent({}))

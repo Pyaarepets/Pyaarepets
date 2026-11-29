@@ -7,6 +7,7 @@
 import unittest
 
 from pyaarepets.utils.otp import OTP_LENGTH, generate_otp, hash_otp, is_valid_otp_format, otp_matches
+from pyaarepets.utils.masking import mask_email
 from pyaarepets.utils.phone import InvalidMobileNumber, mask_mobile, normalize_indian_mobile
 
 
@@ -59,6 +60,14 @@ class TestOtp(unittest.TestCase):
 	def test_hash_requires_secret(self):
 		with self.assertRaises(ValueError):
 			hash_otp("123456", "+919876543210", "")
+
+
+class TestMaskEmail(unittest.TestCase):
+	def test_mask(self):
+		self.assertEqual(mask_email("asha.patel@gmail.com"), "as******el@gmail.com")
+		self.assertEqual(mask_email("abcd@x.co"), "a***@x.co")
+		self.assertEqual(mask_email("a@x.co"), "a*@x.co")
+		self.assertEqual(mask_email("not-an-email"), "***")
 
 
 if __name__ == "__main__":

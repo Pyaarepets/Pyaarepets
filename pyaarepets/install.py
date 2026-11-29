@@ -19,9 +19,9 @@ def before_install() -> None:
 
 def after_install() -> None:
 	ensure_roles()
-	# Signup is mobile + OTP only (founder decision). Disable Frappe's website/OAuth self-signup
-	# so nobody can create an account by another route. Existing users can still log in with
-	# email/password or Google.
+	# Pet Parent signup happens only through the PyaarePets email-OTP flow. Disable Frappe's
+	# website/OAuth self-signup so nobody can create an account by another route. Existing users
+	# can still log in with email/password or Google.
 	frappe.db.set_single_value("Website Settings", "disable_signup", 1)
 
 

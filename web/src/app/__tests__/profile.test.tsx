@@ -11,25 +11,29 @@ const GET = "pyaarepets.api.profile.get_my_profile";
 const UPDATE = "pyaarepets.api.profile.update_my_profile";
 const SET_PW = "pyaarepets.api.profile.set_password";
 
-const withEmail = {
-  ...PROFILE,
-  email: "asha@example.com",
-  login_methods: { mobile_otp: true, email_password: false, google: true },
-};
-
-describe("Profile page", () => {
+describe("Pet Parent profile page", () => {
   beforeEach(() => resetNav());
 
-  it("shows the profile header and sign-in methods", async () => {
+  it("shows header, verification status and sign-in methods", async () => {
     mockFrappe({ [GET]: () => ok(PROFILE) });
     render(<ProfileClient />);
     expect(await screen.findByRole("heading", { name: "Asha Patel" })).toBeInTheDocument();
     expect(screen.getByText("Pet Parent")).toBeInTheDocument();
-    expect(screen.getByText("AP")).toBeInTheDocument();
-    expect(screen.getByLabelText("City")).toHaveValue("Surat");
-    // no email yet: Google and password are off and the password form is hidden
-    expect(screen.getAllByText("Add an email above to enable")).toHaveLength(2);
-    expect(screen.queryByLabelText("New password")).not.toBeInTheDocument();
+    expect(screen.getByText("ID PP-2026-00001")).toBeInTheDocument();
+    expect(screen.getByText("· Verified")).toBeInTheDocument(); // email
+    expect(screen.getByText("· Not verified (coming soon)")).toBeInTheDocument(); // mobile
+    const methods = screen.getByRole("heading", { name: "Sign-in methods" }).closest("div")!;
+    expect(within(methods).getByText("Mobile OTP").closest("li")).toHaveTextContent("Coming soon");
+    expect(within(methods).getByText("Email & password").closest("li")).toHaveTextContent("Off");
+    expect(screen.getByRole("heading", { name: "Set a password" })).toBeInTheDocument();
+  });
+
+  it("email is read-only", async () => {
+    mockFrappe({ [GET]: () => ok(PROFILE) });
+    render(<ProfileClient />);
+    const email = await screen.findByLabelText("Email");
+    expect(email).toHaveValue("asha@example.com");
+    expect(email).toBeDisabled();
   });
 
   it("redirects to login when the session is missing", async () => {
@@ -39,9 +43,9 @@ describe("Profile page", () => {
   });
 
   it("shows other load errors", async () => {
-    mockFrappe({ [GET]: () => frappeError(417, "No PyaarePets profile found for this account.") });
+    mockFrappe({ [GET]: () => frappeError(404, "No Pet Parent profile found for this account.", "DoesNotExistError") });
     render(<ProfileClient />);
-    expect(await screen.findByText("No PyaarePets profile found for this account.")).toBeInTheDocument();
+    expect(await screen.findByText("No Pet Parent profile found for this account.")).toBeInTheDocument();
   });
 
   it("blocks invalid input on the client", async () => {
@@ -49,29 +53,31 @@ describe("Profile page", () => {
     render(<ProfileClient />);
     const pin = await screen.findByLabelText("Pincode");
     await userEvent.type(pin, "12ab345");
-    expect(pin).toHaveValue("12345"); // digits only
+    expect(pin).toHaveValue("12345");
     await userEvent.clear(screen.getByLabelText("Full name"));
+    await userEvent.clear(screen.getByLabelText("Mobile number"));
+    await userEvent.type(screen.getByLabelText("Mobile number"), "123");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByText("Enter a valid 6-digit pincode.")).toBeInTheDocument();
     expect(screen.getByText("Enter your full name (2–80 characters).")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid 10-digit Indian mobile number.")).toBeInTheDocument();
     expect(api.callsTo(UPDATE)).toHaveLength(0);
   });
 
-  it("sends only changed fields and shows the saved profile", async () => {
-    const api = mockFrappe({
-      [GET]: () => ok(PROFILE),
-      [UPDATE]: (data) => ok({ ...PROFILE, ...data, login_methods: { ...PROFILE.login_methods, google: true } }),
-    });
+  it("sends only changed fields, with language codes and normalised mobile", async () => {
+    const api = mockFrappe({ [GET]: () => ok(PROFILE), [UPDATE]: (data) => ok({ ...PROFILE, ...data }) });
     render(<ProfileClient />);
     await userEvent.type(await screen.findByLabelText("Pincode"), "395007");
-    await userEvent.selectOptions(screen.getByLabelText("Preferred language"), "Gujarati");
-    await userEvent.type(screen.getByLabelText("Email"), "Asha@Example.com");
+    await userEvent.selectOptions(screen.getByLabelText("Preferred language"), "gu");
+    const mobile = screen.getByLabelText("Mobile number");
+    await userEvent.clear(mobile);
+    await userEvent.type(mobile, "91234 56789");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText("Profile saved.")).toBeInTheDocument();
     expect(api.callsTo(UPDATE)[0].data).toEqual({
       pincode: "395007",
-      preferred_language: "Gujarati",
-      email: "asha@example.com",
+      preferred_language: "gu",
+      mobile_no: "+919123456789",
     });
   });
 
@@ -83,26 +89,20 @@ describe("Profile page", () => {
     expect(api.callsTo(UPDATE)).toHaveLength(0);
   });
 
-  it("does not allow removing an email", async () => {
-    mockFrappe({ [GET]: () => ok(withEmail) });
-    render(<ProfileClient />);
-    await userEvent.clear(await screen.findByLabelText("Email"));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(screen.getByText("Email can't be removed once added.")).toBeInTheDocument();
-  });
-
   it("shows server errors on save", async () => {
-    mockFrappe({ [GET]: () => ok(PROFILE), [UPDATE]: () => frappeError(417, "This email is already linked to another account.") });
+    mockFrappe({ [GET]: () => ok(PROFILE), [UPDATE]: () => frappeError(417, "This mobile number is already used by another account.") });
     render(<ProfileClient />);
-    await userEvent.type(await screen.findByLabelText("Email"), "taken@example.com");
+    const mobile = await screen.findByLabelText("Mobile number");
+    await userEvent.clear(mobile);
+    await userEvent.type(mobile, "9000000000");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await screen.findByText("This email is already linked to another account.")).toBeInTheDocument();
+    expect(await screen.findByText("This mobile number is already used by another account.")).toBeInTheDocument();
   });
 
-  it("sets a first password (no current password needed)", async () => {
-    const api = mockFrappe({ [GET]: () => ok(withEmail), [SET_PW]: () => ok({ ok: true }) });
+  it("sets a first password on the Frappe user", async () => {
+    const api = mockFrappe({ [GET]: () => ok(PROFILE), [SET_PW]: () => ok({ ok: true }) });
     render(<ProfileClient />);
-    expect(await screen.findByRole("heading", { name: "Set a password" })).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Set a password" });
     expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("New password"), "short");
     await userEvent.click(screen.getByRole("button", { name: "Set password" }));
@@ -119,16 +119,11 @@ describe("Profile page", () => {
     expect(api.callsTo(SET_PW)[0].data).toEqual({ new_password: "long-enough-1" });
   });
 
-  it("changing a password requires the current one and maps 401 to a clear message", async () => {
-    const hasPw = { ...withEmail, has_password: true, login_methods: { ...withEmail.login_methods, email_password: true } };
-    const api = mockFrappe({
-      [GET]: () => ok(hasPw),
-      [SET_PW]: () => frappeError(401, "Incorrect password", "AuthenticationError"),
-    });
+  it("changing a password requires the current one and maps 401", async () => {
+    const hasPw = { ...PROFILE, has_password: true, login_methods: { ...PROFILE.login_methods, email_password: true } };
+    const api = mockFrappe({ [GET]: () => ok(hasPw), [SET_PW]: () => frappeError(401, "Incorrect password", "AuthenticationError") });
     render(<ProfileClient />);
-    const methods = (await screen.findByRole("heading", { name: "Sign-in methods" })).closest("div")!;
-    expect(within(methods).getAllByText("On")).toHaveLength(3);
-    await userEvent.type(screen.getByLabelText("Current password"), "old-password");
+    await userEvent.type(await screen.findByLabelText("Current password"), "old-password");
     await userEvent.type(screen.getByLabelText("New password"), "new-password-1");
     await userEvent.type(screen.getByLabelText("Confirm new password"), "new-password-1");
     await userEvent.click(screen.getByRole("button", { name: "Change password" }));

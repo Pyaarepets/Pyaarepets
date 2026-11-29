@@ -3,20 +3,20 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Defines user roles and the DocType permission matrix |
-| **Current status** | Active. 2 end-user roles implemented (FEAT-001). Provider Staff and Admin roles are not yet defined. |
+| **Current status** | Active. `Pet Parent` role implemented. Service Provider, Provider Staff and Admin roles are not yet defined. |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | [Product Vision](01_PRODUCT_VISION.md), [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-011 |
+| **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-019, D-020 |
 | **Owner** | Technical Architect (TBD) |
 
 ---
 
 ## 1. Purpose
 
-This document is the single place to see who can do what. In Frappe, permissions are set per DocType per Role, and are narrowed further with `has_permission` / `permission_query_conditions` hooks.
+This document is the single place to see who can do what. In Frappe, permissions are set per DocType per Role, and narrowed with `has_permission` / `permission_query_conditions` hooks.
 
 ## 2. Current Status
 
-`Pet Parent` and `Service Provider` roles are created on install and migrate by `pyaarepets.install.ensure_roles`. They have **no Desk access** (`desk_access = 0`), so their users are Frappe *Website Users*.
+`Pet Parent` is created on install and migrate by `pyaarepets.install.ensure_roles`, with **no Desk access**, so Pet Parents are Frappe *Website Users*. Signup no longer offers "Service Provider" (D-019). A `Service Provider` role may still exist on older sites from the earlier build; it is unused.
 
 ## 3. Roles
 
@@ -24,9 +24,8 @@ This document is the single place to see who can do what. In Frappe, permissions
 |---|---|---|---|---|
 | System Manager | Frappe built-in super-admin | Yes | Manually | Built-in |
 | Guest | Frappe built-in, unauthenticated | No | — | Built-in |
-| Pet Parent | Pet owner who books services | No | Signup with account type "Pet Parent" | **Implemented** |
-| Service Provider | Business offering pet-care services | No | Signup with account type "Service Provider" | **Implemented** |
-| Provider Staff | Staff member of a provider business | TBD | TBD (Topic 6) | Not defined |
+| Pet Parent | Pet owner who books services | No | Email-OTP signup | **Implemented** |
+| Service Provider (and staff) | Pet-care business, with its own DocType | TBD | TBD (Topic 6) | Not built; login shows "coming soon" |
 | PyaarePets Admin | Platform operations / verification | TBD | TBD (Topic 9) | Not defined |
 
 ## 4. Permission Matrix
@@ -35,21 +34,21 @@ Legend: R = Read, W = Write, C = Create, D = Delete
 
 | DocType | Role | Perms | Record-level restriction | Mechanism |
 |---|---|---|---|---|
-| PyaarePets Profile | System Manager | R W C D + report/export/share | None | DocPerm |
-| PyaarePets Profile | Pet Parent | R W | Own record only (`profile.user == session user`) | DocPerm + `has_permission` + `permission_query_conditions` (`pyaarepets/permissions.py`) |
-| PyaarePets Profile | Service Provider | R W | Own record only | same |
-| PyaarePets Profile | Guest | none | — | — |
+| Pet Parent | System Manager | R W C D + report/export/share | None | DocPerm |
+| Pet Parent | Pet Parent | R W | Own record only (`pet_parent.user == session user`) | DocPerm + `has_permission` + `permission_query_conditions` (`pyaarepets/permissions.py`) |
+| Pet Parent | Guest | none | — | — |
 
-Identity fields (`user`, `mobile_no`, `account_type`, `accepted_terms_on`) are immutable for everyone through normal saves; the controller enforces this.
+System fields (`user`, `email`, `email_verified`, `mobile_verified`, `accepted_terms_on`) cannot be changed through normal saves; the controller enforces this.
 
-## 5. Authentication Rules (D-011)
+## 5. Authentication Rules (D-020)
 
 | Rule | Enforced by |
 |---|---|
-| Mobile OTP login works only for users with a PyaarePets Profile, which are Website Users. Staff or System Users can never log in by OTP, even if their mobile number matches. | `accounts.get_user_for_mobile` |
-| Disabled users cannot log in by OTP | same |
-| Signup is mobile + OTP only. Frappe website/OAuth self-signup is disabled. | `install.after_install` sets Website Settings → Disable Signup |
-| Profile APIs require a logged-in user | `@frappe.whitelist()` (not guest) + `_require_login()` |
+| Email-OTP login only works for users with a Pet Parent record. Staff and System Users can never log in this way. | `accounts.get_pet_parent_user` |
+| Disabled users cannot get or use a code | same |
+| Signup is email + OTP only. Frappe website/OAuth self-signup is disabled. | `install.after_install` (Website Settings → Disable Signup) |
+| Passwords are stored on the standard Frappe User | `profile.set_password` → `frappe.utils.password.update_password` |
+| Profile APIs require a logged-in Pet Parent | `@frappe.whitelist()` (not guest) + `_require_login()` + Pet Parent lookup |
 
 ## 6. Rules
 
@@ -59,9 +58,8 @@ Identity fields (`user`, `mobile_no`, `account_type`, `accepted_terms_on`) are i
 
 ## 7. Pending Decisions
 
-- Provider Staff role and how staff are linked to a provider (Topic 6)
+- Service Provider DocType, roles and staff linking (Topic 6)
 - Admin and verification roles (Topic 9)
-- Whether the internal team uses Frappe Desk (Topic 9)
 
 ## 8. Related Documents
 

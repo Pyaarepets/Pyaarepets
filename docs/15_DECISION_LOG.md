@@ -36,7 +36,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-008 | Mobile apps: React Native + Expo (Android + iOS) | **Accepted** | 2026-11-29 | Founder |
 | D-009 | Shared API layer and consistent auth/permissions across web and mobile | **Accepted** | 2026-11-29 | Founder |
 | D-010 | Which ERPNext modules are used | Proposed | — | Pending; decide per module |
-| D-011 | Authentication: mobile + OTP signup; OTP, Google and email/password login | **Accepted** | 2026-11-29 | Founder |
+| D-011 | Authentication: mobile + OTP signup; OTP, Google and email/password login | **Partly superseded by D-020** | 2026-11-29 | Founder |
 | D-012 | Repository structure: Frappe app at repo root; `web/` (and later `mobile/`) as sub-folders | **Accepted** | 2026-11-29 | Founder (Frappe Cloud requires `pyproject.toml` at the app root) |
 | D-013 | Guest (unauthenticated) OTP endpoints, rate limited | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
 | D-014 | Web session: same-origin proxy to Frappe, Frappe `sid` cookie | **Provisional** | 2026-11-29 | CTO, awaiting founder review |
@@ -44,6 +44,9 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-016 | Start login/signup/profile development before the full blueprint is final | **Accepted** | 2026-11-29 | Founder |
 | D-017 | Surat pilot offers every service type | **Accepted** | 2026-11-29 | Founder (Topic 5) |
 | D-018 | Develop on **Frappe 16 + ERPNext 16** (not 15) | **Accepted** | 2026-11-29 | Founder |
+| D-019 | `Pet Parent` DocType for Pet Parents only (replaces "PyaarePets Profile"); Service Providers get a separate DocType later | **Accepted** | 2026-11-29 | Founder |
+| D-020 | Pet Parent signup and login by **email OTP** (Default Outgoing Email Account); mobile OTP "coming soon"; passwords on Frappe User | **Accepted** | 2026-11-29 | Founder |
+| D-021 | Login page: Pet Parent / Service Provider switch (Service Provider "coming soon"); methods Email OTP, Mobile OTP (coming soon), Password, Google | **Accepted** | 2026-11-29 | Founder |
 
 ## 5. Decision Records
 
@@ -179,6 +182,35 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Decision:** target Frappe 16 and ERPNext 16 (Python 3.14, Node 24). `pyproject.toml` declares `frappe = ">=16.0.0,<17.0.0"` and `requires-python = ">=3.14"`.
 - **Context:** Frappe Cloud rejected the app on a v16 bench because it only allowed Frappe 15. FEAT-001 had been built and tested on Frappe 15.
 - **Consequences:** the full test suite must be re-run on a Frappe 16 site (FEAT-008); until then v16 compatibility is unverified.
+
+### D-019: Pet Parent DocType
+
+- **Status:** Accepted (2026-11-29), by the founder: "This will be only Pet Parents… service provider there will be different name… make this doctype proper and suitable with Frappe guidelines… Pet Parent will be linked with this user and password set will be in user."
+- **Decision:**
+  - `Pet Parent` (module PyaarePets, naming `PP-.YYYY.-.#####`), linked 1:1 to a Frappe `User`.
+  - Login, password and roles stay on `User`.
+  - No account-type field; the role `Pet Parent` is assigned at signup.
+  - Preferred language links to Frappe's `Language`.
+  - Typed controller, record-level permission hooks, Frappe 16 test classes.
+  - Migration patch `v0_2.migrate_pyaarepets_profile_to_pet_parent` copies old rows and deletes "PyaarePets Profile". Verified on a v16 site: 17 → 17.
+
+### D-020: Email OTP for Pet Parents
+
+- **Status:** Accepted (2026-11-29), by the founder ("Option 2… at their email, that is what is checkup of correct email"; "show this mobile no button but that is coming soon and for now we will have this email").
+- **Decision:**
+  - **Signup:** email → 6-digit code by email → name + mobile number (stored *not verified*).
+  - **Login:** email → code by email.
+  - Codes are sent with Frappe `sendmail` via the site's **Default Outgoing Email Account** (the founder's Gmail). The body is redacted from Email Queue after sending.
+  - Mobile OTP is shown as "coming soon" until an SMS gateway exists (D-015).
+- **Supersedes:** D-011's "signup is mobile + OTP only". Email/password and Google (Frappe built-ins) remain.
+- **Trade-offs:** email enumeration (KI-017); Gmail sending limits (KI-018).
+
+### D-021: Login page options
+
+- **Status:** Accepted (2026-11-29), by the founder ("option 1 – yes").
+- **Decision:**
+  - A Pet Parent / Service Provider switch; Service Provider shows "coming soon".
+  - Pet Parent methods: **Email OTP** (default), **Mobile OTP** (visible, "coming soon"), **Password**, plus **Continue with Google** when configured.
 
 ## 6. Template
 

@@ -5,7 +5,7 @@
 | **Purpose** | Describes system components, technology stack, integrations, and boundaries |
 | **Current status** | Active (partially decided). Core stack and auth methods accepted. Hosting and the Supabase relationship are pending. FEAT-001 is implemented locally; nothing is deployed. |
 | **Last updated** | 2026-11-29 |
-| **Dependencies** | Accepted: D-003, D-006–D-009, D-011. Provisional: D-012, D-013, D-014. Pending: D-004, D-005, D-010, D-015. |
+| **Dependencies** | Accepted: D-003, D-006–D-009, D-012, D-018–D-021. Provisional: D-013, D-014. Pending: D-004, D-005, D-010, D-015. |
 | **Owner** | Technical Architect (TBD) |
 
 ---
@@ -124,7 +124,7 @@ Pet Parent · Pet Service Provider · Provider Staff · Admin.
 /docs/                        documentation
 ```
 
-## 10a. Authentication Architecture (D-011, D-014)
+## 10a. Authentication Architecture (D-014, D-020)
 
 ```
 Browser ──► Next.js (same origin) ──rewrite /api/method/*──► Frappe
@@ -132,10 +132,12 @@ Browser ──► Next.js (same origin) ──rewrite /api/method/*──► Fra
                                                    Frappe login, logout, Google OAuth
 Session = Frappe `sid` HttpOnly cookie (first-party via the proxy)
 OTP state = Frappe Redis cache (HMAC only, TTL)
+OTP delivery = Frappe sendmail via the Default Outgoing Email Account (e.g. Gmail)
+Account = Frappe User (login, password, role "Pet Parent") + Pet Parent DocType (profile)
 ```
 
-- **Signup:** `send_otp` → `verify_otp` returns a `signup_token` → `complete_signup` creates the User and Profile, then logs in.
-- **Login:** OTP (`verify_otp` → session), email/password (Frappe `login`), Google (Frappe Social Login Key; existing accounts only).
+- **Signup:** `send_otp(email, purpose="signup")` → `verify_otp` returns a `signup_token` → `complete_signup(name, mobile)` creates the User and Pet Parent, then logs in.
+- **Login:** Email OTP (`send_otp(purpose="login")` → `verify_otp` → session), email/password (Frappe `login`), Google (Frappe Social Login Key; existing accounts only). Mobile OTP: coming soon.
 
 ## 11. Integrations
 

@@ -40,9 +40,9 @@ describe("frappeCall", () => {
 
 describe("api wrappers hit the documented endpoints (docs/08)", () => {
   it.each([
-    ["sendOtp", () => api.sendOtp("+919876543210"), "pyaarepets.api.auth.send_otp", "POST", { mobile_no: "+919876543210" }],
-    ["verifyOtp", () => api.verifyOtp("+919876543210", "123456"), "pyaarepets.api.auth.verify_otp", "POST", { mobile_no: "+919876543210", otp: "123456" }],
-    ["completeSignup", () => api.completeSignup({ signup_token: "t", full_name: "A B", account_type: "Pet Parent", email: "", accept_terms: true }), "pyaarepets.api.auth.complete_signup", "POST", { signup_token: "t", full_name: "A B", account_type: "Pet Parent", accept_terms: 1 }],
+    ["sendOtp", () => api.sendOtp("a@b.co", "signup"), "pyaarepets.api.auth.send_otp", "POST", { email: "a@b.co", purpose: "signup" }],
+    ["verifyOtp", () => api.verifyOtp("a@b.co", "123456"), "pyaarepets.api.auth.verify_otp", "POST", { email: "a@b.co", otp: "123456" }],
+    ["completeSignup", () => api.completeSignup({ signup_token: "t", full_name: "A B", mobile_no: "+919876543210", accept_terms: true }), "pyaarepets.api.auth.complete_signup", "POST", { signup_token: "t", full_name: "A B", mobile_no: "+919876543210", accept_terms: 1 }],
     ["getSocialProviders", () => api.getSocialProviders("/profile"), "pyaarepets.api.auth.get_social_login_providers", "GET", { redirect_to: "/profile" }],
     ["loginWithPassword", () => api.loginWithPassword("a@b.co", "pw"), "login", "POST", { usr: "a@b.co", pwd: "pw" }],
     ["logout", () => api.logout(), "logout", "POST", {}],
@@ -58,14 +58,14 @@ describe("api wrappers hit the documented endpoints (docs/08)", () => {
 
 describe("signup ticket storage", () => {
   it("round-trips and clears", () => {
-    saveSignupTicket("tok", "+919876543210", 600);
-    expect(loadSignupTicket()).toMatchObject({ token: "tok", mobile: "+919876543210" });
+    saveSignupTicket("tok", "a@b.co", 600);
+    expect(loadSignupTicket()).toMatchObject({ token: "tok", email: "a@b.co" });
     clearSignupTicket();
     expect(loadSignupTicket()).toBeNull();
   });
 
   it("expires", () => {
-    saveSignupTicket("tok", "+919876543210", -1);
+    saveSignupTicket("tok", "a@b.co", -1);
     expect(loadSignupTicket()).toBeNull();
   });
 

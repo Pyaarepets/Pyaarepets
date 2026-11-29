@@ -37,6 +37,13 @@ No application has been released. Versioning starts at the first release (TBD).
 - Backend tests for install hooks, permission hooks, SMS modes, dev-only OTP, Google Social Login Key and password policy: 19 new tests. Backend total: 53.
 - Mandatory testing and change-control rules in CLAUDE.md and AGENTS.md.
 
+#### Changed (FEAT-009)
+- **Pet Parent** DocType replaces "PyaarePets Profile". Pet Parents only; IDs like PP-2026-00001; linked to the Frappe User. A migration patch moves existing records.
+- Signup and login are now **email + OTP**, sent through the site's Default Outgoing Email Account (e.g. Gmail). Signup asks for name and mobile number after the email is verified.
+- Login page: Pet Parent / Service Provider switch (Service Provider "coming soon"); methods Email OTP, Mobile OTP ("coming soon"), Password, Google.
+- Profile: shows the Pet Parent ID, verified email (read-only) and mobile verification status; language uses Frappe Language codes (en/hi/gu).
+- Tests moved to Frappe 16's `IntegrationTestCase`. Backend 74 tests, web 96 tests.
+
 #### Fixed
 - Frappe Cloud rejected the repository because `pyproject.toml` was not at the app root. The Frappe app now lives at the repository root (D-012, KI-012).
 - Documentation system: `README.md` (rewritten), `CLAUDE.md`, `AGENTS.md`, and `docs/00`–`docs/16`, plus a documentation implementation report. Task `DOC-001`.

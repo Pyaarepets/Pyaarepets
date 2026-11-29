@@ -3,54 +3,66 @@
 
 import { frappeCall } from "./frappe";
 
-export type AccountType = "Pet Parent" | "Service Provider";
-export type Language = "English" | "Hindi" | "Gujarati";
+export type OtpPurpose = "signup" | "login";
+export type LanguageCode = "en" | "hi" | "gu";
+
+export const LANGUAGES: { code: LanguageCode; label: string }[] = [
+  { code: "en", label: "English" },
+  { code: "hi", label: "हिन्दी (Hindi)" },
+  { code: "gu", label: "ગુજરાતી (Gujarati)" },
+];
 
 export type SendOtpResult = {
   sent: boolean;
-  mobile_no: string;
+  email: string;
+  purpose: OtpPurpose;
   expires_in: number;
   resend_after: number;
 };
 
 export type VerifyOtpResult =
   | { status: "logged_in"; user: string }
-  | { status: "signup_required"; signup_token: string; expires_in: number; mobile_no: string };
+  | { status: "signup_required"; signup_token: string; expires_in: number; email: string };
 
 export type Profile = {
-  account_type: AccountType;
+  name: string;
   full_name: string;
+  email: string;
+  email_verified: boolean;
   mobile_no: string;
-  email: string | null;
-  city: string | null;
+  mobile_verified: boolean;
+  preferred_language: LanguageCode | null;
   address: string | null;
+  city: string | null;
   pincode: string | null;
-  preferred_language: Language | null;
   profile_image: string | null;
   has_password: boolean;
-  login_methods: { mobile_otp: boolean; email_password: boolean; google: boolean };
+  login_methods: { email_otp: boolean; email_password: boolean; google: boolean; mobile_otp: boolean };
 };
+
+export type ProfileChanges = Partial<
+  Pick<Profile, "full_name" | "mobile_no" | "address" | "city" | "pincode"> & { preferred_language: LanguageCode }
+>;
 
 export type SocialProvider = { name: string; label: string; auth_url: string };
 
 const AUTH = "pyaarepets.api.auth";
 const PROFILE = "pyaarepets.api.profile";
 
-export const sendOtp = (mobile_no: string) =>
-  frappeCall<SendOtpResult>(`${AUTH}.send_otp`, { data: { mobile_no } });
+export const sendOtp = (email: string, purpose: OtpPurpose) =>
+  frappeCall<SendOtpResult>(`${AUTH}.send_otp`, { data: { email, purpose } });
 
-export const verifyOtp = (mobile_no: string, otp: string) =>
-  frappeCall<VerifyOtpResult>(`${AUTH}.verify_otp`, { data: { mobile_no, otp } });
+export const verifyOtp = (email: string, otp: string) =>
+  frappeCall<VerifyOtpResult>(`${AUTH}.verify_otp`, { data: { email, otp } });
 
 export const completeSignup = (input: {
   signup_token: string;
   full_name: string;
-  account_type: AccountType;
-  email?: string;
+  mobile_no: string;
   accept_terms: boolean;
 }) =>
   frappeCall<{ status: "logged_in"; user: string }>(`${AUTH}.complete_signup`, {
-    data: { ...input, email: input.email || undefined, accept_terms: input.accept_terms ? 1 : 0 },
+    data: { ...input, accept_terms: input.accept_terms ? 1 : 0 },
   });
 
 export const getSocialProviders = (redirect_to: string) =>
@@ -59,7 +71,7 @@ export const getSocialProviders = (redirect_to: string) =>
     data: { redirect_to },
   });
 
-/** Frappe built-in email/password login. */
+/** Frappe built-in email/password login (password is stored on the standard Frappe User). */
 export const loginWithPassword = (usr: string, pwd: string) =>
   frappeCall<string>("login", { data: { usr, pwd } });
 
@@ -68,11 +80,8 @@ export const logout = () => frappeCall<unknown>("logout", { method: "POST" });
 
 export const getMyProfile = () => frappeCall<Profile>(`${PROFILE}.get_my_profile`, { method: "GET" });
 
-export const updateMyProfile = (
-  changes: Partial<Pick<Profile, "full_name" | "city" | "address" | "pincode" | "preferred_language">> & {
-    email?: string;
-  },
-) => frappeCall<Profile>(`${PROFILE}.update_my_profile`, { data: changes });
+export const updateMyProfile = (changes: ProfileChanges) =>
+  frappeCall<Profile>(`${PROFILE}.update_my_profile`, { data: changes });
 
 export const setPassword = (new_password: string, current_password?: string) =>
   frappeCall<{ ok: true }>(`${PROFILE}.set_password`, {

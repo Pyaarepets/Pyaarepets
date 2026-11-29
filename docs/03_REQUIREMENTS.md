@@ -42,11 +42,11 @@ No functional product requirements are known yet. The requirements below are **p
 
 | ID | Module | Requirement | Priority | Status | Source |
 |---|---|---|---|---|---|
-| FR-001 | Auth | Users sign up with an Indian mobile number verified by a 6-digit OTP. This is the only signup method. | Must | Implemented (FEAT-001) | Founder, D-011 |
-| FR-002 | Auth | Users log in with mobile + OTP | Must | Implemented | Founder, D-011 |
+| FR-001 | Auth | Pet Parents sign up with an **email verified by a 6-digit OTP**, then give their name and mobile number. This is the only signup method (D-020; replaces the earlier mobile-OTP signup). | Must | Implemented (FEAT-001) | Founder, D-011 |
+| FR-002 | Auth | Pet Parents log in with email + OTP. Mobile + OTP is shown as "coming soon". | Must | Email OTP implemented; mobile OTP pending (D-015) | Founder, D-020 |
 | FR-003 | Auth | Users log in with email + password, using Frappe's built-in login | Must | Implemented | Founder, D-011 |
 | FR-004 | Auth | Users log in with Google, using Frappe's built-in Social Login Key | Must | Implemented; not tested end to end (FEAT-003) | Founder, D-011 |
-| FR-005 | Auth | At signup the user chooses an account type: Pet Parent or Service Provider | Must | Implemented | Founder (two-sided platform) |
+| FR-005 | Auth | Signup creates **Pet Parent** accounts only. The login page has a Pet Parent / Service Provider switch; Service Provider shows "coming soon". | Must | Implemented | Founder, D-019, D-021 |
 | FR-006 | Profile | Users view and edit their profile: name, email, preferred language (English/Hindi/Gujarati), address, city, pincode | Must | Implemented | Founder ("signup and profile") |
 | FR-007 | Profile | Users can add an email and set a password to enable email/password and Google login | Should | Implemented | Derived from FR-003/FR-004 |
 | FR-008 | Services | The Surat pilot covers every service type | Must | Approved (D-017) | Founder |

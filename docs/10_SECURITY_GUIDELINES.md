@@ -45,16 +45,17 @@ This document protects users, pet and owner data, and existing systems.
 - No `allow_guest=True` without a Decision Log entry.
 - Validate and sanitise file uploads. Use private files for personal data.
 
-## 5a. Authentication Controls (implemented in FEAT-001)
+## 5a. Authentication Controls (FEAT-009: email OTP)
 
 | Control | Detail |
 |---|---|
-| OTP storage | Only an HMAC-SHA256 of the OTP (keyed with the site encryption key and bound to the mobile number) is stored in Redis. It expires after 5 minutes and is single-use. |
+| OTP storage | Only an HMAC-SHA256 of the code (keyed with the site encryption key, bound to the email **and** the purpose) is stored in Redis. It expires after 5 minutes and is single-use. A signup code cannot be used to log in. |
+| OTP email | Sent through the Default Outgoing Email Account. Frappe **redacts the message body** from Email Queue after sending (verified: the code is not stored). The code is never returned by the API. |
 | Brute force | 5 wrong attempts invalidate the OTP. Frappe IP rate limits apply to every guest endpoint (D-013). |
-| SMS abuse | 30 s resend cooldown and at most 5 sends per number per hour |
-| Enumeration | `send_otp` responds the same whether or not an account exists. Whether an account exists is only revealed after the OTP is proven. |
-| Staff accounts | Mobile OTP never logs into System Users or users without a PyaarePets Profile |
-| Signup paths | Frappe website/OAuth self-signup is disabled on install. Mobile + OTP is the only way to create an account. |
+| Email abuse | 30 s resend cooldown and at most 5 codes per email per hour, plus IP rate limits |
+| Enumeration | **Accepted trade-off:** login says "No Pet Parent account found" and signup says "already exists", which reveals whether an email is registered (KI-017). Mitigated by rate limits. |
+| Staff accounts | Email OTP never logs into System Users or users without a Pet Parent record |
+| Signup paths | Frappe website/OAuth self-signup is disabled on install. Email + OTP is the only way to create an account. |
 | Sessions | Frappe's own HttpOnly `sid` cookie through a same-origin proxy (D-014). No tokens in browser storage. The short-lived signup ticket lives in `sessionStorage` for up to 10 minutes. |
 | Open redirects | `redirect_to` / `next` accept only relative paths (server and client) |
 | Record access | End users can only read or write their own profile (`has_permission` and query conditions) |

@@ -34,15 +34,17 @@ export function mockFrappe(handlers: Record<string, Handler>) {
 }
 
 export const PROFILE = {
-  account_type: "Pet Parent",
+  name: "PP-2026-00001",
   full_name: "Asha Patel",
+  email: "asha@example.com",
+  email_verified: true,
   mobile_no: "+919876543210",
-  email: null,
-  city: "Surat",
+  mobile_verified: false,
+  preferred_language: "en",
   address: null,
+  city: "Surat",
   pincode: null,
-  preferred_language: "English",
   profile_image: null,
   has_password: false,
-  login_methods: { mobile_otp: true, email_password: false, google: false },
+  login_methods: { email_otp: true, email_password: false, google: true, mobile_otp: false },
 } as const;

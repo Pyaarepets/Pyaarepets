@@ -3,3 +3,4 @@
 
 [post_model_sync]
 # Patches added here run after doctype changes
+pyaarepets.patches.v0_2.migrate_pyaarepets_profile_to_pet_parent

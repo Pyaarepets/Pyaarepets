@@ -21,7 +21,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | Features implemented (awaiting founder review) | 1: FEAT-001 login, signup, profile (web + backend) |
 | Features live in any environment | **0** (nothing deployed) |
 | Tasks Done | 3 (ARC-001, FND-003, DOC-002) |
-| Tasks In Review | 3 (DOC-001, FEAT-001, FEAT-007) |
+| Tasks In Review | 4 (DOC-001, FEAT-001, FEAT-007, FEAT-009) |
 | Tasks In Progress / Paused | 1 (DIS-003, paused) |
 | Tasks Backlog | 13 |
 
@@ -43,6 +43,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | FEAT-001 | Auth & Profile | Mobile + OTP signup (Frappe Redis cache); login via OTP, email/password (Frappe built-in), Google (Frappe Social Login Key); PyaarePets Profile DocType; profile APIs; Next.js login/signup/profile pages | P0 | In Review | Claude Code | 2026-11-29 | — | **Passed** (local): backend 34/34, web unit 29/29, e2e 12/12. Google round-trip and real SMS **Not Run**. | Branch `claude/laughing-fermat-1bivpw`; commit `2e0fbab`; PR: — |
 | FND-003 | Repo setup | Add `.gitignore` (Python, Node/Next, secrets patterns) | P1 | Done | Claude Code | 2026-11-29 | 2026-11-29 | N/A (verified nothing unwanted is staged) | `2e0fbab` |
 | FEAT-008 | Platform | Switch to Frappe 16 + ERPNext 16 (D-018): dependency declared; run the full suite on a v16 site and fix anything that breaks | P0 | Done | Claude Code | 2026-11-29 | 2026-11-29 | **Passed** on v16: backend 53/53 (test classes flagged as old-style `FrappeTestCase`; migrate to `IntegrationTestCase` in the Pet Parent rework) | `9f3b02f` |
+| FEAT-009 | Pet Parent | `Pet Parent` DocType (replaces PyaarePets Profile, with migration patch); email-OTP signup/login via Default Outgoing Email Account; login page Pet Parent / Service Provider switch and Mobile OTP "coming soon"; profile updated; Frappe 16 test classes | P0 | In Review | Claude Code | 2026-11-29 | — | **Passed** on Frappe 16.61: backend 74/74, web 96/96, e2e 12/12, migration 17→17, email delivery verified | Branch `claude/laughing-fermat-1bivpw`; commit: see git log |
 | DIS-003 | Discovery | Founder decision session: Topics 1–17, then Founder Decision Summary | P0 | Paused (Topics 1–4 done; Topic 5 started: services = all) | Founder + Claude Code | 2026-11-29 | — | N/A | — |
 | ARC-001 | Architecture | Confirm stack: D-003, D-006, D-007, D-008, D-009 | P0 | Done (decision) | Founder | 2026-11-29 | 2026-11-29 | N/A (decision) | `f1cf60b` |
 | FND-001 | Governance | Assign Product Owner, Tech Lead, team; fill owners in docs | P0 | Backlog | TBD | — | — | N/A | — |
@@ -77,6 +78,12 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-11-29 | FEAT-007 | Web `npm test` (Vitest + RTL), `typecheck`, `lint`, `build` | Node 22 | **93/93 passed**; one type error in a test fixed; lint and build clean | Claude Code |
 | 2026-11-29 | FEAT-007 | `npm run test:e2e` after the restructure | Local bench + `next start` | **12/12 passed** | Claude Code |
 | 2026-11-29 | FEAT-008 | Fresh `bench new-site` with erpnext + pyaarepets, then `bench --site test16.localhost run-tests --app pyaarepets` | Local Frappe 16.61.0 + ERPNext 16.61.0, Python 3.14 | Install OK; **53/53 passed** | Claude Code |
+| 2026-11-29 | FEAT-009 | **Baseline before changes:** backend on v16; web `npm test` | Local Frappe 16.61 + ERPNext 16.61 | 53/53 and 93/93 passed | Claude Code |
+| 2026-11-29 | FEAT-009 | `bench migrate` with a seeded legacy "PyaarePets Profile" row (17 legacy rows in total) | Local v16 site | 17 Pet Parents created, fields and language mapped, role added, old DocType removed, patch logged | Claude Code |
+| 2026-11-29 | FEAT-009 | Backend `run-tests --app pyaarepets` | Local v16 site | Run 1: `setUpClass` error (Frappe 16 auto test-record generation walked into an uninstalled DocType; fixed with `IGNORE_TEST_RECORD_DEPENDENCIES`). Run 2: 1 error found a real bug (duplicate mobile raised `DuplicateEntryError` instead of a validation error; fixed). Run 3: **74/74 passed** (66 integration + 8 pure) | Claude Code |
+| 2026-11-29 | FEAT-009 | Web `npm test`, `typecheck`, `lint`, `build` | Node 22 | Run 1: 95/96 (test expectation fixed: hint hidden while an error is shown). Run 2: **96/96 passed**; typecheck, lint and build clean | Claude Code |
+| 2026-11-29 | FEAT-009 | `npm run test:e2e` (`next start` + Frappe 16 dev server) | Local v16 site | **12/12 passed** | Claude Code |
+| 2026-11-29 | FEAT-009 | Real OTP email: local SMTP server registered as Default Outgoing; `send_otp` via the website | Local v16 site | Run 1 failed in the sandbox only (Frappe email CSS needs built desk assets; KI-019; stubbed locally). Then: email delivered, subject correct, code in inbox = code in server log, Email Queue = Sent, code **not** stored (redacted) | Claude Code |
 
 ## 6. Blockers
 
