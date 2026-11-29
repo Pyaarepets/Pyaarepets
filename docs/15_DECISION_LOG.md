@@ -43,6 +43,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-015 | SMS gateway provider for OTP | Proposed | — | Pending |
 | D-016 | Start login/signup/profile development before the full blueprint is final | **Accepted** | 2026-11-29 | Founder |
 | D-017 | Surat pilot offers every service type | **Accepted** | 2026-11-29 | Founder (Topic 5) |
+| D-018 | Develop on **Frappe 16 + ERPNext 16** (not 15) | **Accepted** | 2026-11-29 | Founder |
 
 ## 5. Decision Records
 
@@ -171,6 +172,13 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Status:** Accepted (2026-11-29), by the founder (Topic 5)
 - **Decision:** the pilot covers all service types (grooming, veterinary, boarding, daycare, training, walking/sitting, transport, and others).
 - **CTO note given at decision time:** a narrower start (2–3 types) would be faster and lower-risk. The founder chose all.
+
+### D-018: Frappe 16 + ERPNext 16
+
+- **Status:** Accepted (2026-11-29), by the founder ("we are using frappe-16 for this development").
+- **Decision:** target Frappe 16 and ERPNext 16 (Python 3.14, Node 24). `pyproject.toml` declares `frappe = ">=16.0.0,<17.0.0"` and `requires-python = ">=3.14"`.
+- **Context:** Frappe Cloud rejected the app on a v16 bench because it only allowed Frappe 15. FEAT-001 had been built and tested on Frappe 15.
+- **Consequences:** the full test suite must be re-run on a Frappe 16 site (FEAT-008); until then v16 compatibility is unverified.
 
 ## 6. Template
 

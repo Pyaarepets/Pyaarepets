@@ -2,7 +2,7 @@
 name = "pyaarepets"
 authors = [{ name = "PyaarePets" }]
 description = "PyaarePets backend: custom Frappe app (marketplace DocTypes, APIs, workflows)"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = []
@@ -12,8 +12,8 @@ requires = ["flit_core >=3.4,<4"]
 build-backend = "flit_core.buildapi"
 
 [tool.bench.frappe-dependencies]
-frappe = ">=15.0.0,<16.0.0"
+frappe = ">=16.0.0,<17.0.0"
 
 [tool.ruff]
 line-length = 110
-target-version = "py310"
+target-version = "py314"

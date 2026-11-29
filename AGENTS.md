@@ -18,7 +18,7 @@
 | Product | Two-sided pet-care platform (B2C pet parents, B2B providers); pilot in Surat, Gujarat | [STATED by founder] |
 | Application code | Frappe app at the repo root (`pyproject.toml`, `pyaarepets/`), `web/` (Next.js). No mobile app yet. | [VERIFIED] |
 | Auth | Mobile + OTP signup only; login via OTP, Frappe email/password, Frappe Google (D-011) | Accepted |
-| Backend | Frappe Framework + ERPNext (D-003, D-006) | Accepted |
+| Backend | Frappe Framework **16** + ERPNext **16** (D-003, D-006, D-018); Python 3.14, Node 24 | Accepted |
 | Web frontend | Next.js, React + TypeScript (D-007). Not Frappe UI or Web Pages. | Accepted |
 | Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
 | API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |

@@ -15,6 +15,7 @@
 
 - **Phase:** Early development. FEAT-001 (login, signup, profile) is implemented and tested locally, awaiting founder review. **Nothing is deployed.** The founder decision session (DIS-003) is paused.
 - **Product:** a two-sided pet-care platform (B2C pet parents, B2B providers). Pilot in Surat, Gujarat.
+- **Framework version: Frappe 16 + ERPNext 16** (Python 3.14, Node 24). `pyproject.toml` declares `frappe >=16.0.0,<17.0.0`. Write all code for Frappe 16 APIs.
 - **Accepted stack:** Frappe + ERPNext backend (D-003, D-006); Next.js + TypeScript web (D-007); React Native + Expo mobile (D-008); shared secure API layer with consistent auth and permissions for web and mobile (D-009).
 - **Auth (D-011):** signup is mobile + OTP only (OTP in Frappe Redis cache). Login: OTP, Frappe email/password, Frappe Google Social Login.
 - **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), SMS gateway (D-015). Provisional and awaiting founder review: monorepo (D-012), guest OTP endpoints (D-013), proxy session (D-014).

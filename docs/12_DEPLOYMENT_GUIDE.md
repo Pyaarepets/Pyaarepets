@@ -30,13 +30,13 @@ This document gives a repeatable, safe path from code to running system.
 
 ## 4. Local Development Setup (validated 2026-11-29)
 
-Prerequisites: Python 3.11, Node 20+, MariaDB 10.6+, Redis, `frappe-bench`, `yarn`. Run bench as a **non-root** user.
+Prerequisites (Frappe 16, D-018): Python 3.14, Node 24, MariaDB 10.6+, Redis, `frappe-bench`, `yarn`. Run bench as a **non-root** user.
 
 ```bash
-# 1. Bench with Frappe + ERPNext v15
-bench init --frappe-branch version-15 frappe-bench
+# 1. Bench with Frappe + ERPNext v16
+bench init --frappe-branch version-16 frappe-bench
 cd frappe-bench
-bench get-app --branch version-15 erpnext
+bench get-app --branch version-16 erpnext
 
 # 2. PyaarePets app (the repo root IS the Frappe app, D-012)
 bench get-app https://github.com/Pyaarepets/Pyaarepets --branch <branch>
