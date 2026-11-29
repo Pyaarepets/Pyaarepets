@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, TextField } from "@/components/ui";
 import { useSetPassword, type Profile } from "@/features/profile/api";
 import { cx } from "@/lib/cx";
@@ -28,25 +29,27 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [status, setStatus] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const { call: setPassword } = useSetPassword();
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (next.length < 8) return setStatus({ tone: "error", text: "Use at least 8 characters." });
-    if (next !== confirm) return setStatus({ tone: "error", text: "Passwords don't match." });
+    setSaved(null);
+    if (next.length < 8) return setError("Use at least 8 characters.");
+    if (next !== confirm) return setError("Passwords don't match.");
+    setError(null);
     setBusy(true);
     try {
       await setPassword(profile.has_password ? { new_password: next, current_password: current } : { new_password: next });
       setCurrent("");
       setNext("");
       setConfirm("");
-      setStatus({ tone: "success", text: profile.has_password ? "Password changed." : "Password set." });
+      setSaved(profile.has_password ? "Password changed." : "Password set.");
       onChanged();
     } catch (err) {
-      const fe = toFrappeError(err);
-      setStatus({ tone: "error", text: fe.status === 401 ? "Current password is incorrect." : fe.message });
+      setError(toFrappeError(err).status === 401 ? "Current password is incorrect." : err);
     } finally {
       setBusy(false);
     }
@@ -100,7 +103,8 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
           <Button type="submit" variant="secondary" loading={busy}>
             {profile.has_password ? "Change password" : "Set password"}
           </Button>
-          {status && <Alert tone={status.tone}>{status.text}</Alert>}
+          {saved && <Alert tone="success">{saved}</Alert>}
+          <ErrorAlert error={error} />
         </div>
       </form>
     </Card>

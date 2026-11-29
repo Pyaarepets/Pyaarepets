@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell } from "@/components/AuthShell";
-import { OtpForm } from "@/features/auth/components/OtpForm";
+import { OtpForm, type OtpStep } from "@/features/auth/components/OtpForm";
 import { SignupDetailsForm } from "@/features/auth/components/SignupDetailsForm";
 import { hardNavigate } from "@/lib/navigation";
 import { clearSignupTicket, loadSignupTicket, saveSignupTicket, type SignupTicket } from "@/features/auth/signup-ticket";
@@ -13,13 +13,17 @@ export default function SignupPage() {
   const [params] = useSearchParams();
   const next = safeRedirect(params.get("next"));
   const [ticket, setTicket] = useState<SignupTicket | null>(() => loadSignupTicket());
+  const [otpStep, setOtpStep] = useState<OtpStep>("email");
 
   if (!ticket) {
     return (
-      <AuthShell title="Create your Pet Parent account" subtitle="Start with your email. We'll send you a 6-digit code.">
+      <AuthShell
+        title={otpStep === "code" ? "Check your email" : "Create your account"}
+        subtitle={otpStep === "code" ? undefined : "Sign up with your email."}
+      >
         <OtpForm
           purpose="signup"
-          submitLabel="Verify email"
+          onStepChange={setOtpStep}
           onVerified={(result, email) => {
             if (result.status !== "signup_required") return;
             saveSignupTicket(result.signup_token, email, result.expires_in);
@@ -27,7 +31,7 @@ export default function SignupPage() {
           }}
           footer={
             <p className="text-sm text-ink-500">
-              Already registered?{" "}
+              Already have an account?{" "}
               <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                 Log in
               </Link>
@@ -48,12 +52,13 @@ export default function SignupPage() {
   }
 
   return (
-    <AuthShell title="Tell us about you" subtitle="Just a few details to set up your Pet Parent account.">
+    <AuthShell title="Create your account">
       <SignupDetailsForm
         ticket={ticket}
         onRestart={() => {
           clearSignupTicket();
           setTicket(null);
+          setOtpStep("email");
         }}
         onDone={() => {
           clearSignupTicket();

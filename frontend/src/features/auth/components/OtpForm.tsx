@@ -1,24 +1,30 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useSendOtp, useVerifyOtp, type OtpPurpose, type VerifyOtpResult } from "@/features/auth/api";
-import { toFrappeError } from "@/lib/errors";
-import { isValidEmail, isValidOtp } from "@/lib/validation";
+import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, TextField } from "@/components/ui";
+import { useSendOtp, useVerifyOtp, type OtpPurpose, type VerifyOtpResult } from "@/features/auth/api";
+import { isValidEmail, isValidOtp } from "@/lib/validation";
+
+export type OtpStep = "email" | "code";
 
 type Props = {
   purpose: OtpPurpose;
-  submitLabel?: string;
   onVerified: (result: VerifyOtpResult, email: string) => void;
-  /** Rendered under the email step's error, e.g. a "Sign up instead" link. */
+  /** Lets the page change its title per step ("Check your email" on the code step). */
+  onStepChange?: (step: OtpStep) => void;
+  /** Shown under an error on the email step, e.g. a "Create an account" link. */
   footer?: ReactNode;
 };
 
-/** Two-step email -> 6-digit code form. Used by /login (purpose=login) and /signup (purpose=signup). */
-export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer }: Props) {
-  const [step, setStep] = useState<"email" | "code">("email");
+const countdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** Email → emailed sign-in code. Used by /login (purpose=login) and /signup (purpose=signup). */
+export function OtpForm({ purpose, onVerified, onStepChange, footer }: Props) {
+  const [step, setStep] = useState<OtpStep>("email");
   const [emailInput, setEmailInput] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const otpRef = useRef<HTMLInputElement>(null);
@@ -35,16 +41,26 @@ export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer 
     if (step === "code") otpRef.current?.focus();
   }, [step]);
 
+  function goTo(next: OtpStep) {
+    setStep(next);
+    onStepChange?.(next);
+  }
+
+  function clearErrors() {
+    setFieldError(null);
+    setApiError(null);
+  }
+
   async function requestOtp(target: string) {
     setBusy(true);
-    setError(null);
+    clearErrors();
     try {
       const res = await sendOtp({ email: target, purpose });
       setEmail(res.email);
       setResendIn(res.resend_after);
-      setStep("code");
+      goTo("code");
     } catch (e) {
-      setError(toFrappeError(e).message);
+      setApiError(e);
     } finally {
       setBusy(false);
     }
@@ -54,7 +70,7 @@ export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer 
     e.preventDefault();
     const value = emailInput.trim().toLowerCase();
     if (!isValidEmail(value)) {
-      setError("Enter a valid email address.");
+      setFieldError("Enter a valid email address.");
       return;
     }
     void requestOtp(value);
@@ -63,15 +79,15 @@ export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer 
   async function onSubmitCode(e: FormEvent) {
     e.preventDefault();
     if (!isValidOtp(otp)) {
-      setError("Enter the 6-digit code.");
+      setFieldError("Enter the code from the email.");
       return;
     }
     setBusy(true);
-    setError(null);
+    clearErrors();
     try {
       onVerified(await verifyOtp({ email, otp }), email);
-    } catch (e) {
-      setError(toFrappeError(e).message);
+    } catch (err) {
+      setApiError(err);
       setOtp("");
       otpRef.current?.focus();
     } finally {
@@ -92,15 +108,15 @@ export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer 
           value={emailInput}
           onChange={(e) => {
             setEmailInput(e.target.value);
-            setError(null);
+            clearErrors();
           }}
-          error={error}
-          hint="We'll email you a 6-digit code."
+          error={fieldError}
           autoFocus
         />
-        {error && footer}
+        <ErrorAlert error={apiError} />
+        {apiError ? footer : null}
         <Button type="submit" full loading={busy}>
-          Email me a code
+          Continue
         </Button>
       </form>
     );
@@ -109,14 +125,14 @@ export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer 
   return (
     <form onSubmit={onSubmitCode} noValidate className="space-y-5">
       <p className="text-[15px] text-ink-700">
-        Code sent to <span className="break-all font-semibold text-ink-900">{email}</span>{" "}
+        We sent a sign-in code to <span className="break-all font-semibold text-ink-900">{email}</span>.{" "}
         <button
           type="button"
           className="font-medium text-brand-700 underline-offset-2 hover:underline"
           onClick={() => {
-            setStep("email");
             setOtp("");
-            setError(null);
+            clearErrors();
+            goTo("email");
           }}
         >
           Change
@@ -124,28 +140,28 @@ export function OtpForm({ purpose, submitLabel = "Continue", onVerified, footer 
       </p>
       <TextField
         ref={otpRef}
-        label="6-digit code"
+        label="Code"
         name="otp"
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="\d{6}"
         maxLength={6}
-        placeholder="••••••"
         className="[&_input]:text-center [&_input]:text-xl [&_input]:tracking-[0.5em]"
         value={otp}
         onChange={(e) => {
           setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-          setError(null);
+          clearErrors();
         }}
-        error={error}
-        hint="Check your inbox and spam folder. The code expires in 5 minutes."
+        error={fieldError}
       />
+      <ErrorAlert error={apiError} />
       <Button type="submit" full loading={busy}>
-        {submitLabel}
+        Continue
       </Button>
       <p className="text-center text-sm text-ink-500">
+        Didn&apos;t get it?{" "}
         {resendIn > 0 ? (
-          <>Resend code in {resendIn}s</>
+          <>Resend code in {countdown(resendIn)}</>
         ) : (
           <button
             type="button"

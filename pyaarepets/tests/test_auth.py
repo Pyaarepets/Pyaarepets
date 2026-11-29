@@ -17,12 +17,12 @@ from pyaarepets.tests.utils import random_email, random_mobile
 class AuthTestCase(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Guest")
-		self.sent: list[tuple[str, str, str]] = []
+		self.sent: list[tuple[str, str]] = []
 		self.sessions: list[str] = []
 		self._patches = [
 			patch(
 				"pyaarepets.services.otp_email.send_otp_email",
-				side_effect=lambda e, o, p: self.sent.append((e, o, p)),
+				side_effect=lambda e, o: self.sent.append((e, o)),
 			),
 			patch("pyaarepets.services.session.start_session", side_effect=self.sessions.append),
 		]
@@ -66,9 +66,11 @@ class TestSendOtp(AuthTestCase):
 		self.assertTrue(res["sent"])
 		self.assertEqual(res["email"], email)  # normalised
 		self.assertNotIn("otp", res)
-		sent_to, otp, purpose = self.sent[0]
-		self.assertEqual((sent_to, purpose), (email, "signup"))
+		sent_to, otp = self.sent[0]
+		self.assertEqual(sent_to, email)
 		self.assertRegex(otp, r"^\d{6}$")
+		state = frappe.cache.get_value(f"pyaarepets:otp:{email}", expires=True)
+		self.assertEqual(state["purpose"], "signup")
 
 	def test_otp_not_stored_in_plain_text(self):
 		email = random_email()

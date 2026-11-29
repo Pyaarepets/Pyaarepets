@@ -39,7 +39,7 @@ def send_otp(email: str, purpose: str = "login"):
 			_("No Pet Parent account found for this email. Please sign up first."), frappe.DoesNotExistError
 		)
 
-	info = otp_service.issue_otp(email, purpose, otp_email.make_sender(purpose))
+	info = otp_service.issue_otp(email, purpose, otp_email.send_otp_email)
 	return {"sent": True, "email": email, "purpose": purpose, **info}
 
 

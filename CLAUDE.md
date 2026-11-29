@@ -167,3 +167,9 @@ frontend/src/
 - **Logged-in / interactive pages** (login, signup, my-profile, and later bookings) stay in the React app.
 - Private pages must not be indexed.
 
+## 14. Fix Root Causes, Never Symptoms (founder rule, 2026-11-29). MANDATORY
+
+- **Never fix only the visible issue.** Find the root cause and fix it correctly and permanently. No temporary patches, workarounds or "quick fixes".
+- If the root cause is outside the code (site configuration, credentials, hosting), say so plainly and give the founder the exact steps to fix it there. Also fix whatever in our code made the problem silent or confusing.
+- Every fix ships with a test that reproduces the original problem (§7).
+

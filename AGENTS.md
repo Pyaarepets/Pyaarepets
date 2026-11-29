@@ -59,6 +59,7 @@ Before writing any code or docs, read the following, in this order:
 | S14 | **Frappe commands only.** Create Frappe files and folders only with Frappe's commands or tools (`bench new-app`, Desk / developer-mode API for DocTypes and other documents, `bench create-patch`, Frappe's front-end tooling). Never hand-create them. If no Frappe command exists, ask the founder first. Details: CLAUDE.md §10. |
 | S15 | **Ask before new decisions.** Any new product, architecture, hosting, framework, URL, structure or tooling decision must be put to the founder (options + recommendation) **before** building. Details: CLAUDE.md §11. |
 | S16 | **KISS, DRY, YAGNI.** Simple, readable code; no duplication; no unused code or speculative features. React code uses feature folders (`frontend/src/features/<feature>/{api.ts, components/, pages/, __tests__/}`); each feature's backend calls are in its own `api.ts` via `frappe-react-sdk`. Public SEO pages are Frappe server-rendered pages (D-023). Details: CLAUDE.md §12. |
+| S17 | **Fix root causes, never symptoms.** No temporary patches. If the cause is configuration outside the code, give the founder the exact steps and still fix whatever in our code hid the problem. Details: CLAUDE.md §14. |
 | S10 | Never enable `developer_mode` or `pyaarepets_dev_fixed_otp` outside local development. They expose OTPs. |
 | S9 | Business rules and permissions are enforced in the backend. Web and mobile clients must use the shared APIs (D-009). |
 
