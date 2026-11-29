@@ -1,0 +1,55 @@
+# 09 — UI/UX Guidelines
+
+| Field | Value |
+|---|---|
+| **Purpose** | Defines the design system, branding, and UX rules for all PyaarePets interfaces |
+| **Current status** | Draft. **No brand assets or designs exist in the repository.** |
+| **Last updated** | 2026-11-29 |
+| **Dependencies** | [Product Vision](01_PRODUCT_VISION.md) personas, frontend decision in [Architecture](04_SYSTEM_ARCHITECTURE.md) |
+| **Owner** | TBD (Design) |
+
+---
+
+## 1. Purpose
+
+This document keeps every screen consistent, whether built by humans or AI agents.
+
+## 2. Current Status
+
+No logos, colour palette, typography, wireframes, or design files have been provided [VERIFIED]. The existing Supabase app's UI may contain established branding. That is **TBD** and needs a human review.
+
+## 3. Brand
+
+| Item | Value |
+|---|---|
+| Logo | TBD |
+| Primary / secondary colours | TBD |
+| Typography | TBD |
+| Tone of voice | TBD |
+| Design files (Figma or other) | TBD |
+
+## 4. Interfaces
+
+| Interface | Users | Technology | Status |
+|---|---|---|---|
+| Admin / back-office | TBD | Frappe Desk (proposed) | Not started |
+| Customer-facing web | TBD | TBD | Not started |
+| Mobile | TBD | TBD | Not started |
+
+## 5. Baseline UX Principles (proposed)
+
+- Mobile-first for customer-facing screens.
+- Accessibility target: WCAG 2.1 AA (proposed).
+- Clear empty, loading, and error states on every view.
+- Use Frappe standard Desk components for back-office screens. Avoid heavy client-script customisation.
+- Localisation-ready strings (`__("...")` in Frappe).
+
+## 6. Pending Decisions
+
+- Branding (reuse from the existing app, or a new design)
+- Frontend technology for customer-facing UI
+- Supported languages
+
+## 7. Related Documents
+
+[Product Vision](01_PRODUCT_VISION.md) · [Requirements](03_REQUIREMENTS.md) · [System Architecture](04_SYSTEM_ARCHITECTURE.md)
