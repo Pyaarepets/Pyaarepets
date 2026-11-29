@@ -69,25 +69,65 @@ class TestPermissionHooks(IntegrationTestCase):
 class TestOtpEmail(IntegrationTestCase):
 	"""Delivery through the site's Default Outgoing Email Account (e.g. Gmail)."""
 
-	def test_sends_via_frappe_sendmail_with_redaction(self):
+	def test_queues_via_frappe_sendmail_and_sends_in_background(self):
+		queue = frappe._dict(name="EQ-TEST")
 		with (
 			patch.object(otp_email, "has_outgoing_account", return_value=True),
 			patch.object(otp_email, "is_dev_mode", return_value=False),
-			patch.object(frappe, "sendmail") as sendmail,
+			patch.object(frappe, "sendmail", return_value=queue) as sendmail,
+			patch.object(frappe, "enqueue") as enqueue,
 		):
 			otp_email.send_otp_email("asha@example.com", "482913", "signup")
 		kwargs = sendmail.call_args.kwargs
 		self.assertEqual(kwargs["recipients"], ["asha@example.com"])
 		self.assertEqual(kwargs["subject"], "Your PyaarePets signup code")
 		self.assertIn("482913", kwargs["message"])
-		self.assertTrue(kwargs["now"])
 		self.assertTrue(kwargs["redact_message_after_send"])
+		self.assertNotIn("now", kwargs)  # never send inside the user's request
+		enqueue.assert_called_once_with(
+			"pyaarepets.services.otp_email.deliver_queued_email",
+			queue="short",
+			enqueue_after_commit=True,
+			email_queue="EQ-TEST",
+		)
+
+	def test_creates_real_email_queue_record(self):
+		"""With a real Frappe sendmail (no SMTP in tests) an Email Queue row is created."""
+		email = random_email("queue")
+		with (
+			patch.object(otp_email, "has_outgoing_account", return_value=True),
+			patch.object(otp_email, "is_dev_mode", return_value=False),
+			patch.object(frappe, "enqueue") as enqueue,
+		):
+			otp_email.send_otp_email(email, "482913", "login")
+		name = enqueue.call_args.kwargs["email_queue"]
+		self.assertTrue(frappe.db.exists("Email Queue", name))
+		recipients = frappe.get_all("Email Queue Recipient", {"parent": name}, pluck="recipient")
+		self.assertEqual(recipients, [email])
+
+	def test_background_job_sends_the_queue_record(self):
+		from unittest.mock import MagicMock
+
+		from frappe.email.doctype.email_queue.email_queue import EmailQueue
+
+		record = MagicMock()
+		with patch.object(EmailQueue, "find", return_value=record) as find:
+			otp_email.deliver_queued_email("EQ-TEST")
+		find.assert_called_once_with("EQ-TEST")
+		record.send.assert_called_once_with()
+
+	def test_background_job_ignores_missing_record(self):
+		from frappe.email.doctype.email_queue.email_queue import EmailQueue
+
+		with patch.object(EmailQueue, "find", return_value=None):
+			otp_email.deliver_queued_email("missing")  # must not raise
 
 	def test_login_subject(self):
 		with (
 			patch.object(otp_email, "has_outgoing_account", return_value=True),
 			patch.object(otp_email, "is_dev_mode", return_value=False),
 			patch.object(frappe, "sendmail") as sendmail,
+			patch.object(frappe, "enqueue"),
 		):
 			otp_email.send_otp_email("asha@example.com", "482913", "login")
 		self.assertEqual(sendmail.call_args.kwargs["subject"], "Your PyaarePets login code")

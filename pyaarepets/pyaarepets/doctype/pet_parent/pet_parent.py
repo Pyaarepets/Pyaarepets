@@ -1,4 +1,4 @@
-# Copyright (c) 2026, PyaarePets
+# Copyright (c) 2026, PyaarePets and contributors
 # For license information, please see license.txt
 
 import re
@@ -33,6 +33,7 @@ class PetParent(Document):
 		full_name: DF.Data
 		mobile_no: DF.Data
 		mobile_verified: DF.Check
+		naming_series: DF.Literal["PP-.YYYY.-"]
 		pincode: DF.Data | None
 		preferred_language: DF.Link | None
 		profile_image: DF.AttachImage | None

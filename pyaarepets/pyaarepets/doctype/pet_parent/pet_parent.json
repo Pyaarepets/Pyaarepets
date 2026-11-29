@@ -1,12 +1,12 @@
 {
  "actions": [],
- "allow_rename": 0,
- "autoname": "PP-.YYYY.-.#####",
- "creation": "2026-11-29 18:00:00.000000",
+ "autoname": "naming_series:",
+ "creation": "2026-11-29 18:00:00",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "naming_section",
+  "naming_series",
   "full_name",
   "user",
   "column_break_account",
@@ -35,39 +35,38 @@
   {
    "fieldname": "full_name",
    "fieldtype": "Data",
-   "label": "Full Name",
-   "reqd": 1,
-   "in_list_view": 1,
    "in_global_search": 1,
-   "length": 80
+   "in_list_view": 1,
+   "label": "Full Name",
+   "length": 80,
+   "reqd": 1
   },
   {
    "fieldname": "user",
    "fieldtype": "Link",
    "label": "User",
    "options": "User",
-   "reqd": 1,
-   "unique": 1,
    "read_only": 1,
-   "search_index": 1,
-   "set_only_once": 1
+   "reqd": 1,
+   "set_only_once": 1,
+   "unique": 1
   },
   {
    "fieldname": "column_break_account",
    "fieldtype": "Column Break"
   },
   {
+   "default": "en",
    "fieldname": "preferred_language",
    "fieldtype": "Link",
    "label": "Preferred Language",
-   "options": "Language",
-   "default": "en"
+   "options": "Language"
   },
   {
    "fieldname": "profile_image",
    "fieldtype": "Attach Image",
-   "label": "Profile Image",
-   "hidden": 1
+   "hidden": 1,
+   "label": "Profile Image"
   },
   {
    "fieldname": "contact_section",
@@ -75,55 +74,53 @@
    "label": "Contact"
   },
   {
+   "description": "Login email, verified by OTP at signup.",
    "fieldname": "email",
    "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
    "label": "Email",
    "options": "Email",
-   "reqd": 1,
-   "unique": 1,
    "read_only": 1,
-   "in_list_view": 1,
-   "in_global_search": 1,
-   "search_index": 1,
+   "reqd": 1,
    "set_only_once": 1,
-   "description": "Login email, verified by OTP at signup."
+   "unique": 1
   },
   {
+   "default": "0",
    "fieldname": "email_verified",
    "fieldtype": "Check",
    "label": "Email Verified",
-   "read_only": 1,
-   "default": "0"
+   "read_only": 1
   },
   {
    "fieldname": "column_break_contact",
    "fieldtype": "Column Break"
   },
   {
+   "description": "Indian mobile number in +91XXXXXXXXXX format.",
    "fieldname": "mobile_no",
    "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
    "label": "Mobile Number",
    "options": "Phone",
    "reqd": 1,
-   "unique": 1,
-   "in_list_view": 1,
-   "in_global_search": 1,
-   "search_index": 1,
-   "description": "Indian mobile number in +91XXXXXXXXXX format."
+   "unique": 1
   },
   {
+   "default": "0",
+   "description": "Mobile OTP verification is coming soon.",
    "fieldname": "mobile_verified",
    "fieldtype": "Check",
    "label": "Mobile Verified",
-   "read_only": 1,
-   "default": "0",
-   "description": "Mobile OTP verification is coming soon."
+   "read_only": 1
   },
   {
+   "collapsible": 1,
    "fieldname": "address_section",
    "fieldtype": "Section Break",
-   "label": "Address",
-   "collapsible": 1
+   "label": "Address"
   },
   {
    "fieldname": "address",
@@ -135,11 +132,11 @@
    "fieldtype": "Column Break"
   },
   {
+   "default": "Surat",
    "fieldname": "city",
    "fieldtype": "Data",
-   "label": "City",
-   "default": "Surat",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "label": "City"
   },
   {
    "fieldname": "pincode",
@@ -157,21 +154,31 @@
    "fieldtype": "Datetime",
    "label": "Accepted Terms On",
    "read_only": 1
+  },
+  {
+   "default": "PP-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "no_copy": 1,
+   "options": "PP-.YYYY.-",
+   "print_hide": 1,
+   "reqd": 1,
+   "set_only_once": 1
   }
  ],
  "image_field": "profile_image",
- "index_web_pages_for_search": 0,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-29 18:00:00.000000",
+ "modified": "2026-11-29 18:57:22.794911",
  "modified_by": "Administrator",
  "module": "PyaarePets",
  "name": "Pet Parent",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "By \"Naming Series\" field",
  "owner": "Administrator",
  "permissions": [
   {
-   "role": "System Manager",
-   "permlevel": 0,
    "create": 1,
    "delete": 1,
    "email": 1,
@@ -179,13 +186,13 @@
    "print": 1,
    "read": 1,
    "report": 1,
+   "role": "System Manager",
    "share": 1,
    "write": 1
   },
   {
-   "role": "Pet Parent",
-   "permlevel": 0,
    "read": 1,
+   "role": "Pet Parent",
    "write": 1
   }
  ],

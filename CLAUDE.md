@@ -95,3 +95,20 @@ Local setup: [Deployment Guide §4](docs/12_DEPLOYMENT_GUIDE.md).
 - Wait for an explicit "yes" before coding. Bug fixes that restore documented behaviour may proceed, but must be reported.
 - New features still need the founder's approval to start (D-016 / blueprint rule).
 
+## 9. Frappe Standards Policy (founder rule, 2026-11-29). MANDATORY
+
+Use Frappe's standard way for everything. Do not invent a parallel mechanism when Frappe has one.
+
+1. **Repository and app layout** follow Frappe 16 `bench new-app`: `pyproject.toml` (with `[tool.bench.frappe-dependencies]`), `license.txt`, the full `hooks.py` template, `modules.txt`, `patches.txt`, `.pre-commit-config.yaml`, `.editorconfig`, `.eslintrc`, the Frappe `.gitignore`, and `.github/workflows/ci.yml` + `linter.yml`. Do not remove or rename these.
+2. **DocTypes are created and changed through Frappe** (Desk or the DocType API on a developer-mode site), so Frappe writes the `.json`, `.py`, `.js` and test boilerplate and the typed-fields block (`export_python_type_annotations = True`). Never hand-write DocType JSON. Use Frappe's file headers and test template (`IntegrationTestCase` / `UnitTestCase`, `EXTRA_/IGNORE_TEST_RECORD_DEPENDENCIES`).
+3. **Use Frappe built-ins**:
+   - Naming: Naming Series.
+   - Data and permissions: `User`, roles, DocPerm, plus `has_permission` / `permission_query_conditions` hooks.
+   - Infrastructure: `frappe.cache`, `frappe.rate_limiter`, `frappe.sendmail` + Email Queue, `frappe.enqueue` for background work.
+   - Sessions and passwords: `LoginManager` sessions, `frappe.utils.password`.
+   - Other: Social Login Key, patches for data migrations, `_()` for user-facing text.
+4. **Before every commit**, run Frappe's PR checks locally:
+   - `pre-commit run --all-files`, which must pass;
+   - Frappe semgrep rules (`semgrep --config <frappe/semgrep-rules>/rules`), which must report 0 findings.
+   - Only add a `# nosemgrep: <rule>` marker the way Frappe core does, after a recorded review (e.g. guest endpoints → D-013).
+5. Code outside Frappe's scope (the Next.js `web/` app) follows its own framework's standards and must not break `bench get-app`/`bench build`.

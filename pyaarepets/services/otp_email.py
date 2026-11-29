@@ -1,7 +1,10 @@
 """Deliver OTPs by email through the site's **Default Outgoing** Email Account (e.g. Gmail).
 
-- Uses Frappe's ``sendmail``. With ``now=True`` Frappe 16 sends right after the request's DB commit.
-- The message body is redacted from Email Queue after sending, so codes do not linger in the database.
+Frappe-standard flow:
+- ``frappe.sendmail`` creates an **Email Queue** record (message body redacted after sending).
+- A background job (``short`` queue, enqueued after commit) sends that record right away with
+  ``EmailQueue.send()``. SMTP problems therefore never break the user's request; Frappe records
+  the error on the Email Queue and its scheduler retries "Not Sent" emails.
 - In developer mode (or tests) the OTP is also printed to the server console, and a missing
   outgoing account is tolerated so local development works without SMTP.
 - Outside developer mode, a missing outgoing account fails closed with a generic error.
@@ -67,11 +70,28 @@ def send_otp_email(email: str, otp: str, purpose: str) -> None:
 		frappe.log_error(title="PyaarePets: no Default Outgoing Email Account for OTP emails")
 		frappe.throw(_("We could not send the verification email right now. Please try again later."))
 
-	frappe.sendmail(
+	queue = frappe.sendmail(
 		recipients=[email],
 		subject=SUBJECTS[purpose],
 		message=render_message(otp, purpose),
-		now=True,
 		retry=3,
 		redact_message_after_send=True,
 	)
+	if queue:
+		frappe.enqueue(
+			"pyaarepets.services.otp_email.deliver_queued_email",
+			queue="short",
+			enqueue_after_commit=True,
+			email_queue=queue.name,
+		)
+
+
+def deliver_queued_email(email_queue: str) -> None:
+	"""Background job: send one Email Queue record now.
+
+	Runs as a system job, so no user permission check is needed (OTP requests come from guests).
+	"""
+	from frappe.email.doctype.email_queue.email_queue import EmailQueue
+
+	if record := EmailQueue.find(email_queue):
+		record.send()

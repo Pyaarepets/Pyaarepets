@@ -26,7 +26,8 @@ All results below are on **Frappe 16.61.0 + ERPNext 16.61.0, Python 3.14** (FEAT
 | Pet Parent DocType (`IntegrationTestCase`) | `pyaarepets/pyaarepets/doctype/pet_parent/test_pet_parent.py` | 8 | Passed |
 | Email-OTP signup and login API | `pyaarepets/tests/test_auth.py` | 20 | Passed |
 | Profile and password API | `pyaarepets/tests/test_profile.py` | 9 | Passed |
-| Platform: install, permissions, OTP email delivery, SMS (coming soon), dev OTP, Google, password policy, migration patch | `pyaarepets/tests/test_platform.py` | 29 | Passed |
+| Platform: install, permissions, OTP email queue + background send, SMS (coming soon), dev OTP, Google, password policy, migration patch | `pyaarepets/tests/test_platform.py` | 32 | Passed |
+| Frappe linters: pre-commit (ruff, prettier, eslint, checks) + Frappe semgrep rules | repo root | 12 hooks / 48 rules | Passed / 0 findings |
 | Web unit: validators, API client and wrappers, ticket storage | `web/src/lib/__tests__/` | 46 | Passed |
 | Web React component/page tests (Vitest + RTL) | `web/src/components/__tests__/`, `web/src/app/__tests__/` | 50 | Passed |
 | Web typecheck / lint / build | `web/` | — | Passed |
