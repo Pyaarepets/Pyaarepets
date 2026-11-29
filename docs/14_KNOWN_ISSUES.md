@@ -28,7 +28,9 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-002 | Risk | Medium | `main` branch is **not protected** [VERIFIED via GitHub API]. Direct pushes are technically possible. | Rule CR-005 relies on discipline only | FND-002 | Open | 2026-11-29 |
 | KI-003 | Gap | Medium | The existing Supabase app is not described anywhere accessible to this repo (location, features, schema). | Risk of feature or data loss if it is replaced | DIS-002 (read-only, human-led) | Open | 2026-11-29 |
 | KI-004 | Risk | Medium | No `.gitignore` exists. Secrets could be committed accidentally once development starts. | Credential exposure | FND-003 | Open | 2026-11-29 |
-| KI-005 | Gap | Low | Frappe is stated but not formally decided (D-003). DocType-oriented docs may need rework if the stack changes. | Rework | ARC-001 | Open | 2026-11-29 |
+| KI-005 | Gap | Low | Frappe was stated but not formally decided (D-003). | Rework | ARC-001: D-003 accepted 2026-11-29 | **Resolved** | 2026-11-29 |
+| KI-007 | Risk | Medium | Three codebases (Frappe app, Next.js, Expo) plus ERPNext increase the effort to keep API contracts and permissions in sync. | Inconsistent behaviour between web and mobile | API-first design (D-009); decide repo structure (D-012); contract tests (Topic 17) | Open | 2026-11-29 |
+| KI-008 | Gap | Low | Product Vision, Requirements and Roadmap do not yet reflect the business context the founder gave (two-sided platform, Surat pilot). Scheduled for the end of the decision session. | Docs temporarily inconsistent with README/Architecture | DIS-003 | Open | 2026-11-29 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions

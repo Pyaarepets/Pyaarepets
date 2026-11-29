@@ -13,8 +13,12 @@
 
 ## 1. Project Snapshot (keep current)
 
-- **Phase:** Pre-development. The documentation system is being set up. **No application code exists.**
-- **Target stack:** Frappe Framework [STATED]. The decision is pending (D-003).
+- **Phase:** Pre-development. Founder decision session in progress (DIS-003). **No application code exists.**
+- **Product:** a two-sided pet-care platform (B2C pet parents, B2B providers). Pilot in Surat, Gujarat.
+- **Accepted stack:** Frappe + ERPNext backend (D-003, D-006); Next.js + TypeScript web (D-007); React Native + Expo mobile (D-008); shared secure API layer with consistent auth and permissions for web and mobile (D-009).
+- **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), API auth (D-011), repo structure (D-012).
+- **Do not start application development** until the founder approves the finalised blueprint.
+- **Never put business rules only in a client** (web or mobile). The server enforces everything.
 - **Legacy system:** An existing Supabase app lives outside this repository. **Do not touch it.**
 
 ## 2. Before Starting Any Task — Required Reading Order

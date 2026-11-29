@@ -25,6 +25,9 @@ No application has been released. Versioning starts at the first release (TBD).
 #### Added
 - Documentation system: `README.md` (rewritten), `CLAUDE.md`, `AGENTS.md`, and `docs/00`–`docs/16`, plus a documentation implementation report. Task `DOC-001`.
 
+#### Changed
+- Recorded accepted stack decisions D-003 (Frappe), D-006 (ERPNext), D-007 (Next.js + TS), D-008 (React Native + Expo) and D-009 (shared API layer). Updated architecture, README and agent rules. Task `DOC-002`.
+
 ### [0.0.0] - 2026-11-29
 
 #### Added

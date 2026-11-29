@@ -14,9 +14,14 @@
 
 | Item | Value | Source |
 |---|---|---|
-| Phase | Pre-development, documentation setup | [VERIFIED] |
+| Phase | Pre-development; founder decision session in progress (DIS-003) | [VERIFIED] |
+| Product | Two-sided pet-care platform (B2C pet parents, B2B providers); pilot in Surat, Gujarat | [STATED by founder] |
 | Application code | None | [VERIFIED] |
-| Target framework | Frappe Framework, decision pending (D-003) | [STATED] |
+| Backend | Frappe Framework + ERPNext (D-003, D-006) | Accepted |
+| Web frontend | Next.js, React + TypeScript (D-007). Not Frappe UI or Web Pages. | Accepted |
+| Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
+| API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |
+| Application development | **Blocked** until the founder approves the finalised blueprint | Policy |
 | Legacy system | Existing Supabase app, outside this repo, read-only to everyone here | [STATED] |
 | Production access | None granted to agents | Policy |
 
@@ -45,6 +50,8 @@ Before writing any code or docs, read the following, in this order:
 | S5 | Never push directly to `main`. Use branches named per [Handbook §5](docs/00_PROJECT_HANDBOOK.md). |
 | S6 | Do not open PRs, merge, or approve unless a human asks you to. |
 | S7 | Do not fabricate. Unknown information is written as **TBD**. Test results are recorded only when the tests were actually run. |
+| S8 | Do not start application development (Frappe, Next.js, or Expo) until the founder explicitly approves the finalised blueprint. |
+| S9 | Business rules and permissions are enforced in the backend. Web and mobile clients must use the shared APIs (D-009). |
 
 ## 4. Definition of Done for Any Agent Task
 

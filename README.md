@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Purpose** | Entry point for all humans and AI agents working on PyaarePets |
-| **Current status** | Pre-development. Documentation system only; no application code exists yet. |
+| **Current status** | Pre-development. Core stack decided; no application code exists yet. |
 | **Last updated** | 2026-11-29 |
 | **Dependencies** | None |
 | **Owner** | TBD |
@@ -17,7 +17,12 @@
 
 ## 1. What is PyaarePets?
 
-PyaarePets is a pet-related product. Its scope, target users and business model are **TBD**. See [Product Vision](docs/01_PRODUCT_VISION.md).
+PyaarePets is a **two-sided pet-care platform** [STATED by founder]:
+
+- **B2C:** pet parents discover and book pet-care services.
+- **B2B:** pet service providers manage their businesses, teams, appointments, schedules, inventory and analytics dashboards.
+
+Rollout: **pilot in Surat, Gujarat**, then the rest of Gujarat, then other Indian states. Detailed scope, personas and business model are still being finalised; see [Product Vision](docs/01_PRODUCT_VISION.md).
 
 ## 2. Current State of the Repository [VERIFIED 2026-11-29]
 
@@ -25,11 +30,22 @@ PyaarePets is a pet-related product. Its scope, target users and business model 
 - **No application code, Frappe app, database schema, tests, CI or deployment configuration exists.**
 - No GitHub issues or pull requests existed when this was checked.
 
-## 3. Context from the Project Brief [STATED]
+## 3. Accepted Technology Stack (founder decisions, 2026-11-29)
 
-- An **existing Supabase application** exists outside this repository. It **must not be modified**, and its production database **must not be accessed**.
-- The intended development approach involves the **Frappe Framework** (DocTypes, roles and permissions). The formal technology decision is still pending (see [Decision Log](docs/15_DECISION_LOG.md), D-003).
-- Application development has **not started**.
+| Layer | Technology | Decision |
+|---|---|---|
+| Backend | Frappe Framework + ERPNext (+ custom PyaarePets app) | D-003, D-006 |
+| Web app | Next.js (React + TypeScript), responsive, mobile-first | D-007 |
+| Mobile apps | React Native + Expo (Android + iOS) | D-008 |
+| Communication | Frappe REST + custom secure APIs, shared by web and mobile | D-009 |
+
+Still pending: hosting, the Supabase app's future, ERPNext module selection, API authentication and repo structure. See the [Decision Log](docs/15_DECISION_LOG.md).
+
+**Application development has not started.** It begins only after the founder approves the finalised blueprint.
+
+### Existing Supabase app [STATED]
+
+An existing Supabase application lives outside this repository. It **must not be modified**, and its production database **must not be accessed**.
 
 ## 4. Documentation Map
 

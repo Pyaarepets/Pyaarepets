@@ -27,7 +27,7 @@ This handbook is the operating manual for PyaarePets. The documentation set in `
 | GitHub repository | `Pyaarepets/Pyaarepets` | [VERIFIED] |
 | Default branch | `main` (not protected as of 2026-11-29) | [VERIFIED] |
 | Legacy system | Existing Supabase application, outside this repo | [STATED] |
-| Target framework | Frappe Framework (pending confirmation, D-003) | [STATED] |
+| Stack | Frappe + ERPNext backend; Next.js web; React Native + Expo mobile (D-003, D-006–D-009) | Accepted |
 | Product owner | TBD | — |
 | Tech lead | TBD | — |
 | Team members | TBD | — |
@@ -65,7 +65,7 @@ types: feat | fix | docs | refactor | test | chore | ci
 
 Example: `docs(handbook): add branching rules [DOC-001]`
 
-## 7. Frappe Conventions (applies once D-003 is accepted)
+## 7. Frappe Conventions (D-003 accepted 2026-11-29)
 
 - Frappe app name: **TBD**. Proposed placeholder `pyaarepets`.
 - DocType names: Title Case, singular (for example `Pet`, not `Pets`).

@@ -19,9 +19,10 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | Metric | Value |
 |---|---|
 | Application features implemented | **0** |
-| Tasks Done | 0 |
-| Tasks In Review | 1 (DOC-001) |
-| Tasks Backlog | 8 |
+| Tasks Done | 1 (ARC-001, decision only) |
+| Tasks In Review | 2 (DOC-001, DOC-002) |
+| Tasks In Progress | 1 (DIS-003) |
+| Tasks Backlog | 9 |
 
 ## 3. Conventions
 
@@ -43,24 +44,28 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | FND-004 | Repo setup | Decide on and add a LICENSE | P3 | Backlog | TBD | — | — | N/A | — |
 | DIS-001 | Discovery | Define product vision, personas, and MVP scope | P0 | Backlog | Product Owner (TBD) | — | — | N/A | — |
 | DIS-002 | Discovery | Human-led **read-only** review of existing Supabase app features and a sanitised schema export | P1 | Backlog | TBD | — | — | N/A | — |
-| ARC-001 | Architecture | Confirm Frappe stack, version, and add-on apps (D-003) | P0 | Backlog | Tech Architect (TBD) | — | — | N/A | — |
-| ARC-002 | Architecture | Decide on Supabase relationship (D-004) and hosting (D-005) | P0 | Backlog | Tech Architect (TBD) | — | — | N/A | — |
+| DOC-002 | Documentation | Record accepted stack decisions (Frappe, ERPNext, Next.js, React Native + Expo, shared API layer) in 04, 13, 15, README, CLAUDE.md, AGENTS.md, 14, 16 | P0 | In Review | Claude Code (AI agent) | 2026-11-29 | — | N/A (docs only; link/section check, see Testing Log) | Branch `claude/laughing-fermat-1bivpw`; commit: see git log; PR: — |
+| DIS-003 | Discovery | Founder decision session: finalise Topics 1–17, then produce the Founder Decision Summary | P0 | In Progress (Topics 1–4 done) | Founder + Claude Code | 2026-11-29 | — | N/A | — |
+| ARC-001 | Architecture | Confirm backend and client stack: Frappe (D-003), ERPNext (D-006), Next.js (D-007), React Native + Expo (D-008), API layer (D-009) | P0 | Done (decision) | Founder | 2026-11-29 | 2026-11-29 | N/A (decision) | Recorded in DOC-002 |
+| ARC-002 | Architecture | Decide on Supabase relationship (D-004) and hosting (D-005) | P0 | Backlog | Founder | — | — | N/A | — |
+| ARC-003 | Architecture | Decide ERPNext modules (D-010), API auth mechanism (D-011), repository structure (D-012), and Frappe/ERPNext version | P1 | Backlog | Founder + Tech Architect (TBD) | — | — | N/A | — |
 
 ## 5. Testing Log
 
 | Date | Task ID | What was tested / command | Environment | Result | By |
 |---|---|---|---|---|---|
 | 2026-11-29 | DOC-001 | Script check that all 20 required files exist and that every relative Markdown link resolves | Local container | See [Implementation Report](DOCUMENTATION_IMPLEMENTATION_REPORT.md) §5 | Claude Code |
+| 2026-11-29 | DOC-002 | Same file/section/link check re-run after the stack-decision update | Local container | 21 files, 0 problems | Claude Code |
 
 ## 6. Blockers
 
 | Task ID | Blocker | Since |
 |---|---|---|
-| ARC-001, ARC-002 | Product vision and owners not yet defined | 2026-11-29 |
+| ARC-002, ARC-003 | Awaiting founder answers in decision session (DIS-003) | 2026-11-29 |
 
 ## 7. Pending Decisions
 
-See [Decision Log](15_DECISION_LOG.md): D-002 to D-005.
+See [Decision Log](15_DECISION_LOG.md): D-004, D-005, D-010, D-011, D-012.
 
 ## 8. Related Documents
 
