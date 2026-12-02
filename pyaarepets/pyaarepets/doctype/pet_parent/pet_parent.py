@@ -48,6 +48,44 @@ class PetParent(Document):
 		preferred_language: DF.Link | None
 		privacy_accepted_on: DF.Datetime | None
 		profile_image: DF.AttachImage | None
+		state: DF.Literal[
+			"Andaman and Nicobar Islands",
+			"Andhra Pradesh",
+			"Arunachal Pradesh",
+			"Assam",
+			"Bihar",
+			"Chandigarh",
+			"Chhattisgarh",
+			"Dadra and Nagar Haveli and Daman and Diu",
+			"Delhi",
+			"Goa",
+			"Gujarat",
+			"Haryana",
+			"Himachal Pradesh",
+			"Jammu and Kashmir",
+			"Jharkhand",
+			"Karnataka",
+			"Kerala",
+			"Ladakh",
+			"Lakshadweep",
+			"Madhya Pradesh",
+			"Maharashtra",
+			"Manipur",
+			"Meghalaya",
+			"Mizoram",
+			"Nagaland",
+			"Odisha",
+			"Puducherry",
+			"Punjab",
+			"Rajasthan",
+			"Sikkim",
+			"Tamil Nadu",
+			"Telangana",
+			"Tripura",
+			"Uttar Pradesh",
+			"Uttarakhand",
+			"West Bengal",
+		]
 		user: DF.Link
 	# end: auto-generated types
 

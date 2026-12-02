@@ -20,6 +20,7 @@ export type Profile = {
   preferred_language: LanguageCode | null;
   address: string | null;
   city: string | null;
+  state: string | null;
   pincode: string | null;
   profile_image: string | null;
   has_password: boolean;
@@ -38,7 +39,7 @@ export type Profile = {
 export type ProfileChanges = Partial<
   Pick<
     Profile,
-    "full_name" | "mobile_no" | "address" | "city" | "pincode" | "marketing_consent" | "notify_reminders" | "notify_enquiries"
+    "full_name" | "mobile_no" | "address" | "city" | "state" | "pincode" | "marketing_consent" | "notify_reminders" | "notify_enquiries"
   > & { preferred_language: LanguageCode }
 >;
 

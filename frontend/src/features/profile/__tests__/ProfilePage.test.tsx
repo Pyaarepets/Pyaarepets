@@ -139,4 +139,15 @@ describe("Pet Parent profile page", () => {
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/sign-in"));
     expect(api.callsTo("logout")[0].httpMethod).toBe("POST");
   });
+
+  it("saves a changed state", async () => {
+    const user = userEvent.setup();
+    const api = mockFrappe({ [GET]: () => ok(PROFILE), [UPDATE]: () => ok({ ...PROFILE, state: "Maharashtra" }) });
+    renderWithProviders(<AppRoutes />, { route: "/my-profile" });
+    const state = await screen.findByLabelText("State");
+    expect(state).toHaveValue("Gujarat");
+    await user.selectOptions(state, "Maharashtra");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.callsTo(UPDATE)[0]?.data).toEqual({ state: "Maharashtra" }));
+  });
 });

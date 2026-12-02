@@ -3,7 +3,7 @@
  "allow_bulk_edit": 1,
  "allow_rename": 1,
  "autoname": "naming_series:",
- "creation": "2026-12-02 22:14:15.252944",
+ "creation": "2026-12-02 22:27:41.579475",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -25,6 +25,7 @@
   "column_break_contact",
   "address",
   "city",
+  "state",
   "pincode",
   "listing_section",
   "description",
@@ -272,6 +273,13 @@
    "label": "History",
    "options": "Service Provider Verification Log",
    "read_only": 1
+  },
+  {
+   "default": "Gujarat",
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "Andaman and Nicobar Islands\nAndhra Pradesh\nArunachal Pradesh\nAssam\nBihar\nChandigarh\nChhattisgarh\nDadra and Nagar Haveli and Daman and Diu\nDelhi\nGoa\nGujarat\nHaryana\nHimachal Pradesh\nJammu and Kashmir\nJharkhand\nKarnataka\nKerala\nLadakh\nLakshadweep\nMadhya Pradesh\nMaharashtra\nManipur\nMeghalaya\nMizoram\nNagaland\nOdisha\nPuducherry\nPunjab\nRajasthan\nSikkim\nTamil Nadu\nTelangana\nTripura\nUttar Pradesh\nUttarakhand\nWest Bengal"
   }
  ],
  "grid_page_length": 50,
@@ -279,7 +287,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 22:27:22.559641",
+ "modified": "2026-12-02 23:43:16.092167",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider",

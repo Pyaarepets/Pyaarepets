@@ -114,6 +114,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-12-02 | FEAT-013 | `yarn test`, `yarn typecheck`, `yarn lint`, `yarn build` | Node 24 | **147/147 passed**; typecheck and lint clean; build OK (530 kB bundle warning, KI-028). 4 existing tests changed on purpose for D-029 (post-login page `/home`; landing button "Open PyaarePets") | Claude Code |
 | 2026-12-02 | FEAT-013 | Real-app walkthrough (Playwright, phone 390 px + desktop) against `bench serve` + worker: home, pets, profile, timeline, add record, reminders, share, passport + public view, find care, provider + enquiry, account, business dashboard, propose time, parent confirms, notifications | Local | First run found a real bug (lists stale for up to 2 s after a change; fixed centrally in `usePostMethod`, regression test added). Final **16/16 steps, 0 console errors** | Claude Code |
 | 2026-12-02 | FEAT-013 | Browser e2e `node e2e/auth-flow.e2e.cjs` (updated for onboarding → /home) | Local Frappe 16 + worker | First run: OTP not found (server output buffered in the log file; restarted with PYTHONUNBUFFERED=1). Then step 9 still expected the old "My profile" button (updated for D-029). Final **14/14 passed** | Claude Code |
+| 2026-12-02 | FEAT-013 | State field on Pet Parent and Service Provider (added via Frappe DocType API): baseline then after | Local Frappe 16 | Baseline backend 128/128 + 16/16, web 147/147. After: backend 129/129 + 16/16, web 148/148 (+1 test each) | Claude Code |
 
 ## 6. Blockers
 

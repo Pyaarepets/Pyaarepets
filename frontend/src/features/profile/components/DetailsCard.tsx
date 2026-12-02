@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Alert, Button, Card, TextField } from "@/components/ui";
+import { Alert, Button, Card, SelectField, TextField } from "@/components/ui";
+import { INDIAN_STATES } from "@/lib/states";
 import { LANGUAGES, useUpdateProfile, type LanguageCode, type Profile, type ProfileChanges } from "@/features/profile/api";
 import { cleanFullName, isValidFullName, isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validation";
 
@@ -11,6 +12,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
     preferred_language: (profile.preferred_language ?? "en") as LanguageCode,
     address: profile.address ?? "",
     city: profile.city ?? "",
+    state: profile.state ?? "Gujarat",
     pincode: profile.pincode ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -43,6 +45,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
     if (form.preferred_language !== (profile.preferred_language ?? "en")) changes.preferred_language = form.preferred_language;
     if (form.address.trim() !== (profile.address ?? "")) changes.address = form.address.trim();
     if (form.city.trim() !== (profile.city ?? "")) changes.city = form.city.trim();
+    if (form.state !== (profile.state ?? "Gujarat")) changes.state = form.state;
     if (form.pincode.trim() !== (profile.pincode ?? "")) changes.pincode = form.pincode.trim();
 
     if (!Object.keys(changes).length) {
@@ -120,6 +123,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
           value={form.city}
           onChange={(e) => set("city")(e.target.value)}
         />
+        <SelectField label="State" name="state" value={form.state} onChange={(e) => set("state")(e.target.value)} options={INDIAN_STATES} />
         <div className="sm:col-span-2">
           <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-ink">
             Address

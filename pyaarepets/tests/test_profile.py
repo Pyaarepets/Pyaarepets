@@ -152,3 +152,10 @@ class TestOnboardingAndPreferences(IntegrationTestCase):
 	def test_sign_out_everywhere(self):
 		make_pet_parent(login=True)
 		self.assertEqual(profile.sign_out_everywhere(), {"ok": True})
+
+	def test_state_defaults_to_gujarat_and_is_validated(self):
+		make_pet_parent(login=True)
+		self.assertEqual(profile.get_my_profile()["state"], "Gujarat")
+		self.assertEqual(profile.update_my_profile(state="Maharashtra")["state"], "Maharashtra")
+		with self.assertRaises(frappe.ValidationError):
+			profile.update_my_profile(state="Atlantis")

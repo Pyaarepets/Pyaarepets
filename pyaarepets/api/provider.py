@@ -17,6 +17,7 @@ BUSINESS_FIELDS = (
 	"area",
 	"areas_served",
 	"address",
+	"state",
 	"pincode",
 	"description",
 	"photo",
@@ -51,7 +52,8 @@ def _serialize(doc) -> dict:
 	return {
 		**listing(doc),
 		**{
-			f: doc.get(f) for f in ("status", "email", "address", "pincode", "submitted_on", "renewal_due_on")
+			f: doc.get(f)
+			for f in ("status", "email", "address", "state", "pincode", "submitted_on", "renewal_due_on")
 		},
 		"decision_reason_code": doc.decision_reason_code,
 		"decision_note": doc.decision_note,

@@ -23,6 +23,7 @@ export type Business = Listing & {
   status: BusinessStatus;
   email: string | null;
   address: string | null;
+  state: string | null;
   pincode: string | null;
   submitted_on: string | null;
   renewal_due_on: string | null;
@@ -34,7 +35,7 @@ export type Business = Listing & {
 };
 
 export type BusinessDetails = Partial<
-  Pick<Business, "business_name" | "category" | "phone" | "email" | "area" | "areas_served" | "address" | "pincode" | "description" | "accepting_enquiries">
+  Pick<Business, "business_name" | "category" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries">
 >;
 export type ServiceRow = Business["services"][number] & { is_active?: 0 | 1 };
 export type HoursRow = Business["hours"][number];

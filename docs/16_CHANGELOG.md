@@ -29,6 +29,7 @@ No application has been released. Versioning starts at the first release (TBD).
 - Design tokens (teal / amber, warm page, Figtree + Noto Sans Gujarati, dark theme) applied to the whole app.
 
 #### Changed
+- Address now includes **State** (Indian states and union territories, default Gujarat) on the Pet Parent profile and the business form.
 - After sign-in, people land on Home (`/home`) instead of `/my-profile`; new accounts go through `/onboarding` first. The landing page's logged-in button is now "Open PyaarePets".
 
 #### Fixed

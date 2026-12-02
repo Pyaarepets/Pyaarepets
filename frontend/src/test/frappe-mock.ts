@@ -59,6 +59,7 @@ export const PROFILE = {
   preferred_language: "en",
   address: null,
   city: "Surat",
+  state: "Gujarat",
   pincode: null,
   profile_image: null,
   has_password: false,

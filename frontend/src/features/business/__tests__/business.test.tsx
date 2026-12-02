@@ -15,6 +15,7 @@ const business = (overrides = {}) => ({
   status: "Draft",
   email: null,
   address: null,
+  state: "Gujarat",
   pincode: null,
   submitted_on: null,
   renewal_due_on: null,
@@ -57,6 +58,7 @@ describe("Business application (PR-01 to PR-05)", () => {
       category: "Grooming",
       phone: "+919825000001",
       area: "Piplod",
+      state: "Gujarat",
     });
     expect(await screen.findByRole("heading", { name: "Grooming checklist" })).toBeInTheDocument();
   });

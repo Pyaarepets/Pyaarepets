@@ -68,6 +68,7 @@ Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet doc
 | mobile_verified | Mobile Verified | Check | | | | System-set. 0 until mobile OTP exists ("coming soon"). Reset to 0 when the number changes. |
 | address | Address | Small Text | | | | Max 500 chars |
 | city | City | Data | | | | Default "Surat" |
+| state | State | Select | Indian states and UTs | | | Default "Gujarat" (added 2026-12-02; also on Service Provider) |
 | pincode | Pincode | Data | | | | `^[1-9]\d{5}$` |
 | accepted_terms_on | Accepted Terms On | Datetime | | | | Set at signup |
 

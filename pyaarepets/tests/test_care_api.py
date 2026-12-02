@@ -98,7 +98,7 @@ class TestProviderApplication(IntegrationTestCase):
 		business = provider.save_business(
 			business_name="Tails Up Pet Spa", category="Grooming", phone="+919825000001", area="Piplod"
 		)
-		self.assertEqual(business["status"], "Draft")
+		self.assertEqual((business["status"], business["state"]), ("Draft", "Gujarat"))
 		self.assertIn("Service Provider", frappe.get_roles(user))
 		self.assertEqual(len(business["missing_evidence"]), 4)
 		with self.assertRaises(frappe.ValidationError):

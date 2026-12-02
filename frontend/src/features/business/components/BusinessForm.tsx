@@ -3,6 +3,7 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
 import { useSaveBusiness, type Business, type BusinessDetails } from "@/features/business/api";
 import { useCategories } from "@/features/care/api";
+import { INDIAN_STATES } from "@/lib/states";
 import { isValidPincode, normalizeIndianMobile } from "@/lib/validation";
 
 /** PR-01/PR-02 business details. The category can only change before the application is submitted. */
@@ -17,6 +18,7 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     area: business?.area ?? "",
     areas_served: business?.areas_served ?? "",
     address: business?.address ?? "",
+    state: business?.state ?? "Gujarat",
     pincode: business?.pincode ?? "",
     description: business?.description ?? "",
     accepting_enquiries: business?.accepting_enquiries ?? 1,
@@ -64,6 +66,7 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
       </div>
       <TextField label="Areas served (optional)" value={v.areas_served ?? ""} maxLength={140} onChange={set("areas_served")} placeholder="e.g. Adajan, Pal, Rander" />
       <TextAreaField label="Address (optional)" rows={2} value={v.address ?? ""} onChange={set("address")} />
+      <SelectField label="State" value={v.state ?? "Gujarat"} onChange={set("state")} options={INDIAN_STATES} />
       <TextAreaField label="Description" value={v.description ?? ""} onChange={set("description")} hint="What parents see on your listing." />
       {business && (
         <Switch
