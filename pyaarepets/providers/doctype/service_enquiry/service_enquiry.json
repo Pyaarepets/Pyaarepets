@@ -1,0 +1,231 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-12-02 22:14:15.436949",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enquiry_section",
+  "naming_series",
+  "service_provider",
+  "service_name",
+  "pet",
+  "message",
+  "preferred_time",
+  "column_break_enquiry",
+  "status",
+  "pet_parent",
+  "provider_user",
+  "appointment_on",
+  "sharing_section",
+  "share_age",
+  "share_vaccinations",
+  "column_break_sharing",
+  "share_allergies",
+  "share_phone",
+  "reply_section",
+  "provider_reply",
+  "internal_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "enquiry_section",
+   "fieldtype": "Section Break",
+   "label": "Enquiry"
+  },
+  {
+   "default": "ENQ-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "no_copy": 1,
+   "options": "ENQ-.YYYY.-",
+   "print_hide": 1,
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "service_provider",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Service Provider",
+   "options": "Service Provider",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "service_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Service",
+   "length": 100
+  },
+  {
+   "fieldname": "pet",
+   "fieldtype": "Link",
+   "label": "Pet",
+   "options": "Pet",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "reqd": 1
+  },
+  {
+   "fieldname": "preferred_time",
+   "fieldtype": "Data",
+   "label": "Preferred Time",
+   "length": 100
+  },
+  {
+   "fieldname": "column_break_enquiry",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Submitted",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Submitted\nResponded\nAppointment Proposed\nConfirmed\nCompleted\nNo Show\nCancelled\nDeclined",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "pet.pet_parent",
+   "fieldname": "pet_parent",
+   "fieldtype": "Link",
+   "label": "Pet Parent",
+   "options": "Pet Parent",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "service_provider.user",
+   "fieldname": "provider_user",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Provider Account",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "appointment_on",
+   "fieldtype": "Datetime",
+   "label": "Appointment",
+   "read_only": 1
+  },
+  {
+   "description": "Pet name, species and breed are always shared.",
+   "fieldname": "sharing_section",
+   "fieldtype": "Section Break",
+   "label": "Shared With the Provider"
+  },
+  {
+   "default": "1",
+   "fieldname": "share_age",
+   "fieldtype": "Check",
+   "label": "Age",
+   "set_only_once": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "share_vaccinations",
+   "fieldtype": "Check",
+   "label": "Vaccinations",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_sharing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "share_allergies",
+   "fieldtype": "Check",
+   "label": "Allergies & Conditions",
+   "set_only_once": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "share_phone",
+   "fieldtype": "Check",
+   "label": "Phone Number",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "reply_section",
+   "fieldtype": "Section Break",
+   "label": "Provider"
+  },
+  {
+   "fieldname": "provider_reply",
+   "fieldtype": "Small Text",
+   "label": "Reply",
+   "read_only": 1
+  },
+  {
+   "description": "Only the provider's team sees this.",
+   "fieldname": "internal_note",
+   "fieldtype": "Small Text",
+   "label": "Internal Note"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-02 22:27:22.713410",
+ "modified_by": "Administrator",
+ "module": "Providers",
+ "name": "Service Enquiry",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Pet Parent",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Service Provider",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

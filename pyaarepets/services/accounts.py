@@ -12,7 +12,12 @@ from pyaarepets.utils.phone import InvalidMobileNumber, normalize_indian_mobile
 
 PET_PARENT_DOCTYPE = "Pet Parent"
 ROLE_PET_PARENT = "Pet Parent"
-END_USER_ROLES = (ROLE_PET_PARENT,)
+ROLE_SERVICE_PROVIDER = "Service Provider"
+ROLE_VERIFIER = "Verifier"
+# Website (no Desk) roles for customers and businesses; Desk roles for PyaarePets staff.
+# Support agents use ERPNext's standard "Support Team" role; super admins use "System Manager".
+END_USER_ROLES = (ROLE_PET_PARENT, ROLE_SERVICE_PROVIDER)
+STAFF_ROLES = (ROLE_VERIFIER,)
 
 
 def clean_email(email: object) -> str:
@@ -32,6 +37,21 @@ def clean_mobile(mobile_no: object) -> str:
 def split_name(full_name: str) -> tuple[str, str | None]:
 	parts = full_name.split(None, 1)
 	return parts[0], (parts[1] if len(parts) > 1 else None)
+
+
+def require_login() -> str:
+	"""The logged-in user, or a PermissionError for guests."""
+	if frappe.session.user in (None, "Guest"):
+		frappe.throw(_("Please log in to continue."), frappe.PermissionError)
+	return frappe.session.user
+
+
+def get_my_pet_parent():
+	"""The logged-in user's Pet Parent document (raises for guests and non-Pet-Parent users)."""
+	name = frappe.db.get_value(PET_PARENT_DOCTYPE, {"user": require_login()}, "name")
+	if not name:
+		frappe.throw(_("No Pet Parent profile found for this account."), frappe.DoesNotExistError)
+	return frappe.get_doc(PET_PARENT_DOCTYPE, name)
 
 
 def get_pet_parent_user(email: str) -> str | None:

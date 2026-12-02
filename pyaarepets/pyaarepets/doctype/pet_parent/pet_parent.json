@@ -24,7 +24,14 @@
   "city",
   "pincode",
   "consent_section",
-  "accepted_terms_on"
+  "accepted_terms_on",
+  "privacy_accepted_on",
+  "column_break_consent",
+  "marketing_consent",
+  "marketing_consent_on",
+  "notifications_section",
+  "notify_reminders",
+  "notify_enquiries"
  ],
  "fields": [
   {
@@ -166,12 +173,51 @@
    "print_hide": 1,
    "reqd": 1,
    "set_only_once": 1
+  },
+  {
+   "fieldname": "privacy_accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Accepted Privacy Notice On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_consent",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "marketing_consent",
+   "fieldtype": "Check",
+   "label": "Product News & Offers"
+  },
+  {
+   "fieldname": "marketing_consent_on",
+   "fieldtype": "Datetime",
+   "label": "Marketing Consent Changed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notifications_section",
+   "fieldtype": "Section Break",
+   "label": "Notifications"
+  },
+  {
+   "default": "1",
+   "fieldname": "notify_reminders",
+   "fieldtype": "Check",
+   "label": "Reminder Emails"
+  },
+  {
+   "default": "1",
+   "fieldname": "notify_enquiries",
+   "fieldtype": "Check",
+   "label": "Enquiry Updates"
   }
  ],
  "image_field": "profile_image",
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-29 18:57:22.794911",
+ "modified": "2026-12-02 22:14:15.550573",
  "modified_by": "Administrator",
  "module": "PyaarePets",
  "name": "Pet Parent",

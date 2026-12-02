@@ -152,10 +152,22 @@ after_migrate = "pyaarepets.install.after_migrate"
 # A Pet Parent can only see / edit their own Pet Parent record.
 permission_query_conditions = {
 	"Pet Parent": "pyaarepets.permissions.pet_parent_query_conditions",
+	"Pet": "pyaarepets.permissions.pet_record_query_conditions",
+	"Pet Health Record": "pyaarepets.permissions.pet_record_query_conditions",
+	"Pet Reminder": "pyaarepets.permissions.pet_record_query_conditions",
+	"Pet Passport Share": "pyaarepets.permissions.pet_record_query_conditions",
+	"Service Provider": "pyaarepets.permissions.service_provider_query_conditions",
+	"Service Enquiry": "pyaarepets.permissions.service_enquiry_query_conditions",
 }
 
 has_permission = {
 	"Pet Parent": "pyaarepets.permissions.pet_parent_has_permission",
+	"Pet": "pyaarepets.permissions.pet_record_has_permission",
+	"Pet Health Record": "pyaarepets.permissions.pet_record_has_permission",
+	"Pet Reminder": "pyaarepets.permissions.pet_record_has_permission",
+	"Pet Passport Share": "pyaarepets.permissions.pet_record_has_permission",
+	"Service Provider": "pyaarepets.permissions.service_provider_has_permission",
+	"Service Enquiry": "pyaarepets.permissions.service_enquiry_has_permission",
 }
 
 # Document Events
@@ -190,6 +202,12 @@ has_permission = {
 # 		"pyaarepets.tasks.monthly"
 # 	],
 # }
+
+scheduler_events = {
+	"daily": [
+		"pyaarepets.services.reminders.send_due_reminders",
+	],
+}
 
 # Testing
 # -------
@@ -291,6 +309,20 @@ website_route_rules = [
 	{"from_route": "/my-profile", "to_route": "frontend"},
 	{"from_route": "/terms", "to_route": "frontend"},
 	{"from_route": "/privacy", "to_route": "frontend"},
+	{"from_route": "/onboarding", "to_route": "frontend"},
+	{"from_route": "/home", "to_route": "frontend"},
+	{"from_route": "/pets/<path:app_path>", "to_route": "frontend"},
+	{"from_route": "/pets", "to_route": "frontend"},
+	{"from_route": "/reminders", "to_route": "frontend"},
+	{"from_route": "/care/<path:app_path>", "to_route": "frontend"},
+	{"from_route": "/care", "to_route": "frontend"},
+	{"from_route": "/enquiries", "to_route": "frontend"},
+	{"from_route": "/notifications", "to_route": "frontend"},
+	{"from_route": "/help", "to_route": "frontend"},
+	{"from_route": "/account", "to_route": "frontend"},
+	{"from_route": "/passport/<path:app_path>", "to_route": "frontend"},
+	{"from_route": "/business/<path:app_path>", "to_route": "frontend"},
+	{"from_route": "/business", "to_route": "frontend"},
 ]
 
 # "/" shows the React home page.

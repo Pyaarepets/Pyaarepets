@@ -1,19 +1,25 @@
 # Copyright (c) 2026, PyaarePets and contributors
 # For license information, please see license.txt
 
-import re
-
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import validate_email_address
+from frappe.utils import now_datetime, validate_email_address
 
+from pyaarepets.services.guards import ensure_unchanged
 from pyaarepets.utils.phone import InvalidMobileNumber, normalize_indian_mobile
-
-PINCODE = re.compile(r"^[1-9]\d{5}$")
+from pyaarepets.utils.validation import is_valid_pincode
 
 # Set only by the system (signup / verification), never by the Pet Parent.
-SYSTEM_FIELDS = ("user", "email", "email_verified", "mobile_verified", "accepted_terms_on")
+SYSTEM_FIELDS = (
+	"user",
+	"email",
+	"email_verified",
+	"mobile_verified",
+	"accepted_terms_on",
+	"privacy_accepted_on",
+	"marketing_consent_on",
+)
 
 
 class PetParent(Document):
@@ -31,11 +37,16 @@ class PetParent(Document):
 		email: DF.Data
 		email_verified: DF.Check
 		full_name: DF.Data
+		marketing_consent: DF.Check
+		marketing_consent_on: DF.Datetime | None
 		mobile_no: DF.Data
 		mobile_verified: DF.Check
 		naming_series: DF.Literal["PP-.YYYY.-"]
+		notify_enquiries: DF.Check
+		notify_reminders: DF.Check
 		pincode: DF.Data | None
 		preferred_language: DF.Link | None
+		privacy_accepted_on: DF.Datetime | None
 		profile_image: DF.AttachImage | None
 		user: DF.Link
 	# end: auto-generated types
@@ -46,6 +57,7 @@ class PetParent(Document):
 		self.validate_mobile_no()
 		self.validate_address()
 		self.validate_system_fields()
+		self.stamp_marketing_consent()
 
 	def validate_full_name(self):
 		self.full_name = " ".join((self.full_name or "").split())
@@ -74,7 +86,7 @@ class PetParent(Document):
 
 	def validate_address(self):
 		self.pincode = (self.pincode or "").strip() or None
-		if self.pincode and not PINCODE.match(self.pincode):
+		if self.pincode and not is_valid_pincode(self.pincode):
 			frappe.throw(_("Enter a valid 6-digit pincode."), title=_("Invalid Pincode"))
 		for field in ("city", "address"):
 			self.set(field, (self.get(field) or "").strip() or None)
@@ -82,13 +94,14 @@ class PetParent(Document):
 			frappe.throw(_("Address must be 500 characters or fewer."))
 
 	def validate_system_fields(self):
-		if self.is_new() or frappe.flags.pyaarepets_system_update:
-			return
-		for field in SYSTEM_FIELDS:
-			if field == "mobile_verified" and self.has_value_changed("mobile_no"):
-				continue  # reset above
-			if self.has_value_changed(field):
-				frappe.throw(_("{0} cannot be changed.").format(_(self.meta.get_label(field))))
+		# mobile_verified is reset above when the number changes; everything else is system-set only.
+		skip = ("mobile_verified",) if self.has_value_changed("mobile_no") else ()
+		ensure_unchanged(self, [f for f in SYSTEM_FIELDS if f not in skip])
+
+	def stamp_marketing_consent(self):
+		"""Record when product-news consent was given or withdrawn (PP-01 / PP-16)."""
+		if self.marketing_consent if self.is_new() else self.has_value_changed("marketing_consent"):
+			self.marketing_consent_on = now_datetime()
 
 	def on_update(self):
 		if self.has_value_changed("full_name"):
