@@ -39,7 +39,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-ink-100 bg-white/80 backdrop-blur">
+      <header className="border-b border-line bg-card/80 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
           <Logo />
           <Button variant="secondary" className="h-10 px-4 text-sm" onClick={onLogout}>
@@ -51,7 +51,7 @@ export default function ProfilePage() {
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <ErrorAlert error={loadError} />
         {!profile && !loadError && (
-          <div className="flex items-center gap-3 py-20 text-ink-500" role="status">
+          <div className="flex items-center gap-3 py-20 text-ink-muted" role="status">
             <Spinner /> Loading your profile…
           </div>
         )}

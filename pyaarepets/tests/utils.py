@@ -17,10 +17,12 @@ def random_email(prefix: str = "pp") -> str:
 	return f"{prefix}.{frappe.generate_hash(length=8)}@example.com"
 
 
-def make_pet_parent(full_name: str = "Asha Patel", login: bool = False) -> str:
+def make_pet_parent(full_name: str = "Asha Patel", login: bool = False, onboarded: bool = True) -> str:
 	"""Create a Pet Parent (User + Pet Parent) and return the user. ``login`` switches to them."""
 	frappe.set_user("Administrator")
 	user = accounts.create_pet_parent(random_email(), full_name, random_mobile())
+	if onboarded:
+		frappe.db.set_value("Pet Parent", {"user": user}, "privacy_accepted_on", frappe.utils.now_datetime())
 	if login:
 		frappe.set_user(user)
 	return user

@@ -96,7 +96,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
           error={errors.mobile_no}
         />
         <div>
-          <label htmlFor="preferred_language" className="mb-1.5 block text-sm font-medium text-ink-700">
+          <label htmlFor="preferred_language" className="mb-1.5 block text-sm font-medium text-ink">
             Preferred language
           </label>
           <select
@@ -104,7 +104,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
             name="preferred_language"
             value={form.preferred_language}
             onChange={(e) => set("preferred_language")(e.target.value)}
-            className="h-12 w-full rounded-xl border border-ink-100 bg-white px-3 text-[15px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15"
+            className="h-12 w-full rounded-xl border border-line bg-card px-3 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           >
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
@@ -121,7 +121,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
           onChange={(e) => set("city")(e.target.value)}
         />
         <div className="sm:col-span-2">
-          <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-ink-700">
+          <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-ink">
             Address
           </label>
           <textarea
@@ -132,7 +132,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
             autoComplete="street-address"
             value={form.address}
             onChange={(e) => set("address")(e.target.value)}
-            className="w-full rounded-xl border border-ink-100 bg-white px-3.5 py-3 text-[15px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15"
+            className="w-full rounded-xl border border-line bg-card px-3.5 py-3 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
         </div>
         <TextField

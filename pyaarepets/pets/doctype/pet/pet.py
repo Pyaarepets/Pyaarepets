@@ -38,6 +38,11 @@ class Pet(Document):
 		sterilised: DF.Check
 	# end: auto-generated types
 
+	def before_insert(self):
+		# Pets and their health data are stored only after the privacy notice is accepted (PP-01).
+		if not frappe.db.get_value("Pet Parent", self.pet_parent, "privacy_accepted_on"):
+			frappe.throw(_("Finish setting up your account (privacy choices) before adding a pet."))
+
 	def validate(self):
 		self.pet_name = clean_text(self.pet_name)
 		if not 1 <= len(self.pet_name) <= 40:

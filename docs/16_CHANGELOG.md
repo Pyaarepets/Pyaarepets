@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-02 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -23,6 +23,16 @@ No application has been released. Versioning starts at the first release (TBD).
 ### [Unreleased]
 
 #### Added
+- **Design v3.1 screens and backend (FEAT-013):** onboarding with privacy consent; Home dashboard; pets (add, edit, archive, delete, photo); health timeline and add-record with reminders; documents; reminders (done, snooze, add); passport sharing with a QR code, expiry, view count and turning links off; a public read-only passport page; Find care with verified badges; provider details, enquiries and listing reports; enquiries and appointments; notifications; help & support; account preferences and "sign out everywhere"; provider application with evidence upload, verification status, dashboard, listing (services, prices, hours) and enquiry inbox.
+- New DocTypes: Pet, Pet Health Record, Pet Reminder, Pet Passport Share, Service Category, Service Provider, Service Enquiry (+ child tables). New roles: Service Provider, Verifier. Pilot service categories and support Issue Types are created on install.
+- Daily reminder job (in-app + email, no health details in emails).
+- Design tokens (teal / amber, warm page, Figtree + Noto Sans Gujarati, dark theme) applied to the whole app.
+
+#### Changed
+- After sign-in, people land on Home (`/home`) instead of `/my-profile`; new accounts go through `/onboarding` first. The landing page's logged-in button is now "Open PyaarePets".
+
+#### Fixed
+- Lists could show data from before a change for up to 2 seconds (SWR dedupe); every successful update now refreshes cached data.
 - Emails no longer say "Sent via ERPNext": the app turns on Frappe's System Settings > Disable Standard Email Footer on install and migrate; the sign-in email ends with "Sent via PyaarePets".
 - When logged in, the home page shows **My profile** instead of Log in / Sign up, and `/sign-in` and `/signup` go straight to `/my-profile`. The home page's "Create free account" and "I already have an account" buttons are removed.
 - Sign-in emails: one subject ("Your PyaarePets sign-in code"), resend after 5 minutes, and a clear error ("We can't send email right now. Please try again later.") plus an Error Log entry when the outgoing Email Account cannot be used. All non-field errors use one shared `ErrorAlert` component.

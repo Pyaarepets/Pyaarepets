@@ -19,10 +19,10 @@ describe("Home page", () => {
     expect(document.title).toBe("PyaarePets");
   });
 
-  it("logged in: header shows My profile instead of Log in / Sign up", async () => {
+  it("logged in: header links to the app Home instead of Log in / Sign up", async () => {
     const api = mockFrappe({ ...loggedInAs() });
     home();
-    expect(await screen.findByRole("link", { name: "My profile" })).toHaveAttribute("href", "/my-profile");
+    expect(await screen.findByRole("link", { name: "Open PyaarePets" })).toHaveAttribute("href", "/home");
     expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sign up" })).not.toBeInTheDocument();
     expect(api.callsTo("frappe.auth.get_logged_user")).toHaveLength(1);

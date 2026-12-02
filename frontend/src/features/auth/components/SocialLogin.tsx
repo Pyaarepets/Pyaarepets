@@ -30,7 +30,7 @@ export function SocialLogin({ redirectTo }: { redirectTo: string }) {
           <a
             key={p.name}
             href={p.auth_url}
-            className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-ink-100 bg-white text-[15px] font-semibold text-ink-900 transition hover:border-ink-300"
+            className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-card text-[15px] font-semibold text-ink transition hover:border-line-strong"
           >
             {p.label.toLowerCase() === "google" && <GoogleIcon />}
             Continue with {p.label}

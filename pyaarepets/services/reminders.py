@@ -37,7 +37,7 @@ def send_due_reminders() -> None:
 		subject = _("{0} has a reminder due on {1}").format(
 			pet_name, frappe.format(reminder.due_date, "Date")
 		)
-		notify(parent.user, subject, frappe._dict(doctype="Pet Reminder", name=reminder.name))
+		notify(parent.user, subject, frappe._dict(doctype="Pet Reminder", name=reminder.name), "/reminders")
 		if parent.notify_reminders and not email_problem:
 			frappe.sendmail(
 				recipients=[parent.email],

@@ -5,7 +5,7 @@ import { usePageTitle } from "@/lib/usePageTitle";
 
 const SERVICES = ["Grooming", "Veterinary", "Boarding", "Daycare", "Training", "Walking", "Pet sitting", "Pet taxi"];
 
-const PRIMARY = "rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600";
+const PRIMARY = "rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-on hover:bg-brand-deep";
 
 export default function Home() {
   usePageTitle("");
@@ -17,12 +17,12 @@ export default function Home() {
         {!isLoading && (
           <nav className="flex items-center gap-2">
             {currentUser ? (
-              <Link to="/my-profile" className={PRIMARY}>
-                My profile
+              <Link to="/home" className={PRIMARY}>
+                Open PyaarePets
               </Link>
             ) : (
               <>
-                <Link to="/sign-in" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-white">
+                <Link to="/sign-in" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-ink hover:bg-card">
                   Log in
                 </Link>
                 <Link to="/signup" className={PRIMARY}>
@@ -35,18 +35,18 @@ export default function Home() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-20">
-        <p className="inline-flex rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-800">
+        <p className="inline-flex rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-text">
           Coming soon to Surat
         </p>
-        <h1 className="mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-ink-900 sm:text-6xl">
-          Pet care your family can <span className="text-brand-500">trust</span>.
+        <h1 className="mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-6xl">
+          Pet care your family can <span className="text-brand-text">trust</span>.
         </h1>
-        <p className="mt-5 max-w-xl text-lg text-ink-500">
+        <p className="mt-5 max-w-xl text-lg text-ink-muted">
           Discover and book pet-care services near you. Providers can run their whole business from one place.
         </p>
         <ul className="mt-14 flex flex-wrap gap-2" aria-label="Services">
           {SERVICES.map((s) => (
-            <li key={s} className="rounded-full border border-ink-100 bg-white px-4 py-2 text-sm font-medium text-ink-700">
+            <li key={s} className="rounded-full border border-line bg-card px-4 py-2 text-sm font-medium text-ink">
               {s}
             </li>
           ))}

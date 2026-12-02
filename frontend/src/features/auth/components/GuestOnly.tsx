@@ -6,7 +6,7 @@ import { safeRedirect } from "@/lib/validation";
 
 /**
  * Wraps /sign-in and /signup: someone who is already logged in (Frappe session) is sent on to
- * `next` (default /my-profile) instead of seeing the form again.
+ * `next` (default /home) instead of seeing the form again.
  */
 export function GuestOnly({ children }: { children: ReactNode }) {
   const [params] = useSearchParams();

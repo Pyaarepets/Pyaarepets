@@ -14,7 +14,9 @@ export function normalizeIndianMobile(raw: string): string | null {
   return INDIAN_MOBILE.test(value) ? `+91${value}` : null;
 }
 
+/** "+919876543210" → "+91 98765 43210"; anything else (e.g. a landline) is shown as entered. */
 export function formatMobileForDisplay(mobile: string): string {
+  if (!/^\+91\d{10}$/.test(mobile)) return mobile;
   const digits = mobile.replace(/^\+91/, "");
   return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
 }
@@ -36,7 +38,7 @@ export const isValidFullName = (name: string) => {
 };
 
 /** Only same-site relative paths are allowed as post-login redirects. */
-export function safeRedirect(path: string | null | undefined, fallback = "/my-profile"): string {
+export function safeRedirect(path: string | null | undefined, fallback = "/home"): string {
   if (!path || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
     return fallback;
   }

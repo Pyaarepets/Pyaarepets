@@ -5,7 +5,10 @@ rate limited, looks links up by token hash only, and answers unknown, revoked an
 with the same neutral "unavailable" response.
 """
 
+import io
+
 import frappe
+import pyqrcode
 from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import date_diff, get_url, now_datetime, today
@@ -30,10 +33,19 @@ def _active_share(pet: str):
 	return share if share and share.is_live else None
 
 
+def _qr_svg(url: str) -> str:
+	"""QR code for the link as inline SVG (pyqrcode ships with Frappe, used by its 2FA)."""
+	buffer = io.BytesIO()
+	pyqrcode.create(url).svg(buffer, scale=4, omithw=True, xmldecl=False, svgns=True)
+	return buffer.getvalue().decode()
+
+
 def _share_info(share) -> dict:
+	url = get_url(f"/passport/{share.get_link_token()}")
 	return {
 		"name": share.name,
-		"url": get_url(f"/passport/{share.get_link_token()}"),
+		"url": url,
+		"qr_svg": _qr_svg(url),
 		"expires_on": share.expires_on,
 		"view_count": share.view_count or 0,
 		"last_viewed_on": share.last_viewed_on,

@@ -117,7 +117,7 @@ class TestOnboardingAndPreferences(IntegrationTestCase):
 		frappe.set_user("Administrator")
 
 	def test_onboarding_requires_both_consents(self):
-		make_pet_parent(login=True)
+		make_pet_parent(login=True, onboarded=False)
 		self.assertFalse(profile.get_my_profile()["onboarding_complete"])
 		for terms, privacy in ((False, True), (True, False)):
 			with self.subTest(terms=terms, privacy=privacy), self.assertRaises(frappe.ValidationError):
@@ -126,7 +126,7 @@ class TestOnboardingAndPreferences(IntegrationTestCase):
 			profile.complete_onboarding("Riya Shah", "Mumbai", True, True)
 
 	def test_onboarding_records_consent(self):
-		make_pet_parent(login=True)
+		make_pet_parent(login=True, onboarded=False)
 		data = profile.complete_onboarding("Riya Shah", "Surat", True, True, marketing_consent=False)
 		self.assertTrue(data["onboarding_complete"])
 		self.assertTrue(data["privacy_accepted_on"])

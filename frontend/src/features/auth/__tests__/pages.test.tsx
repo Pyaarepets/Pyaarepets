@@ -72,7 +72,7 @@ describe("Login page", () => {
     });
     renderLogin("/sign-in?next=https%3A%2F%2Fevil.example");
     await enterEmailOtp("Continue");
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile"));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
   });
 
   it("unknown email shows the error with a sign-up link", async () => {
@@ -189,7 +189,7 @@ describe("Signup page (Pet Parent)", () => {
     await userEvent.type(screen.getByLabelText("Mobile number"), "98765 43210");
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile"));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
     expect(api.callsTo(SIGNUP)[0].data).toEqual({
       signup_token: TOKEN,
       full_name: "Asha Patel",

@@ -124,11 +124,11 @@ export function OtpForm({ purpose, onVerified, onStepChange, footer }: Props) {
 
   return (
     <form onSubmit={onSubmitCode} noValidate className="space-y-5">
-      <p className="text-[15px] text-ink-700">
-        We sent a sign-in code to <span className="break-all font-semibold text-ink-900">{email}</span>.{" "}
+      <p className="text-[15px] text-ink">
+        We sent a sign-in code to <span className="break-all font-semibold text-ink">{email}</span>.{" "}
         <button
           type="button"
-          className="font-medium text-brand-700 underline-offset-2 hover:underline"
+          className="font-medium text-brand-text underline-offset-2 hover:underline"
           onClick={() => {
             setOtp("");
             clearErrors();
@@ -158,14 +158,14 @@ export function OtpForm({ purpose, onVerified, onStepChange, footer }: Props) {
       <Button type="submit" full loading={busy}>
         Continue
       </Button>
-      <p className="text-center text-sm text-ink-500">
+      <p className="text-center text-sm text-ink-muted">
         Didn&apos;t get it?{" "}
         {resendIn > 0 ? (
           <>Resend code in {countdown(resendIn)}</>
         ) : (
           <button
             type="button"
-            className="font-medium text-brand-700 hover:underline"
+            className="font-medium text-brand-text hover:underline"
             disabled={busy}
             onClick={() => requestOtp(email)}
           >

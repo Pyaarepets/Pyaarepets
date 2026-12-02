@@ -30,20 +30,20 @@ export default function SignupPage() {
             setTicket(loadSignupTicket());
           }}
           footer={
-            <p className="text-sm text-ink-500">
+            <p className="text-sm text-ink-muted">
               Already have an account?{" "}
-              <Link to="/sign-in" className="font-semibold text-brand-700 hover:underline">
+              <Link to="/sign-in" className="font-semibold text-brand-text hover:underline">
                 Log in
               </Link>
             </p>
           }
         />
-        <p className="mt-6 text-sm text-ink-500">
+        <p className="mt-6 text-sm text-ink-muted">
           Are you a pet-care business? Service Provider accounts are coming soon.
         </p>
-        <p className="mt-8 text-center text-[15px] text-ink-500">
+        <p className="mt-8 text-center text-[15px] text-ink-muted">
           Already have an account?{" "}
-          <Link to="/sign-in" className="font-semibold text-brand-700 hover:underline">
+          <Link to="/sign-in" className="font-semibold text-brand-text hover:underline">
             Log in
           </Link>
         </p>

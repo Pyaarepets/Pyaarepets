@@ -135,7 +135,16 @@ async function shot(page, name) {
       await page.locator('input[name="accept_terms"]').check();
       await shot(page, "03-signup-details");
       await page.getByRole("button", { name: "Create account" }).click();
-      await page.waitForURL(/\/my-profile$/);
+      // New accounts record their privacy choices first (PP-01), then land on Home.
+      await page.waitForURL(/\/onboarding$/);
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByLabel(/I agree to the Terms of use/).check();
+      await page.getByLabel(/I agree to PyaarePets using my data/).check();
+      await shot(page, "03b-onboarding");
+      await page.getByRole("button", { name: "Finish setup" }).click();
+      await page.waitForURL(/\/home$/);
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+      await page.goto(`${BASE}/my-profile`);
       await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
       await page.getByText(/^ID PP-\d{4}-\d{5}$/).waitFor();
       await page.getByText("· Verified").waitFor();
@@ -165,26 +174,27 @@ async function shot(page, name) {
       await shot(page, "04-profile");
     });
 
-    await check("logged in: logo opens home with 'My profile', not Log in / Sign up", async () => {
+    await check("logged in: logo opens home with 'Open PyaarePets', not Log in / Sign up", async () => {
       await page.getByRole("link", { name: "PyaarePets home" }).click();
-      await page.getByRole("link", { name: "My profile" }).waitFor();
+      await page.getByRole("link", { name: "Open PyaarePets" }).waitFor();
       if (await page.getByRole("link", { name: "Log in" }).count()) throw new Error("Log in shown while logged in");
       if (await page.getByRole("link", { name: "Sign up" }).count()) throw new Error("Sign up shown while logged in");
       if (await page.getByText("Create free account").count()) throw new Error("hero sign-up button still shown");
       await shot(page, "05-home-logged-in");
-      await page.getByRole("link", { name: "My profile" }).click();
-      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      await page.getByRole("link", { name: "Open PyaarePets" }).click();
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
     });
 
-    await check("logged in: /sign-in and /signup go straight to /my-profile", async () => {
+    await check("logged in: /sign-in and /signup go straight to /home", async () => {
       for (const route of ["/sign-in", "/signup"]) {
         await page.goto(`${BASE}${route}`);
-        await page.waitForURL(/\/my-profile$/);
-        await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+        await page.waitForURL(/\/home$/);
+        await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
       }
     });
 
     await check("log out ends the session; home shows Log in / Sign up again", async () => {
+      await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
       await page.goto(`${BASE}/my-profile`);
@@ -203,11 +213,12 @@ async function shot(page, name) {
       await page.getByText("Incorrect email or password.").waitFor();
       await page.getByLabel("Password", { exact: true }).fill(password);
       await page.getByRole("button", { name: "Log in" }).click();
-      await page.waitForURL(/\/my-profile$/);
-      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      await page.waitForURL(/\/home$/);
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
     });
 
     await check("existing Pet Parent logs in with email OTP", async () => {
+      await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
       await page.getByRole("tab", { name: "Email OTP" }).click();
@@ -218,8 +229,8 @@ async function shot(page, name) {
       await page.getByRole("button", { name: "Continue" }).click();
       await page.getByLabel("Code", { exact: true }).fill(await readOtp(email, mark));
       await page.getByRole("button", { name: "Continue" }).click();
-      await page.waitForURL(/\/my-profile$/);
-      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      await page.waitForURL(/\/home$/);
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
     });
 
     await check("guest API call to profile is refused by Frappe", async () => {

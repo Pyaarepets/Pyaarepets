@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Defines user roles and the DocType permission matrix |
 | **Current status** | Active. `Pet Parent` role implemented. Service Provider, Provider Staff and Admin roles are not yet defined. |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-02 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-019, D-020 |
 | **Owner** | Technical Architect (TBD) |
 
@@ -27,6 +27,18 @@ This document is the single place to see who can do what. In Frappe, permissions
 | Pet Parent | Pet owner who books services | No | Email-OTP signup | **Implemented** |
 | Service Provider (and staff) | Pet-care business, with its own DocType | TBD | TBD (Topic 6) | Not built; login shows "coming soon" |
 | PyaarePets Admin | Platform operations / verification | TBD | TBD (Topic 9) | Not defined |
+
+### Roles added in FEAT-013
+
+| Role | Type | Who | Notes |
+|---|---|---|---|
+| Service Provider | Website user (no Desk) | Business owners | Added to the user when they start a business application. |
+| Verifier | Desk | PyaarePets verification team | Reads/updates Service Provider and makes decisions; reads Service Category. |
+| Support Team | Desk (ERPNext standard) | Support agents | Works ERPNext Issues; read-only on Service Provider; never sees pet records. |
+| System Manager | Desk (Frappe standard) | Super admins | Everything. |
+
+DocPerms (pinned by `test_platform.TestDocPerms`): Pet / Pet Health Record / Pet Reminder: Pet Parent rwcd. Pet Passport Share: Pet Parent read+create. Service Category: Verifier read. Service Provider: Verifier read+write, Support Team read, Service Provider read+write+create. Service Enquiry: Pet Parent read+create, Service Provider read+write.
+Record-level hooks (`pyaarepets/permissions.py`) limit every user to their own records: pet data by `pet_parent`, a business by `user`, enquiries to the sending parent and the receiving provider.
 
 ## 4. Permission Matrix
 

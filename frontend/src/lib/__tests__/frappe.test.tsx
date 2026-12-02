@@ -1,7 +1,9 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { FrappeProvider } from "frappe-react-sdk";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { FrappeError, toFrappeError } from "@/lib/errors";
-import { useFrappeAuthApi, usePostMethod } from "@/lib/frappe";
+import { useFrappeAuthApi, useGetMethod, usePostMethod } from "@/lib/frappe";
 import { frappeError, mockFrappe, ok } from "@/test/frappe-mock";
 import { FrappeWrapper as wrapper } from "@/test/hooks";
 
@@ -12,6 +14,42 @@ describe("shared frappe-react-sdk helpers", () => {
     await act(async () => {
       expect(await result.current.call({})).toEqual({ a: 1 });
     });
+  });
+
+  it("useGetMethod returns the message, and skips the call when disabled", async () => {
+    const m = mockFrappe({ "pyaarepets.api.x.list": () => ok([1, 2]) });
+    const { result } = renderHook(() => useGetMethod<number[]>("pyaarepets.api.x.list", { a: 1 }), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual([1, 2]));
+    expect(m.callsTo("pyaarepets.api.x.list")[0].data).toEqual({ a: "1" });
+    renderHook(() => useGetMethod("pyaarepets.api.x.other", undefined, false), { wrapper });
+    expect(m.callsTo("pyaarepets.api.x.other")).toHaveLength(0);
+  });
+
+  it("a successful POST refreshes cached lists, even inside SWR's 2 s dedupe window (regression)", async () => {
+    // The app's real SWR settings (default dedupingInterval), not the test wrapper's.
+    const appWrapper = ({ children }: { children: ReactNode }) => (
+      <FrappeProvider url="" enableSocket={false} swrConfig={{ provider: () => new Map() }}>
+        {children}
+      </FrappeProvider>
+    );
+    let records = ["old"];
+    const m = mockFrappe({
+      "pyaarepets.api.pets.list_records": () => ok(records),
+      "pyaarepets.api.pets.add_record": () => {
+        records = ["new", "old"];
+        return ok({});
+      },
+    });
+    const { result } = renderHook(
+      () => ({ list: useGetMethod<string[]>("pyaarepets.api.pets.list_records"), add: usePostMethod("pyaarepets.api.pets.add_record") }),
+      { wrapper: appWrapper },
+    );
+    await waitFor(() => expect(result.current.list.data).toEqual(["old"]));
+    await act(async () => {
+      await result.current.add.call({});
+    });
+    await waitFor(() => expect(result.current.list.data).toEqual(["new", "old"]));
+    expect(m.callsTo("pyaarepets.api.pets.list_records")).toHaveLength(2);
   });
 
   it("errors become readable FrappeErrors", async () => {

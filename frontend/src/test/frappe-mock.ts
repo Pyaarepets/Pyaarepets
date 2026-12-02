@@ -63,4 +63,21 @@ export const PROFILE = {
   profile_image: null,
   has_password: false,
   login_methods: { email_otp: true, email_password: false, google: true, mobile_otp: false },
+  accepted_terms_on: "2026-11-29 10:00:00",
+  privacy_accepted_on: "2026-11-29 10:00:00",
+  marketing_consent: false,
+  marketing_consent_on: null,
+  notify_reminders: true,
+  notify_enquiries: true,
+  onboarding_complete: true,
+  business: null,
 } as const;
+
+/** Mocks a signed-in, onboarded Pet Parent (session + profile), plus any extra handlers. */
+export function signedInParent(handlers: Record<string, Handler> = {}, profile: Record<string, unknown> = {}) {
+  return mockFrappe({
+    ...loggedInAs(),
+    "pyaarepets.api.profile.get_my_profile": () => ok({ ...PROFILE, ...profile }),
+    ...handlers,
+  });
+}

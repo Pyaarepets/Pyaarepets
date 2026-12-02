@@ -24,16 +24,38 @@ export type Profile = {
   profile_image: string | null;
   has_password: boolean;
   login_methods: { email_otp: boolean; email_password: boolean; google: boolean; mobile_otp: boolean };
+  accepted_terms_on: string | null;
+  privacy_accepted_on: string | null;
+  marketing_consent: boolean;
+  marketing_consent_on: string | null;
+  notify_reminders: boolean;
+  notify_enquiries: boolean;
+  onboarding_complete: boolean;
+  /** The user's own Service Provider (business application), if any. */
+  business: string | null;
 };
 
 export type ProfileChanges = Partial<
-  Pick<Profile, "full_name" | "mobile_no" | "address" | "city" | "pincode"> & { preferred_language: LanguageCode }
+  Pick<
+    Profile,
+    "full_name" | "mobile_no" | "address" | "city" | "pincode" | "marketing_consent" | "notify_reminders" | "notify_enquiries"
+  > & { preferred_language: LanguageCode }
 >;
+
+export type Onboarding = {
+  full_name: string;
+  city: string;
+  accept_terms: boolean;
+  accept_privacy: boolean;
+  marketing_consent: boolean;
+};
 
 export const PROFILE_METHODS = {
   getProfile: "pyaarepets.api.profile.get_my_profile",
   updateProfile: "pyaarepets.api.profile.update_my_profile",
   setPassword: "pyaarepets.api.profile.set_password",
+  completeOnboarding: "pyaarepets.api.profile.complete_onboarding",
+  signOutEverywhere: "pyaarepets.api.profile.sign_out_everywhere",
 } as const;
 
 export const useMyProfile = () =>
@@ -44,3 +66,5 @@ export const useMyProfile = () =>
 
 export const useUpdateProfile = () => usePostMethod<Profile>(PROFILE_METHODS.updateProfile);
 export const useSetPassword = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.setPassword);
+export const useCompleteOnboarding = () => usePostMethod<Profile>(PROFILE_METHODS.completeOnboarding);
+export const useSignOutEverywhere = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.signOutEverywhere);

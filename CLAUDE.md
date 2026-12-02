@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Mandatory operating rules for Claude (Claude Code) working in this repository |
 | **Current status** | Active |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-02 |
 | **Dependencies** | [README.md](README.md), [AGENTS.md](AGENTS.md), [Project Handbook](docs/00_PROJECT_HANDBOOK.md) |
 
 > These rules are the same as the ones in [AGENTS.md](AGENTS.md). If the two files ever disagree, **AGENTS.md is the source of truth** and this file must be fixed.
@@ -13,14 +13,14 @@
 
 ## 1. Project Snapshot (keep current)
 
-- **Phase:** Early development. Pet Parent signup/login/profile (FEAT-001, FEAT-009) implemented and tested locally on Frappe 16, awaiting founder review. **Nothing is deployed.** The founder decision session (DIS-003) is paused.
+- **Phase:** Early development. Pet Parent auth/profile (FEAT-001, FEAT-009) and the design v3.1 screens + backend (FEAT-013: pets, health records, reminders, passport, find care, enquiries, provider application and inbox, support) are implemented and tested locally on Frappe 16, awaiting founder review. **Nothing is deployed.** The founder decision session (DIS-003) is paused.
 - **Product:** a two-sided pet-care platform (B2C pet parents, B2B providers). Pilot in Surat, Gujarat.
 - **Framework version: Frappe 16 + ERPNext 16** (Python 3.14, Node 24). `pyproject.toml` declares `frappe >=16.0.0,<17.0.0`. Write all code for Frappe 16 APIs.
 - **Accepted stack:** Frappe + ERPNext backend (D-003, D-006); React + TypeScript web app in `frontend/` (Doppio + `frappe-react-sdk`), **served by Frappe at pyaarepets.com** (D-022, supersedes D-007's Next.js/Vercel); React Native + Expo mobile (D-008); shared secure API layer with consistent auth and permissions for web and mobile (D-009).
 - **Auth (D-020, supersedes D-011's mobile-OTP signup):** Pet Parent signup = **email + OTP** (code emailed via the site's Default Outgoing Email Account, e.g. Gmail; OTP state in Frappe Redis cache), then name + mobile (mobile stored *not verified*). Login: Email OTP, Frappe email/password (password lives on the standard Frappe **User**), Frappe Google Social Login. **Mobile OTP is shown as "coming soon".**
 - **Pet Parent DocType (D-019):** `Pet Parent` (naming `PP-.YYYY.-.#####`) is linked 1:1 to a Frappe `User`; it is for Pet Parents **only**. Service Providers will get their own separately named DocType later. The login page has a Pet Parent / Service Provider switch; Service Provider is "coming soon". Follow Frappe 16 conventions: typed controllers, `IntegrationTestCase`/`UnitTestCase`, DocType tests in the DocType folder, record-level permission hooks.
 - **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), SMS gateway (D-015). Provisional and awaiting founder review: guest OTP endpoints (D-013).
-- **Do not start other application development.** Only FEAT-001 (auth/profile) was approved early (D-016). Everything else waits for the founder to approve the finalised blueprint.
+- **Approved development:** FEAT-001 (auth/profile, D-016) and FEAT-013 (design v3.1 screens + their backend, D-026, founder 2026-12-02). Anything beyond these still needs founder approval.
 - **Never put business rules only in a client** (web or mobile). The server enforces everything.
 - **Legacy system:** An existing Supabase app lives outside this repository. **Do not touch it.**
 

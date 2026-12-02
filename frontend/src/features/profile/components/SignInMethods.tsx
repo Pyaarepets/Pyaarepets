@@ -11,12 +11,12 @@ function MethodRow({ title, state, detail }: { title: string; state: "on" | "off
     <li className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
         <p className="font-semibold">{title}</p>
-        <p className="break-all text-sm text-ink-500">{detail}</p>
+        <p className="break-all text-sm text-ink-muted">{detail}</p>
       </div>
       <span
         className={cx(
           "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
-          state === "on" ? "bg-success/10 text-success" : "bg-ink-100 text-ink-500",
+          state === "on" ? "bg-success-tint text-success" : "bg-sunken text-ink-muted",
         )}
       >
         {state === "on" ? "On" : state === "soon" ? "Coming soon" : "Off"}
@@ -58,7 +58,7 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
   return (
     <Card>
       <h2 className="text-lg font-bold">Sign-in methods</h2>
-      <ul className="mt-2 divide-y divide-ink-100">
+      <ul className="mt-2 divide-y divide-line">
         <MethodRow title="Email OTP" state="on" detail={profile.email} />
         <MethodRow title="Google" state="on" detail={`Use the Google account for ${profile.email}`} />
         <MethodRow
@@ -69,7 +69,7 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
         <MethodRow title="Mobile OTP" state="soon" detail={formatMobileForDisplay(profile.mobile_no)} />
       </ul>
 
-      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-ink-100 pt-6 sm:grid-cols-2">
+      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
         <h3 className="font-semibold sm:col-span-2">{profile.has_password ? "Change password" : "Set a password"}</h3>
         {profile.has_password && (
           <TextField

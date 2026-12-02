@@ -21,7 +21,7 @@ const METHODS: { key: Method; label: string; soon?: boolean }[] = [
 
 function SoonBadge() {
   return (
-    <span className="ml-1.5 rounded-full bg-ink-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">
+    <span className="ml-1.5 rounded-full bg-sunken px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
       Soon
     </span>
   );
@@ -57,7 +57,7 @@ export default function LoginPage() {
             onClick={() => setKind(key)}
             className={cx(
               "flex items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-sm font-semibold transition",
-              kind === key ? "border-brand-500 bg-brand-50/70 text-ink-900" : "border-ink-100 bg-white text-ink-500 hover:border-ink-300",
+              kind === key ? "border-brand bg-brand-tint text-ink" : "border-line bg-card text-ink-muted hover:border-line-strong",
             )}
           >
             <span aria-hidden="true">{icon}</span>
@@ -74,7 +74,7 @@ export default function LoginPage() {
         </Alert>
       ) : (
         <>
-          <div role="tablist" aria-label="Login method" className="mb-6 grid grid-cols-3 rounded-xl bg-ink-100/60 p-1">
+          <div role="tablist" aria-label="Login method" className="mb-6 grid grid-cols-3 rounded-xl bg-sunken p-1">
             {METHODS.map((m) => (
               <button
                 key={m.key}
@@ -84,7 +84,7 @@ export default function LoginPage() {
                 onClick={() => setMethod(m.key)}
                 className={cx(
                   "flex h-10 items-center justify-center rounded-lg text-[13px] font-semibold transition sm:text-sm",
-                  method === m.key ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-700",
+                  method === m.key ? "bg-card text-ink shadow-sm" : "text-ink-muted hover:text-ink",
                 )}
               >
                 {m.label}
@@ -101,9 +101,9 @@ export default function LoginPage() {
                 if (result.status === "logged_in") goNext();
               }}
               footer={
-                <p className="text-sm text-ink-500">
+                <p className="text-sm text-ink-muted">
                   New to PyaarePets?{" "}
-                  <Link to="/signup" className="font-semibold text-brand-700 hover:underline">
+                  <Link to="/signup" className="font-semibold text-brand-text hover:underline">
                     Create an account
                   </Link>
                 </p>
@@ -126,9 +126,9 @@ export default function LoginPage() {
 
           <SocialLogin redirectTo={next} />
 
-          <p className="mt-8 text-center text-[15px] text-ink-500">
+          <p className="mt-8 text-center text-[15px] text-ink-muted">
             New to PyaarePets?{" "}
-            <Link to="/signup" className="font-semibold text-brand-700 hover:underline">
+            <Link to="/signup" className="font-semibold text-brand-text hover:underline">
               Create an account
             </Link>
           </p>

@@ -1,9 +1,18 @@
-import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  useId,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 
+import { Icon, type IconName } from "@/components/Icon";
 import { cx } from "@/lib/cx";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   loading?: boolean;
   full?: boolean;
 };
@@ -18,10 +27,11 @@ export function Button({ variant = "primary", loading, full, className, children
         "inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition",
         "disabled:cursor-not-allowed disabled:opacity-60",
         variant === "primary" &&
-          "bg-brand-500 text-white shadow-sm hover:bg-brand-600 active:bg-brand-700",
+          "bg-brand text-brand-on shadow-sm hover:bg-brand-deep active:bg-brand-deep",
         variant === "secondary" &&
-          "border border-ink-100 bg-white text-ink-900 hover:border-ink-300 hover:bg-ink-100/40",
-        variant === "ghost" && "text-brand-700 hover:bg-brand-50",
+          "border border-line bg-card text-ink hover:border-line-strong hover:bg-sunken",
+        variant === "ghost" && "text-brand-text hover:bg-brand-tint",
+        variant === "danger" && "border border-danger/40 bg-card text-danger hover:bg-danger-tint",
         full && "w-full",
         className,
       )}
@@ -57,26 +67,26 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-ink-700">
+      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-ink">
         {label}
       </label>
       <div
         className={cx(
-          "flex h-12 items-center rounded-xl border bg-white transition focus-within:ring-2",
+          "flex h-12 items-center rounded-xl border bg-card transition focus-within:ring-2",
           error
             ? "border-danger focus-within:ring-danger/20"
-            : "border-ink-100 focus-within:border-brand-400 focus-within:ring-brand-500/15",
+            : "border-line focus-within:border-brand focus-within:ring-brand/15",
         )}
       >
         {prefix && (
-          <span className="border-r border-ink-100 px-3 text-[15px] font-medium text-ink-500">{prefix}</span>
+          <span className="border-r border-line px-3 text-[15px] font-medium text-ink-muted">{prefix}</span>
         )}
         <input
           ref={ref}
           id={inputId}
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
-          className="h-full w-full rounded-xl bg-transparent px-3.5 text-[15px] text-ink-900 outline-none placeholder:text-ink-300 focus-visible:outline-none"
+          className="h-full w-full rounded-xl bg-transparent px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-muted focus-visible:outline-none"
           {...rest}
         />
       </div>
@@ -85,7 +95,7 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
           {error}
         </p>
       ) : hint ? (
-        <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-ink-500">
+        <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -99,9 +109,9 @@ export function Alert({ tone = "error", children }: { tone?: "error" | "success"
       role={tone === "error" ? "alert" : "status"}
       className={cx(
         "rounded-xl px-4 py-3 text-sm",
-        tone === "error" && "bg-danger/10 text-danger",
-        tone === "success" && "bg-success/10 text-success",
-        tone === "info" && "bg-brand-50 text-brand-800",
+        tone === "error" && "bg-danger-tint text-danger",
+        tone === "success" && "bg-success-tint text-success",
+        tone === "info" && "bg-brand-tint text-brand-text",
       )}
     >
       {children}
@@ -110,16 +120,284 @@ export function Alert({ tone = "error", children }: { tone?: "error" | "success"
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-3xl bg-white p-6 shadow-card sm:p-8", className)}>{children}</div>;
+  return <div className={cx("rounded-lg border border-line bg-card p-5 shadow-card sm:p-6", className)}>{children}</div>;
 }
 
 export function Divider({ label }: { label: string }) {
   return (
-    <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-ink-300">
-      <span className="h-px flex-1 bg-ink-100" />
+    <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-ink-muted">
+      <span className="h-px flex-1 bg-sunken" />
       {label}
-      <span className="h-px flex-1 bg-ink-100" />
+      <span className="h-px flex-1 bg-sunken" />
     </div>
   );
 }
 
+
+/** Label + hint/error wrapper shared by the select and textarea fields (TextField has its own). */
+function FieldShell({
+  id,
+  label,
+  hint,
+  error,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: ReactNode;
+  error?: string | null;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="mt-1.5 text-sm text-danger">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="mt-1.5 text-sm text-ink-muted">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const CONTROL =
+  "w-full rounded-xl border bg-card px-3.5 text-[15px] text-ink outline-none transition focus:ring-2 focus-visible:outline-none";
+const controlState = (error?: string | null) =>
+  error ? "border-danger focus:ring-danger/20" : "border-line focus:border-brand focus:ring-brand/15";
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  hint?: ReactNode;
+  error?: string | null;
+  options: (string | { value: string; label: string })[];
+  placeholder?: string;
+};
+
+export function SelectField({ label, hint, error, options, placeholder, className, id, ...rest }: SelectProps) {
+  const autoId = useId();
+  const selectId = id || autoId;
+  return (
+    <FieldShell id={selectId} label={label} hint={hint} error={error} className={className}>
+      <select
+        id={selectId}
+        aria-invalid={!!error || undefined}
+        aria-describedby={error ? `${selectId}-error` : hint ? `${selectId}-hint` : undefined}
+        className={cx(CONTROL, "h-12", controlState(error))}
+        {...rest}
+      >
+        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {options.map((o) => {
+          const { value, label: text } = typeof o === "string" ? { value: o, label: o } : o;
+          return (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          );
+        })}
+      </select>
+    </FieldShell>
+  );
+}
+
+type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  hint?: ReactNode;
+  error?: string | null;
+};
+
+export function TextAreaField({ label, hint, error, className, id, rows = 4, ...rest }: TextAreaProps) {
+  const autoId = useId();
+  const areaId = id || autoId;
+  return (
+    <FieldShell id={areaId} label={label} hint={hint} error={error} className={className}>
+      <textarea
+        id={areaId}
+        rows={rows}
+        aria-invalid={!!error || undefined}
+        aria-describedby={error ? `${areaId}-error` : hint ? `${areaId}-hint` : undefined}
+        className={cx(CONTROL, "py-3", controlState(error))}
+        {...rest}
+      />
+    </FieldShell>
+  );
+}
+
+/** On/off switch with a visible label (role="switch"). */
+export function Switch({
+  label,
+  description,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  description?: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div>
+        <p id={id} className="text-[15px] font-medium text-ink">
+          {label}
+        </p>
+        {description && <p className="mt-0.5 text-sm text-ink-muted">{description}</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={id}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={cx(
+          "relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60",
+          checked ? "bg-brand" : "bg-line-strong/40",
+        )}
+      >
+        <span
+          className={cx(
+            "absolute top-1 h-5 w-5 rounded-full bg-card shadow transition-all",
+            checked ? "left-6" : "left-1",
+          )}
+        />
+      </button>
+    </div>
+  );
+}
+
+/** Segmented tabs (role="tablist"); the caller renders the selected panel. */
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+}: {
+  tabs: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto rounded-xl bg-sunken p-1">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          type="button"
+          role="tab"
+          aria-selected={t.value === value}
+          onClick={() => onChange(t.value)}
+          className={cx(
+            "h-9 shrink-0 rounded-lg px-3.5 text-sm font-semibold transition",
+            t.value === value ? "bg-card text-ink shadow-card" : "text-ink-muted hover:text-ink",
+          )}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type Tone = "brand" | "accent" | "success" | "warning" | "danger" | "info" | "neutral";
+
+const TONES: Record<Tone, string> = {
+  brand: "bg-brand-tint text-brand-text",
+  accent: "bg-accent-tint text-accent-text",
+  success: "bg-success-tint text-success",
+  warning: "bg-warning-tint text-warning",
+  danger: "bg-danger-tint text-danger",
+  info: "bg-info-tint text-info",
+  neutral: "bg-sunken text-ink-muted",
+};
+
+/** Status colours used across enquiries, applications, evidence and support cases. */
+const STATUS_TONES: Record<string, Tone> = {
+  Submitted: "info",
+  Responded: "brand",
+  "Appointment Proposed": "accent",
+  Confirmed: "success",
+  Completed: "success",
+  "No Show": "danger",
+  Cancelled: "neutral",
+  Declined: "neutral",
+  Draft: "neutral",
+  "Under Review": "info",
+  "More Info Needed": "warning",
+  Approved: "success",
+  Rejected: "danger",
+  Suspended: "danger",
+  Pending: "info",
+  Accepted: "success",
+  Open: "info",
+  Replied: "brand",
+  Resolved: "success",
+  Closed: "neutral",
+  Upcoming: "brand",
+  Snoozed: "accent",
+  Done: "success",
+};
+
+export function Pill({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", TONES[tone])}>
+      {children}
+    </span>
+  );
+}
+
+export function StatusPill({ status }: { status: string }) {
+  return <Pill tone={STATUS_TONES[status] ?? "neutral"}>{status}</Pill>;
+}
+
+export function EmptyState({
+  icon = "paw",
+  title,
+  children,
+  action,
+}: {
+  icon?: IconName;
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-dashed border-line bg-card px-6 py-10 text-center">
+      <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-tint text-brand-text">
+        <Icon name={icon} className="h-6 w-6" />
+      </span>
+      <h2 className="mt-4 text-lg font-semibold text-ink">{title}</h2>
+      {children && <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-muted">{children}</p>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export function Loading({ label = "Loading…" }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-3 py-16 text-ink-muted" role="status">
+      <Spinner /> {label}
+    </div>
+  );
+}
+
+/** Small reassurance note (privacy, "not medical advice", etc.). */
+export function Note({ icon = "info", children }: { icon?: IconName; children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-md bg-sunken px-3.5 py-3 text-sm text-ink-muted">
+      <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0" />
+      <span>{children}</span>
+    </p>
+  );
+}

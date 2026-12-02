@@ -13,6 +13,7 @@ from pyaarepets.utils.validation import clean_text
 
 SYSTEM_FIELDS = ("status", "appointment_on", "provider_reply")
 MESSAGE_LENGTH = (5, 1000)
+PARENT_LINK, PROVIDER_LINK = "/enquiries", "/business/enquiries"
 
 
 class ServiceEnquiry(Document):
@@ -71,7 +72,10 @@ class ServiceEnquiry(Document):
 
 	def after_insert(self):
 		notify(
-			self.provider_user, _("New enquiry for {0}").format(self.service_name or _("your services")), self
+			self.provider_user,
+			_("New enquiry for {0}").format(self.service_name or _("your services")),
+			self,
+			PROVIDER_LINK,
 		)
 
 	def apply_action(self, action: str, actor: str, *, reply: str | None = None, appointment_on=None):
@@ -88,9 +92,8 @@ class ServiceEnquiry(Document):
 			self.appointment_on = get_datetime(appointment_on)
 		with system_update():
 			self.save(ignore_permissions=True)  # callers check who may act on this enquiry
-		recipient = (
-			self.provider_user
-			if actor == PARENT
-			else frappe.db.get_value("Pet Parent", self.pet_parent, "user")
-		)
-		notify(recipient, _("Enquiry update: {0}").format(_(self.status)), self)
+		if actor == PARENT:
+			recipient, link = self.provider_user, PROVIDER_LINK
+		else:
+			recipient, link = frappe.db.get_value("Pet Parent", self.pet_parent, "user"), PARENT_LINK
+		notify(recipient, _("Enquiry update: {0}").format(_(self.status)), self, link)

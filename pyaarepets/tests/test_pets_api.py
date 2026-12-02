@@ -23,6 +23,11 @@ class TestPetsApi(IntegrationTestCase):
 		with self.assertRaises(frappe.DoesNotExistError):
 			pets.get_home()
 
+	def test_pets_need_privacy_consent_first(self):
+		make_pet_parent(login=True, onboarded=False)
+		with self.assertRaises(frappe.ValidationError):
+			pets.save_pet(pet_name="Milo", species="Dog")
+
 	def test_create_update_and_list_pets(self):
 		pet = pets.save_pet(pet_name="Milo", species="Dog", breed="Golden Retriever", status="Archived")
 		self.assertEqual((pet["pet_name"], pet["status"]), ("Milo", "Active"))  # status not settable here
@@ -124,6 +129,7 @@ class TestPassportApi(IntegrationTestCase):
 	def test_public_view_shows_only_chosen_fields(self):
 		info = passport.create_passport_link(self.pet, "7d", share_vaccinations=1, share_phone=0)
 		self.assertTrue(info["expires_on"])
+		self.assertTrue(info["qr_svg"].startswith("<svg"))
 		frappe.set_user("Guest")
 		view = passport.get_public_passport(self.token(info))
 		self.assertTrue(view["available"])

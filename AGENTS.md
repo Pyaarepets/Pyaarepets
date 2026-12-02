@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Canonical operating rules for every AI coding agent (Codex, Copilot, Cursor, Claude, and others) |
 | **Current status** | Active |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-02 |
 | **Dependencies** | [README.md](README.md), [Project Handbook](docs/00_PROJECT_HANDBOOK.md) |
 | **Related** | [CLAUDE.md](CLAUDE.md) mirrors these rules for Claude Code |
 
@@ -20,10 +20,10 @@
 | Auth | Pet Parent signup = email + OTP (Default Outgoing Email Account); login via Email OTP, Frappe email/password (password on Frappe User), Frappe Google; Mobile OTP "coming soon" (D-020) | Accepted |
 | Pet Parent | `Pet Parent` DocType linked 1:1 to Frappe User, Pet Parents only; Service Provider gets its own DocType later; login shows a Pet Parent / Service Provider switch with Service Provider "coming soon" (D-019, D-021) | Accepted |
 | Backend | Frappe Framework **16** + ERPNext **16** (D-003, D-006, D-018); Python 3.14, Node 24 | Accepted |
-| Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/sign-in`, `/signup`, `/my-profile`, `/terms`, `/privacy`); Desk at `/app` (D-022) | Accepted |
+| Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/sign-in`, `/signup`, `/onboarding`, `/home`, `/pets`, `/care`, `/business`, … see `hooks.py`); Desk at `/app` for staff (D-022, D-027) | Accepted |
 | Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
 | API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |
-| Application development | Only FEAT-001 (auth/profile) approved early (D-016). Everything else is **blocked** until the founder approves the finalised blueprint. | Policy |
+| Application development | FEAT-001 (auth/profile, D-016) and FEAT-013 (design v3.1 screens + backend, D-026, approved 2026-12-02) are approved. Anything beyond them still needs founder approval. | Policy |
 | Legacy system | Existing Supabase app, outside this repo, read-only to everyone here | [STATED] |
 | Production access | None granted to agents | Policy |
 

@@ -210,6 +210,7 @@ class ServiceProvider(Document):
 			self.user,
 			_("Your application for {0} is now {1}").format(self.business_name, _(status).lower()),
 			self,
+			"/business",
 		)
 
 	def set_status(self, status: str, reason_code: str | None = None, note: str | None = None):

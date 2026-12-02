@@ -72,3 +72,6 @@ site_config.json
 pyaarepets/public/frontend/
 pyaarepets/www/frontend.html
 frontend/node_modules/
+
+# Redis snapshots (local dev)
+dump.rdb

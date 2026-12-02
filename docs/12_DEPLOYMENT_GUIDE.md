@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Describes environments, local setup, and the release and rollback process |
 | **Current status** | Draft. Local development setup has been validated (2026-11-29). **Nothing has been deployed. No staging or production exists.** |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-02 |
 | **Dependencies** | D-003, D-005 (hosting, pending), D-012, D-015, D-022, [Security](10_SECURITY_GUIDELINES.md) |
 | **Owner** | TBD (DevOps) |
 
@@ -60,6 +60,9 @@ npm run dev                       # http://localhost:3000
 
 Notes:
 
+- In-app notifications and emails are created by background jobs: run a worker (`bench start` does; with `bench serve` also run `bench worker`). The daily reminder job needs the scheduler (`bench --site <site> enable-scheduler`).
+- For the e2e test, start the server with `PYTHONUNBUFFERED=1` when its output goes to a file (`E2E_OTP_LOG`), or the OTP line arrives late.
+- Before go-live: turn on Frappe two-factor login for staff roles (System Manager, Verifier, Support Team) (KI-025).
 - In developer mode, the OTP appears in the `bench start` console as `[PyaarePets DEV ONLY] OTP for +91******3210 is 123456`.
 - The React app (`frontend/`) is built by `bench build` (root `package.json` → `yarn build`). For hot reload: `cd frontend && yarn dev` (port 8080, proxies `/api` to the bench). After changing `website_route_rules`, run `bench --site <site> clear-cache` (KI-023).
 - Frappe picks the site from the Host header. Locally, `bench use <site>` and `serve_default_site` make `localhost` resolve. In production, set `host_name` and DNS so the proxied host maps to the site (KI-013).

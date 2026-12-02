@@ -54,10 +54,11 @@ class IntegrationTestServiceEnquiry(IntegrationTestCase):
 		self.assertEqual(
 			enquiry.provider_user, frappe.db.get_value("Service Provider", enquiry.service_provider, "user")
 		)
-		self.assertTrue(
-			frappe.db.exists(
-				"Notification Log", {"for_user": enquiry.provider_user, "document_name": enquiry.name}
-			)
+		self.assertEqual(
+			frappe.db.get_value(
+				"Notification Log", {"for_user": enquiry.provider_user, "document_name": enquiry.name}, "link"
+			),
+			"/business/enquiries",
 		)
 
 	def test_appointment_flow(self):

@@ -57,12 +57,12 @@ export function SignupDetailsForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-success/10 px-4 py-3 text-sm">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-success-tint px-4 py-3 text-sm">
         <span className="min-w-0 break-all text-success">
           <span aria-hidden="true">✓ </span>
           {ticket.email} verified
         </span>
-        <button type="button" onClick={onRestart} className="shrink-0 font-medium text-ink-500 hover:text-ink-700">
+        <button type="button" onClick={onRestart} className="shrink-0 font-medium text-ink-muted hover:text-ink">
           Change
         </button>
       </div>
@@ -100,7 +100,7 @@ export function SignupDetailsForm({
       />
 
       <div>
-        <label className="flex items-start gap-3 text-sm text-ink-700">
+        <label className="flex items-start gap-3 text-sm text-ink">
           <input
             type="checkbox"
             name="accept_terms"
@@ -109,15 +109,15 @@ export function SignupDetailsForm({
               setAccept(e.target.checked);
               setErrors((errs) => withoutKey(errs, "accept"));
             }}
-            className="mt-0.5 h-5 w-5 rounded accent-brand-500"
+            className="mt-0.5 h-5 w-5 rounded accent-brand"
           />
           <span>
             I agree to the{" "}
-            <Link to="/terms" className="font-medium text-brand-700 underline" target="_blank">
+            <Link to="/terms" className="font-medium text-brand-text underline" target="_blank">
               Terms &amp; Conditions
             </Link>{" "}
             and{" "}
-            <Link to="/privacy" className="font-medium text-brand-700 underline" target="_blank">
+            <Link to="/privacy" className="font-medium text-brand-text underline" target="_blank">
               Privacy Policy
             </Link>
             .
