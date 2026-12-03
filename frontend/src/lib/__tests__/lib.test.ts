@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseFrappeError } from "@/lib/errors";
+import { daysUntil, dueLabel, formatAge, formatDate, formatPrice, formatTime, todayISO } from "@/lib/format";
 import {
   cleanFullName,
   formatMobileForDisplay,
@@ -63,7 +64,7 @@ describe("safeRedirect", () => {
   it.each([null, undefined, "", "https://evil.example", "//evil.example", "/\\evil", "profile"])(
     "rejects %s",
     (p) => {
-      expect(safeRedirect(p)).toBe("/my-profile");
+      expect(safeRedirect(p)).toBe("/home");
     },
   );
 });
@@ -85,5 +86,39 @@ describe("parseFrappeError", () => {
   });
   it("uses message for login errors", () => {
     expect(parseFrappeError({ message: "Invalid login credentials" }, 401).message).toBe("Invalid login credentials");
+  });
+});
+
+describe("formatMobileForDisplay", () => {
+  it("groups Indian mobiles and leaves other numbers as entered", () => {
+    expect(formatMobileForDisplay("+919825000000")).toBe("+91 98250 00000");
+    expect(formatMobileForDisplay("0261 2345678")).toBe("0261 2345678");
+  });
+});
+
+describe("format helpers", () => {
+  const today = new Date(2026, 11, 1); // 1 Dec 2026
+
+  it("dates and due labels", () => {
+    expect(formatDate("2026-12-07")).toBe("7 Dec 2026");
+    expect(formatDate(null)).toBe("");
+    expect(daysUntil("2026-12-07", today)).toBe(6);
+    expect(dueLabel("2026-12-01", today)).toBe("due today");
+    expect(dueLabel("2026-12-02", today)).toBe("due tomorrow");
+    expect(dueLabel("2026-11-29", today)).toBe("overdue by 2 days");
+    expect(dueLabel("2026-12-07", today)).toBe("in 6 days");
+  });
+
+  it("ages, prices and times", () => {
+    expect(formatAge("2023-06-01", today)).toBe("3 yrs");
+    expect(formatAge("2025-12-01", today)).toBe("1 yr");
+    expect(formatAge("2026-09-15", today)).toBe("2 months");
+    expect(formatAge("2026-11-17", today)).toBe("2 weeks");
+    expect(formatPrice(450, 900)).toBe("₹450–₹900");
+    expect(formatPrice(1500)).toBe("₹1,500");
+    expect(formatPrice(null)).toBe("");
+    expect(formatTime("10:00:00")).toBe("10 am");
+    expect(formatTime("20:30:00")).toBe("8:30 pm");
+    expect(todayISO(today)).toBe("2026-12-01");
   });
 });

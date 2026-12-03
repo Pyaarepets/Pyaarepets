@@ -24,10 +24,11 @@ class IntegrationTestPetParent(IntegrationTestCase):
 
 	def make(self, **kw):
 		frappe.set_user("Administrator")
-		user = accounts.create_pet_parent(
+		user = accounts.create_account(
 			kw.get("email") or random_email(),
 			kw.get("full_name", "Asha Patel"),
 			kw.get("mobile") or random_mobile(),
+			accounts.ROLE_PET_PARENT,
 		)
 		return frappe.get_doc("Pet Parent", {"user": user})
 
@@ -45,7 +46,7 @@ class IntegrationTestPetParent(IntegrationTestCase):
 		self.assertEqual(doc.preferred_language, "en")
 		self.assertEqual(doc.email_verified, 1)
 		self.assertEqual(doc.mobile_verified, 0)
-		self.assertTrue(doc.accepted_terms_on)
+		self.assertEqual(doc.state, "Gujarat")
 
 	def test_normalisation(self):
 		doc = self.make(

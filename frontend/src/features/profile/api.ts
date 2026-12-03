@@ -1,6 +1,5 @@
-// Profile API (pyaarepets.api.profile). See docs/08_API_DOCUMENTATION.md.
-import { useFrappeGetCall } from "frappe-react-sdk";
-import { usePostMethod } from "@/lib/frappe";
+// Account and profile API (pyaarepets.api.profile). See docs/08_API_DOCUMENTATION.md.
+import { useGetMethod, usePostMethod } from "@/lib/frappe";
 
 export type LanguageCode = "en" | "hi" | "gu";
 
@@ -9,6 +8,15 @@ export const LANGUAGES: { code: LanguageCode; label: string }[] = [
   { code: "hi", label: "हिन्दी (Hindi)" },
   { code: "gu", label: "ગુજરાતી (Gujarati)" },
 ];
+
+/** Who is logged in: a Pet Parent, a business, or both. */
+export type Account = {
+  user: string;
+  full_name: string;
+  is_pet_parent: boolean;
+  is_provider: boolean;
+  business: string | null;
+};
 
 export type Profile = {
   name: string;
@@ -20,27 +28,31 @@ export type Profile = {
   preferred_language: LanguageCode | null;
   address: string | null;
   city: string | null;
+  state: string | null;
   pincode: string | null;
   profile_image: string | null;
   has_password: boolean;
-  login_methods: { email_otp: boolean; email_password: boolean; google: boolean; mobile_otp: boolean };
+  notify_reminders: boolean;
+  notify_enquiries: boolean;
 };
 
 export type ProfileChanges = Partial<
-  Pick<Profile, "full_name" | "mobile_no" | "address" | "city" | "pincode"> & { preferred_language: LanguageCode }
+  Pick<Profile, "full_name" | "mobile_no" | "address" | "city" | "state" | "pincode" | "notify_reminders" | "notify_enquiries"> & {
+    preferred_language: LanguageCode;
+  }
 >;
 
+const M = "pyaarepets.api.profile.";
 export const PROFILE_METHODS = {
-  getProfile: "pyaarepets.api.profile.get_my_profile",
-  updateProfile: "pyaarepets.api.profile.update_my_profile",
-  setPassword: "pyaarepets.api.profile.set_password",
+  getAccount: `${M}get_account`,
+  getProfile: `${M}get_my_profile`,
+  updateProfile: `${M}update_my_profile`,
+  setPassword: `${M}set_password`,
+  signOutEverywhere: `${M}sign_out_everywhere`,
 } as const;
 
-export const useMyProfile = () =>
-  useFrappeGetCall<{ message: Profile }>(PROFILE_METHODS.getProfile, undefined, PROFILE_METHODS.getProfile, {
-    revalidateOnFocus: false,
-    shouldRetryOnError: false,
-  });
-
+export const useAccount = (enabled = true) => useGetMethod<Account>(PROFILE_METHODS.getAccount, undefined, enabled);
+export const useMyProfile = (enabled = true) => useGetMethod<Profile>(PROFILE_METHODS.getProfile, undefined, enabled);
 export const useUpdateProfile = () => usePostMethod<Profile>(PROFILE_METHODS.updateProfile);
 export const useSetPassword = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.setPassword);
+export const useSignOutEverywhere = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.signOutEverywhere);

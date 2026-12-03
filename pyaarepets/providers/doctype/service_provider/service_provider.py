@@ -1,0 +1,285 @@
+# Copyright (c) 2026, PyaarePets and contributors
+# For license information, please see license.txt
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import add_years, flt, now_datetime, today
+
+from pyaarepets.services.guards import ensure_unchanged, system_update
+from pyaarepets.services.notifications import notify
+from pyaarepets.utils.validation import clean_text, is_valid_pincode
+
+# Set by the verification workflow only.
+SYSTEM_FIELDS = (
+	"status",
+	"submitted_on",
+	"verified_scope",
+	"verified_on",
+	"verified_by",
+	"renewal_due_on",
+	"decision_reason_code",
+	"decision_note",
+)
+REVIEWER_ROLES = frozenset({"Verifier", "System Manager"})
+REASON_CODES = (
+	"DOCUMENT_EXPIRED",
+	"MISSING_DOCUMENT",
+	"ILLEGIBLE_DOCUMENT",
+	"ADDRESS_MISMATCH",
+	"IDENTITY_MISMATCH",
+	"REGISTRATION_INVALID",
+	"REPEATED_COMPLAINTS",
+)
+# decision: (allowed from, new status)
+DECISIONS = {
+	"start_review": ({"Submitted"}, "Under Review"),
+	"approve": ({"Submitted", "Under Review"}, "Approved"),
+	"more_info": ({"Submitted", "Under Review"}, "More Info Needed"),
+	"reject": ({"Submitted", "Under Review"}, "Rejected"),
+	"suspend": ({"Approved"}, "Suspended"),
+	"reinstate": ({"Suspended"}, "Approved"),
+}
+EDITABLE_STATUSES = frozenset({"Draft", "More Info Needed"})
+MIN_REASON_LENGTH = 5
+
+
+class ServiceProvider(Document):
+	# begin: auto-generated types
+	# This code is auto-generated. Do not modify anything in this block.
+
+	from typing import TYPE_CHECKING
+
+	if TYPE_CHECKING:
+		from frappe.types import DF
+
+		from pyaarepets.providers.doctype.service_provider_evidence.service_provider_evidence import (
+			ServiceProviderEvidence,
+		)
+		from pyaarepets.providers.doctype.service_provider_hours.service_provider_hours import (
+			ServiceProviderHours,
+		)
+		from pyaarepets.providers.doctype.service_provider_rate.service_provider_rate import (
+			ServiceProviderRate,
+		)
+		from pyaarepets.providers.doctype.service_provider_service.service_provider_service import (
+			ServiceProviderService,
+		)
+		from pyaarepets.providers.doctype.service_provider_verification_log.service_provider_verification_log import (
+			ServiceProviderVerificationLog,
+		)
+
+		accepting_enquiries: DF.Check
+		address: DF.SmallText | None
+		area: DF.Data
+		areas_served: DF.Data | None
+		assigned_verifier: DF.Link | None
+		business_name: DF.Data
+		category: DF.Link
+		city: DF.Data | None
+		decision_note: DF.SmallText | None
+		decision_reason_code: DF.Data | None
+		description: DF.SmallText | None
+		email: DF.Data | None
+		evidence: DF.Table[ServiceProviderEvidence]
+		hours: DF.Table[ServiceProviderHours]
+		naming_series: DF.Literal["SP-.YYYY.-"]
+		phone: DF.Data
+		photo: DF.AttachImage | None
+		pincode: DF.Data | None
+		rates: DF.Table[ServiceProviderRate]
+		renewal_due_on: DF.Date | None
+		services: DF.Table[ServiceProviderService]
+		state: DF.Literal[
+			"Andaman and Nicobar Islands",
+			"Andhra Pradesh",
+			"Arunachal Pradesh",
+			"Assam",
+			"Bihar",
+			"Chandigarh",
+			"Chhattisgarh",
+			"Dadra and Nagar Haveli and Daman and Diu",
+			"Delhi",
+			"Goa",
+			"Gujarat",
+			"Haryana",
+			"Himachal Pradesh",
+			"Jammu and Kashmir",
+			"Jharkhand",
+			"Karnataka",
+			"Kerala",
+			"Ladakh",
+			"Lakshadweep Islands",
+			"Madhya Pradesh",
+			"Maharashtra",
+			"Manipur",
+			"Meghalaya",
+			"Mizoram",
+			"Nagaland",
+			"Odisha",
+			"Puducherry",
+			"Punjab",
+			"Rajasthan",
+			"Sikkim",
+			"Tamil Nadu",
+			"Telangana",
+			"Tripura",
+			"Uttar Pradesh",
+			"Uttarakhand",
+			"West Bengal",
+		]
+		status: DF.Literal[
+			"Draft", "Submitted", "Under Review", "More Info Needed", "Approved", "Rejected", "Suspended"
+		]
+		submitted_on: DF.Datetime | None
+		user: DF.Link
+		verification_history: DF.Table[ServiceProviderVerificationLog]
+		verified_by: DF.Link | None
+		verified_on: DF.Date | None
+		verified_scope: DF.SmallText | None
+	# end: auto-generated types
+
+	def before_insert(self):
+		self.user = self.user or frappe.session.user
+		self.status = "Draft"
+		if not self.evidence:
+			self.load_evidence_checklist()
+
+	def validate(self):
+		self.business_name = clean_text(self.business_name)
+		if not 2 <= len(self.business_name) <= 100:
+			frappe.throw(_("Business name must be between 2 and 100 characters."))
+		self.area = clean_text(self.area)
+		self.pincode = (self.pincode or "").strip() or None
+		if self.pincode and not is_valid_pincode(self.pincode):
+			frappe.throw(_("Enter a valid 6-digit pincode."), title=_("Invalid Pincode"))
+		if self.has_value_changed("category") and self.status not in EDITABLE_STATUSES:
+			frappe.throw(_("The category can't change after the application is submitted."))
+		ensure_unchanged(self, SYSTEM_FIELDS)
+		self.validate_evidence_review()
+		self.validate_services()
+		self.validate_rates()
+		self.validate_hours()
+
+	def load_evidence_checklist(self):
+		for row in frappe.get_doc("Service Category", self.category).evidence:
+			self.append(
+				"evidence",
+				{
+					"evidence_name": row.evidence_name,
+					"is_mandatory": row.is_mandatory,
+					"review_status": "Pending",
+				},
+			)
+
+	def validate_evidence_review(self):
+		"""Only reviewers mark evidence; a newly uploaded file goes back to Pending."""
+		before = self.get_doc_before_save()
+		old = {row.name: row for row in before.evidence} if before else {}
+		is_reviewer = bool(REVIEWER_ROLES & set(frappe.get_roles())) or frappe.flags.pyaarepets_system_update
+		for row in self.evidence:
+			previous = old.get(row.name)
+			if previous and previous.file != row.file:
+				row.review_status, row.reviewer_note = "Pending", None
+			elif not is_reviewer and _review(row) != (_review(previous) if previous else ("Pending", None)):
+				frappe.throw(_("Only the verification team can review evidence."))
+
+	def validate_services(self):
+		services = [row.service for row in self.services]
+		if len(services) != len(set(services)):
+			frappe.throw(_("Each service can be listed only once."))
+		for row in self.services:
+			if flt(row.price_from) < 0 or (row.price_to and flt(row.price_to) < flt(row.price_from)):
+				frappe.throw(_("Check the price range for {0}.").format(row.service))
+
+	def validate_rates(self):
+		offered = {row.service for row in self.services}
+		seen = set()
+		for row in self.rates:
+			key = (row.service, row.breed or "")
+			if row.service not in offered:
+				frappe.throw(_("Add {0} to your services before pricing it.").format(row.service))
+			if key in seen:
+				frappe.throw(
+					_("{0} for {1} is already on the rate card.").format(
+						row.service, row.breed or _("all breeds")
+					)
+				)
+			if flt(row.amount) <= 0:
+				frappe.throw(_("Enter a price for {0}.").format(row.service))
+			seen.add(key)
+
+	def validate_hours(self):
+		days = [row.day for row in self.hours]
+		if len(days) != len(set(days)):
+			frappe.throw(_("Each day can appear only once in opening hours."))
+		for row in self.hours:
+			if row.is_closed:
+				row.opens_at = row.closes_at = None
+			elif not (row.opens_at and row.closes_at) or str(row.closes_at) <= str(row.opens_at):
+				frappe.throw(_("{0}: closing time must be after opening time.").format(_(row.day)))
+
+	def missing_evidence(self) -> list[str]:
+		return [row.evidence_name for row in self.evidence if row.is_mandatory and not row.file]
+
+	def submit_for_review(self):
+		if self.status not in EDITABLE_STATUSES:
+			frappe.throw(_("This application has already been submitted."))
+		if missing := self.missing_evidence():
+			frappe.throw(_("Upload these documents first: {0}").format(", ".join(missing)))
+		self.set_status("Submitted", note=_("Application submitted"))
+		self.submitted_on = now_datetime()
+		with system_update():
+			self.save()
+
+	@frappe.whitelist()
+	def record_decision(self, decision: str, note: str, reason_code: str | None = None):
+		"""Verifier decision (AD-05); every decision needs a written reason and is kept in the history."""
+		if not REVIEWER_ROLES & set(frappe.get_roles()):
+			frappe.throw(_("Only the verification team can make this decision."), frappe.PermissionError)
+		if decision not in DECISIONS:
+			frappe.throw(_("Unknown decision."))
+		allowed_from, status = DECISIONS[decision]
+		if self.status not in allowed_from:
+			frappe.throw(_("A {0} application can't be changed that way.").format(_(self.status)))
+		note = clean_text(note)
+		if decision != "start_review" and len(note) < MIN_REASON_LENGTH:
+			frappe.throw(_("Write the reason (at least {0} characters).").format(MIN_REASON_LENGTH))
+		if decision in ("more_info", "reject", "suspend") and reason_code not in REASON_CODES:
+			frappe.throw(_("Choose a reason code."))
+
+		if decision == "approve":
+			self.verified_scope = note
+			self.verified_on = today()
+			self.verified_by = frappe.session.user
+			self.renewal_due_on = add_years(today(), 1)
+		if decision in ("start_review", "approve"):
+			self.assigned_verifier = self.assigned_verifier or frappe.session.user
+		self.decision_reason_code = reason_code if decision != "approve" else None
+		self.decision_note = note or None
+		self.set_status(status, reason_code=self.decision_reason_code, note=note)
+		with system_update():
+			self.save()
+		notify(
+			self.user,
+			_("Your application for {0} is now {1}").format(self.business_name, _(status).lower()),
+			self,
+			"/business",
+		)
+
+	def set_status(self, status: str, reason_code: str | None = None, note: str | None = None):
+		self.status = status
+		self.append(
+			"verification_history",
+			{
+				"status": status,
+				"reason_code": reason_code,
+				"note": note,
+				"changed_by": frappe.session.user,
+				"changed_on": now_datetime(),
+			},
+		)
+
+
+def _review(row) -> tuple[str, str | None]:
+	return row.review_status or "Pending", row.reviewer_note or None

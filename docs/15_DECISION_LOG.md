@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Records significant product and technical decisions (ADR-style), including pending ones |
 | **Current status** | Active |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | All docs |
 | **Owner** | Technical Architect (TBD) |
 
@@ -51,6 +51,17 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-023 | SEO: public pages as Frappe server-rendered web pages (sitemap/meta built in); React app only for logged-in/interactive pages; no Next.js | **Accepted** | 2026-11-29 | Founder |
 | D-024 | React code organised in feature folders, each with its own `api.ts` (not one global API file) | **Accepted** | 2026-11-29 | Founder |
 | D-025 | Our React login page moves to **`/sign-in`**; `/login` goes back to Frappe's standard page so staff (e.g. Administrator) can reach Desk at `/app` | **Accepted** | 2026-11-29 | Founder |
+| D-026 | Build the M1.1 v3.1 design (screens + backend) on the accepted Frappe 16 + ERPNext 16 + React stack; the handover's Next.js/NestJS M2 proposal is not adopted | **Accepted** | 2026-12-02 | Founder |
+| D-027 | Verifier, support and super-admin work happens in Frappe Desk (Service Provider form decisions, ERPNext Issue, standard lists/reports) instead of custom React admin screens | **Accepted** | 2026-12-03 | Founder ("I will use Frappe pages only") |
+| D-028 | Support cases and listing reports are ERPNext **Issues** | Provisional | 2026-12-02 | CTO, awaiting founder review |
+| D-029 | After sign-in, users land on the Home dashboard `/home` (was `/my-profile`); businesses land on `/business`. The onboarding step was removed by D-032 | **Accepted** | 2026-12-02 | Founder (design v3.1) |
+| D-030 | Pet photos are public files so a passport link can show them; all other pet data, documents and evidence are private | Provisional | 2026-12-02 | CTO, awaiting founder review |
+| D-031 | REST first: plain reads/writes use Frappe's `/api/resource`; custom whitelisted methods only for actions (sign-up, passport, enquiry status, submit, inbox, support) | **Accepted** | 2026-12-03 | Founder |
+| D-032 | Consent is not stored: the Terms checkbox is required on the sign-up page only; onboarding and the consent fields were removed | **Accepted** | 2026-12-03 | Founder |
+| D-033 | Account type chosen at sign-up (Pet Parent / pet-care business), and a Pet Parent can still "List your business" later; one login for both | **Accepted** | 2026-12-03 | Founder |
+| D-034 | Breed and Service are master DocTypes (maintained in Desk); pet breed, provider services, enquiries and the provider **rate card** (service × breed or all breeds × amount) link to them | **Accepted** | 2026-12-03 | Founder |
+| D-035 | No `ignore_permissions` except creating the User at sign-up and adding the Service Provider role; every other write runs with the user's permissions | **Accepted** | 2026-12-03 | Founder |
+| D-036 | State is a dropdown using India Compliance's state list (GST-only entries left out); City stays free text. India Compliance itself is not installed | **Accepted** | 2026-12-03 | Founder |
 
 ## 5. Decision Records
 
@@ -250,6 +261,19 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Status:** Accepted (2026-11-29), by the founder ("don't make all backend calls in one file").
 - **Decision:** `frontend/src/features/<feature>/{api.ts, components/, pages/, __tests__/}`; shared UI in `components/`, shared helpers in `lib/`.
 
+### D-026: Build design v3.1 on Frappe + React
+
+- **Status:** Accepted (2026-12-02), by the founder: "use this document and create these designs, and as per the design create backend DocTypes and fields… Frappe and ERPNext version 16". The founder also answered "yes" to staying on Frappe + React and to starting with the pet-parent slice.
+- **Context:** The handover PDF (29 Nov 2026) proposes a new Next.js / NestJS / Cloud SQL platform (M2). This repo had already accepted Frappe + React (D-003, D-022, D-023).
+- **Decision:** Implement the v3.1 screens and their data model in this repo (FEAT-013). For this task the founder waived the per-screen approval rule (CLAUDE.md §15); all other rules (tests, Frappe standards, no deployment) still applied.
+- **Consequences:** M2 infrastructure items in the handover (Terraform, Cloud Run, Identity Platform) are not part of this stack. Admin screens follow D-027.
+
+### D-027 / D-028 / D-030 (provisional, need founder review)
+
+- **D-027:** Frappe Desk already gives staff lists, filters, forms, audit (Version / track changes) and two-factor login, so building separate React admin screens would duplicate it. Verifiers decide on the Service Provider form (buttons call `record_decision`, which requires a reason).
+- **D-028:** ERPNext's Issue (with Issue Types) is the standard support ticket; the Support Team role already exists.
+- **D-030:** Without public photos a passport link could not show the pet. Risk is low (a pet photo); everything else stays private. Alternative: serve the photo through the passport token (more code).
+
 ## 6. Template
 
 ```markdown
@@ -264,7 +288,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 
 ## 7. Pending Decisions
 
-D-004, D-005, D-010, D-015; founder review of the provisional D-013 and D-014; and founder session Topics 5 (remaining parts) to 17.
+D-004, D-005, D-010, D-015; founder review of the provisional D-013, D-014, D-028 and D-030; and founder session Topics 5 (remaining parts) to 17.
 
 ## 8. Related Documents
 

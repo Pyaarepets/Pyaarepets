@@ -1,0 +1,101 @@
+import type { ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Icon, type IconName } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
+import { cx } from "@/lib/cx";
+
+type NavItem = { to: string; label: string; icon: IconName; end?: boolean };
+
+const PARENT_NAV: NavItem[] = [
+  { to: "/home", label: "Home", icon: "home" },
+  { to: "/pets", label: "Pets", icon: "paw" },
+  { to: "/care", label: "Find care", icon: "search" },
+  { to: "/enquiries", label: "Enquiries", icon: "chat" },
+  { to: "/account", label: "Account", icon: "user" },
+];
+
+const BUSINESS_NAV: NavItem[] = [
+  { to: "/business", label: "Dashboard", icon: "store", end: true },
+  { to: "/business/listing", label: "Listing", icon: "file" },
+  { to: "/business/enquiries", label: "Enquiries", icon: "chat" },
+  { to: "/account", label: "Account", icon: "user" },
+];
+
+/** Signed-in layout: side rail on desktop, bottom tabs on phones. Businesses get their own tabs. */
+export function AppShell({ account, children }: { account: { is_pet_parent: boolean }; children: ReactNode }) {
+  const { pathname } = useLocation();
+  const nav = pathname.startsWith("/business") || !account.is_pet_parent ? BUSINESS_NAV : PARENT_NAV;
+  const link = (item: NavItem, compact: boolean) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) =>
+        cx(
+          "flex items-center rounded-xl font-semibold transition",
+          compact ? "flex-1 flex-col gap-0.5 py-2 text-[11px]" : "gap-3 px-3 py-2.5 text-[15px]",
+          isActive ? "text-brand-text" : "text-ink-muted hover:text-ink",
+          isActive && !compact && "bg-brand-tint",
+        )
+      }
+    >
+      <Icon name={item.icon} className={compact ? "h-6 w-6" : "h-5 w-5"} />
+      {item.label}
+    </NavLink>
+  );
+
+  return (
+    <div className="min-h-dvh md:grid md:grid-cols-[232px_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-card px-4 py-6 md:flex">
+        <Logo />
+        <nav aria-label="Main" className="flex flex-col gap-1">
+          {nav.map((item) => link(item, false))}
+        </nav>
+      </aside>
+      <div className="pb-24 md:pb-10">{children}</div>
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {nav.map((item) => link(item, true))}
+      </nav>
+    </div>
+  );
+}
+
+/** Page title bar: optional back link, title, subtitle and an action on the right. */
+export function TopBar({
+  title,
+  subtitle,
+  back,
+  action,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  back?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="mx-auto flex max-w-4xl items-start gap-3 px-4 pb-2 pt-6 sm:px-6">
+      {back && (
+        <Link
+          to={back}
+          aria-label="Back"
+          className="-ml-2 mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+        >
+          <Icon name="back" />
+        </Link>
+      )}
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-2xl font-bold tracking-tight text-ink">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </header>
+  );
+}
+
+/** Page body with the shared max width and spacing. */
+export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
+  return <main className={cx("mx-auto max-w-4xl space-y-6 px-4 py-4 sm:px-6", className)}>{children}</main>;
+}

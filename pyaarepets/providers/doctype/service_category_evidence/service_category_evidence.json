@@ -1,0 +1,61 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-02 22:14:14.874688",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "evidence_name",
+  "description",
+  "validity",
+  "is_mandatory"
+ ],
+ "fields": [
+  {
+   "fieldname": "evidence_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Evidence",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Accepted Documents"
+  },
+  {
+   "fieldname": "validity",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Validity",
+   "length": 60
+  },
+  {
+   "default": "1",
+   "fieldname": "is_mandatory",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Required"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-02 22:14:14.874688",
+ "modified_by": "Administrator",
+ "module": "Providers",
+ "name": "Service Category Evidence",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

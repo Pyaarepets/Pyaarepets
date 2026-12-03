@@ -2,15 +2,59 @@
 
 import frappe
 
-from pyaarepets.services.accounts import END_USER_ROLES
+from pyaarepets.api.support import ISSUE_TYPES
+from pyaarepets.services.accounts import END_USER_ROLES, STAFF_ROLES
+
+_IDENTITY = ("Owner identity", "PAN, passport, driving licence or masked Aadhaar", "Until printed expiry")
+_REGISTRATION = ("Business registration", "GST, Udyam or Shop & Establishment", "3 years")
+_ADDRESS = ("Address proof", "Dated within the last 3 months", "≤ 3 months old")
+_PREMISES = ("Premises photos", "At least 3: outside, reception, service area", "12 months")
+# Pilot categories and evidence checklists from design v3.1 (AD-10). Admins edit them in Desk;
+# this only creates the ones that are missing. Checklist wording is provisional (founder review).
+SERVICE_CATEGORIES = (
+	(
+		"Vet clinic",
+		"પશુ ક્લિનિક",
+		[
+			_IDENTITY,
+			_REGISTRATION,
+			_ADDRESS,
+			_PREMISES,
+			(
+				"Veterinary registration",
+				"Veterinary council registration for each vet",
+				"Until printed expiry",
+			),
+		],
+	),
+	("Grooming", "ગ્રૂમિંગ", [_IDENTITY, _REGISTRATION, _ADDRESS, _PREMISES]),
+	(
+		"Boarding & day-care",
+		"બોર્ડિંગ અને ડે-કેર",
+		[
+			_IDENTITY,
+			_REGISTRATION,
+			_ADDRESS,
+			_PREMISES,
+			("SMC licence", "Surat Municipal Corporation licence for the premises", "Until printed expiry"),
+		],
+	),
+	(
+		"Training",
+		"તાલીમ",
+		[_IDENTITY, ("Training certificate", "Trainer certificate or course record", "3 years")],
+	),
+	("Walking & sitting", "વૉકિંગ અને સિટિંગ", [_IDENTITY, _ADDRESS]),
+)
+CHECKLIST_VERSION = "v2027-01"
+PASSWORD_RESET_LIMIT = 10
 
 
 def ensure_roles() -> None:
-	for role in END_USER_ROLES:
-		if not frappe.db.exists("Role", role):
-			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 0}).insert(
-				ignore_permissions=True
-			)
+	for roles, desk_access in ((END_USER_ROLES, 0), (STAFF_ROLES, 1)):
+		for role in roles:
+			if not frappe.db.exists("Role", role):
+				frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": desk_access}).insert()
 
 
 def hide_erpnext_email_footer() -> None:
@@ -23,19 +67,68 @@ def hide_erpnext_email_footer() -> None:
 	frappe.db.set_default("disable_standard_email_footer", 1)
 
 
+def ensure_issue_types() -> None:
+	"""ERPNext Issue Types used by Help & support and listing reports."""
+	for issue_type in ISSUE_TYPES:
+		if not frappe.db.exists("Issue Type", issue_type):
+			frappe.get_doc({"doctype": "Issue Type", "__newname": issue_type}).insert()
+
+
+def ensure_service_categories() -> None:
+	for order, (name, name_gu, evidence) in enumerate(SERVICE_CATEGORIES, start=1):
+		if frappe.db.exists("Service Category", name):
+			continue
+		frappe.get_doc(
+			{
+				"doctype": "Service Category",
+				"category_name": name,
+				"category_name_gu": name_gu,
+				"sort_order": order,
+				"checklist_version": CHECKLIST_VERSION,
+				"evidence": [
+					{"evidence_name": n, "description": d, "validity": v, "is_mandatory": 1}
+					for n, d, v in evidence
+				],
+			}
+		).insert()
+
+
+def ensure_issue_permissions() -> None:
+	"""Let Pet Parents and businesses raise and read their own support Issues (narrowed in permissions.py)."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role in END_USER_ROLES:
+		if not frappe.db.exists("Custom DocPerm", {"parent": "Issue", "role": role, "permlevel": 0}):
+			add_permission("Issue", role, 0)
+		update_permission_property("Issue", role, 0, "create", 1)
+
+
+def ensure_records() -> None:
+	ensure_roles()
+	ensure_issue_types()
+	ensure_issue_permissions()
+	ensure_service_categories()
+
+
+def set_password_reset_limit() -> None:
+	"""Allow 10 password reset links per hour (Frappe's default of 3 locks out real users)."""
+	frappe.db.set_single_value("System Settings", "password_reset_limit", PASSWORD_RESET_LIMIT)
+
+
 def before_install() -> None:
 	ensure_roles()
 
 
 def after_install() -> None:
-	ensure_roles()
+	ensure_records()
 	# Pet Parent signup happens only through the PyaarePets email-OTP flow. Disable Frappe's
 	# website/OAuth self-signup so nobody can create an account by another route. Existing users
 	# can still log in with email/password or Google.
 	frappe.db.set_single_value("Website Settings", "disable_signup", 1)
 	hide_erpnext_email_footer()
+	set_password_reset_limit()
 
 
 def after_migrate() -> None:
-	ensure_roles()
+	ensure_records()
 	hide_erpnext_email_footer()

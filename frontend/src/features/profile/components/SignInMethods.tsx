@@ -4,22 +4,21 @@ import { Alert, Button, Card, TextField } from "@/components/ui";
 import { useSetPassword, type Profile } from "@/features/profile/api";
 import { cx } from "@/lib/cx";
 import { toFrappeError } from "@/lib/errors";
-import { formatMobileForDisplay } from "@/lib/validation";
 
-function MethodRow({ title, state, detail }: { title: string; state: "on" | "off" | "soon"; detail: string }) {
+function MethodRow({ title, on, detail }: { title: string; on: boolean; detail: string }) {
   return (
     <li className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
         <p className="font-semibold">{title}</p>
-        <p className="break-all text-sm text-ink-500">{detail}</p>
+        <p className="break-all text-sm text-ink-muted">{detail}</p>
       </div>
       <span
         className={cx(
           "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
-          state === "on" ? "bg-success/10 text-success" : "bg-ink-100 text-ink-500",
+          on ? "bg-success-tint text-success" : "bg-sunken text-ink-muted",
         )}
       >
-        {state === "on" ? "On" : state === "soon" ? "Coming soon" : "Off"}
+        {on ? "On" : "Off"}
       </span>
     </li>
   );
@@ -58,18 +57,17 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
   return (
     <Card>
       <h2 className="text-lg font-bold">Sign-in methods</h2>
-      <ul className="mt-2 divide-y divide-ink-100">
-        <MethodRow title="Email OTP" state="on" detail={profile.email} />
-        <MethodRow title="Google" state="on" detail={`Use the Google account for ${profile.email}`} />
+      <ul className="mt-2 divide-y divide-line">
+        <MethodRow title="Email code" on detail={profile.email} />
+        <MethodRow title="Google" on detail={`Use the Google account for ${profile.email}`} />
         <MethodRow
           title="Email & password"
-          state={profile.login_methods.email_password ? "on" : "off"}
+          on={profile.has_password}
           detail={profile.has_password ? profile.email : "Set a password below"}
         />
-        <MethodRow title="Mobile OTP" state="soon" detail={formatMobileForDisplay(profile.mobile_no)} />
       </ul>
 
-      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-ink-100 pt-6 sm:grid-cols-2">
+      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
         <h3 className="font-semibold sm:col-span-2">{profile.has_password ? "Change password" : "Set a password"}</h3>
         {profile.has_password && (
           <TextField

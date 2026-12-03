@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -94,6 +94,29 @@ Web, mobile and integrations use this document to find endpoints without reading
 - **Params:** `new_password` (≥ 8 chars; Frappe password policy applies if enabled), `current_password` (required if a password already exists)
 - Stored on the standard Frappe **User**; afterwards Frappe's `/api/method/login` works with the email + password.
 - **Errors:** 417 too short or weak; 401 wrong current password.
+
+### REST first (FEAT-014)
+
+Plain reads and writes use Frappe's standard REST API, `/api/resource/<DocType>` (through frappe-react-sdk), with the permission hooks narrowing every query to the user's own records:
+Pet, Pet Health Record (with `remind_on_due`), Pet Reminder, File (pet documents), Breed, Service, Service Provider (details, services, rate card, hours, evidence), Service Enquiry (create, list, internal note). Uploads use Frappe's `upload_file`.
+
+Custom methods remain only for actions REST can't express:
+
+| Module | Method | Purpose |
+|---|---|---|
+| `pyaarepets.api.auth` | `send_otp`, `verify_otp`, `complete_signup` (`account_type`: Pet Parent / Service Provider), `get_social_login_providers` (guest) | Sign-up and email-code login for both account types |
+| Frappe standard | `frappe.core.doctype.user.user.reset_password` / `update_password` | Forgot and reset password (React pages `/forgot-password`, `/update-password`) |
+| `pyaarepets.api.profile` | `get_account`, `get_my_profile`, `update_my_profile`, `set_password`, `sign_out_everywhere` | Account type for the app shell; profile combines User + Pet Parent |
+| `pyaarepets.api.pets` | `get_home` (GET) | Home dashboard in one request |
+| `pyaarepets.api.passport` | `get_passport`, `create_passport_link`, `revoke_passport_link`, `get_public_passport` (guest, 30/min) | Share links, QR SVG, public view |
+| `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search is two queries; detail includes the rate card |
+| | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |
+| `pyaarepets.api.provider` | `enable_business`, `submit_application`, `list_business_enquiries` | Role for "List your business", submit for review, inbox with only the details the parent shared |
+| `pyaarepets.api.support` | `create_case`, `report_listing`, `list_my_cases` | ERPNext Issues, created with the user's own permissions |
+| Frappe standard | Notification Log `get_notification_logs` / `mark_all_as_read` / `mark_as_read` | Notifications |
+| Desk | `Service Provider.record_decision` | Verifier decisions with a reason |
+
+Removed in FEAT-014 (replaced by REST): `pets.list_pets/get_pet/save_pet/set_pet_status/delete_pet/list_records/add_record/delete_record/list_documents/delete_document/list_reminders/save_reminder/set_reminder_status/delete_reminder`, `care.send_enquiry/list_my_enquiries/update_my_enquiry`, `provider.get_my_business/save_business/save_services/save_hours/attach_evidence/update_business_enquiry/set_internal_note`, `profile.complete_onboarding`.
 
 ## 6. External Services
 

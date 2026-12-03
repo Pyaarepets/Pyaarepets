@@ -82,23 +82,22 @@ async function shot(page, name) {
     await check("protected /my-profile redirects guests to /sign-in", async () => {
       await page.goto(`${BASE}/my-profile`);
       await page.waitForURL(/\/sign-in\?next=(%2F|\/)my-profile/);
-      await page.getByRole("radio", { name: /Pet Parent/ }).waitFor();
-      await shot(page, "01-login-pet-parent");
+      await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+      await shot(page, "01-login");
     });
 
-    await check("Service Provider and Mobile OTP show 'coming soon'", async () => {
-      await page.getByRole("radio", { name: /Service Provider/ }).click();
-      await page.getByText(/Service Provider login is coming soon/).waitFor();
-      await page.getByRole("radio", { name: /Pet Parent/ }).click();
-      await page.getByRole("tab", { name: /Mobile OTP/ }).click();
-      await page.getByText(/Login with a mobile OTP is coming soon/).waitFor();
-      await page.getByRole("tab", { name: "Email OTP" }).click();
+    await check("one login for every account: email code or password, no mobile or coming-soon options", async () => {
+      await page.getByRole("tab", { name: "Email code" }).waitFor();
+      await page.getByRole("tab", { name: "Password" }).click();
+      await page.getByRole("link", { name: "Forgot password?" }).waitFor();
+      if (await page.getByText(/coming soon/i).count()) throw new Error("coming-soon text shown");
+      await page.getByRole("tab", { name: "Email code" }).click();
     });
 
     await check("login with an unknown email is refused by the server", async () => {
       await page.getByLabel("Email", { exact: true }).fill(email);
       await page.getByRole("button", { name: "Continue" }).click();
-      await page.getByText(/No Pet Parent account found/).waitFor();
+      await page.getByText(/No account found for this email/).waitFor();
       await page.getByRole("link", { name: "Create an account" }).first().click();
       await page.waitForURL(/\/signup/);
       // React Router updates the URL before the new page renders: wait for the page itself.
@@ -135,11 +134,13 @@ async function shot(page, name) {
       await page.locator('input[name="accept_terms"]').check();
       await shot(page, "03-signup-details");
       await page.getByRole("button", { name: "Create account" }).click();
-      await page.waitForURL(/\/my-profile$/);
+      await page.waitForURL(/\/home$/);
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+      await page.goto(`${BASE}/my-profile`);
       await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
       await page.getByText(/^ID PP-\d{4}-\d{5}$/).waitFor();
       await page.getByText("· Verified").waitFor();
-      await page.getByText("· Not verified (coming soon)").waitFor();
+      await page.getByText("· Not verified").waitFor();
     });
 
     await check("profile: email read-only; invalid pincode blocked; changes persist", async () => {
@@ -165,26 +166,27 @@ async function shot(page, name) {
       await shot(page, "04-profile");
     });
 
-    await check("logged in: logo opens home with 'My profile', not Log in / Sign up", async () => {
-      await page.getByRole("link", { name: "PyaarePets home" }).click();
-      await page.getByRole("link", { name: "My profile" }).waitFor();
+    await check("logged in: the landing page shows 'Open PyaarePets', not Log in / Sign up", async () => {
+      await page.goto(`${BASE}/`);
+      await page.getByRole("link", { name: "Open PyaarePets" }).waitFor();
       if (await page.getByRole("link", { name: "Log in" }).count()) throw new Error("Log in shown while logged in");
       if (await page.getByRole("link", { name: "Sign up" }).count()) throw new Error("Sign up shown while logged in");
       if (await page.getByText("Create free account").count()) throw new Error("hero sign-up button still shown");
       await shot(page, "05-home-logged-in");
-      await page.getByRole("link", { name: "My profile" }).click();
-      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      await page.getByRole("link", { name: "Open PyaarePets" }).click();
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
     });
 
-    await check("logged in: /sign-in and /signup go straight to /my-profile", async () => {
+    await check("logged in: /sign-in and /signup go straight to /home", async () => {
       for (const route of ["/sign-in", "/signup"]) {
         await page.goto(`${BASE}${route}`);
-        await page.waitForURL(/\/my-profile$/);
-        await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+        await page.waitForURL(/\/home$/);
+        await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
       }
     });
 
     await check("log out ends the session; home shows Log in / Sign up again", async () => {
+      await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
       await page.goto(`${BASE}/my-profile`);
@@ -203,14 +205,15 @@ async function shot(page, name) {
       await page.getByText("Incorrect email or password.").waitFor();
       await page.getByLabel("Password", { exact: true }).fill(password);
       await page.getByRole("button", { name: "Log in" }).click();
-      await page.waitForURL(/\/my-profile$/);
-      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      await page.waitForURL(/\/home$/);
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
     });
 
     await check("existing Pet Parent logs in with email OTP", async () => {
+      await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
-      await page.getByRole("tab", { name: "Email OTP" }).click();
+      await page.getByRole("tab", { name: "Email code" }).click();
       // Server-side resend cooldown is 5 minutes per email (counted from the signup code).
       await sleep(Math.max(0, signupCodeSentAt + 5 * 60 * 1000 + 2000 - Date.now()));
       await page.getByLabel("Email", { exact: true }).fill(email);
@@ -218,8 +221,8 @@ async function shot(page, name) {
       await page.getByRole("button", { name: "Continue" }).click();
       await page.getByLabel("Code", { exact: true }).fill(await readOtp(email, mark));
       await page.getByRole("button", { name: "Continue" }).click();
-      await page.waitForURL(/\/my-profile$/);
-      await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
+      await page.waitForURL(/\/home$/);
+      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
     });
 
     await check("guest API call to profile is refused by Frappe", async () => {

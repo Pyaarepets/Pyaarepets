@@ -1,0 +1,230 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-12-02 22:27:41.705785",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "pet",
+  "status",
+  "expires_on",
+  "column_break_share",
+  "pet_parent",
+  "revoked_on",
+  "view_count",
+  "last_viewed_on",
+  "fields_section",
+  "share_photo",
+  "share_age",
+  "share_vaccinations",
+  "column_break_fields",
+  "share_deworming",
+  "share_allergies",
+  "share_microchip",
+  "share_phone",
+  "token_section",
+  "token",
+  "token_hash"
+ ],
+ "fields": [
+  {
+   "default": "PSH-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "no_copy": 1,
+   "options": "PSH-.YYYY.-",
+   "print_hide": 1,
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "pet",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Pet",
+   "options": "Pet",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Active\nRevoked",
+   "read_only": 1
+  },
+  {
+   "description": "Empty means the link never expires.",
+   "fieldname": "expires_on",
+   "fieldtype": "Datetime",
+   "label": "Expires On",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_share",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "pet.pet_parent",
+   "fieldname": "pet_parent",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Pet Parent",
+   "options": "Pet Parent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revoked_on",
+   "fieldtype": "Datetime",
+   "label": "Revoked On",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "view_count",
+   "fieldtype": "Int",
+   "label": "Views",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_viewed_on",
+   "fieldtype": "Datetime",
+   "label": "Last Viewed On",
+   "read_only": 1
+  },
+  {
+   "description": "Name, species and breed are always shown. Everything else is private unless ticked.",
+   "fieldname": "fields_section",
+   "fieldtype": "Section Break",
+   "label": "Shared Fields"
+  },
+  {
+   "default": "1",
+   "fieldname": "share_photo",
+   "fieldtype": "Check",
+   "label": "Photo",
+   "set_only_once": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "share_age",
+   "fieldtype": "Check",
+   "label": "Age",
+   "set_only_once": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "share_vaccinations",
+   "fieldtype": "Check",
+   "label": "Vaccinations",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_fields",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "share_deworming",
+   "fieldtype": "Check",
+   "label": "Deworming",
+   "set_only_once": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "share_allergies",
+   "fieldtype": "Check",
+   "label": "Allergies & Conditions",
+   "set_only_once": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "share_microchip",
+   "fieldtype": "Check",
+   "label": "Microchip ID",
+   "set_only_once": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "share_phone",
+   "fieldtype": "Check",
+   "label": "Owner Phone",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "token_section",
+   "fieldtype": "Section Break",
+   "hidden": 1,
+   "label": "Link"
+  },
+  {
+   "fieldname": "token",
+   "fieldtype": "Password",
+   "label": "Token",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "token_hash",
+   "fieldtype": "Data",
+   "label": "Token Hash",
+   "length": 64,
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-03 00:40:38.048733",
+ "modified_by": "Administrator",
+ "module": "Pets",
+ "name": "Pet Passport Share",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Pet Parent",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

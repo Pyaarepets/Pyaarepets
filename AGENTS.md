@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Canonical operating rules for every AI coding agent (Codex, Copilot, Cursor, Claude, and others) |
 | **Current status** | Active |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | [README.md](README.md), [Project Handbook](docs/00_PROJECT_HANDBOOK.md) |
 | **Related** | [CLAUDE.md](CLAUDE.md) mirrors these rules for Claude Code |
 
@@ -20,10 +20,10 @@
 | Auth | Pet Parent signup = email + OTP (Default Outgoing Email Account); login via Email OTP, Frappe email/password (password on Frappe User), Frappe Google; Mobile OTP "coming soon" (D-020) | Accepted |
 | Pet Parent | `Pet Parent` DocType linked 1:1 to Frappe User, Pet Parents only; Service Provider gets its own DocType later; login shows a Pet Parent / Service Provider switch with Service Provider "coming soon" (D-019, D-021) | Accepted |
 | Backend | Frappe Framework **16** + ERPNext **16** (D-003, D-006, D-018); Python 3.14, Node 24 | Accepted |
-| Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/sign-in`, `/signup`, `/my-profile`, `/terms`, `/privacy`); Desk at `/app` (D-022) | Accepted |
+| Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/sign-in`, `/signup`, `/onboarding`, `/home`, `/pets`, `/care`, `/business`, … see `hooks.py`); Desk at `/app` for staff (D-022, D-027) | Accepted |
 | Mobile | React Native + Expo, Android + iOS (D-008) | Accepted |
 | API layer | Shared Frappe REST + custom secure APIs; consistent auth and RBAC for web and mobile (D-009) | Accepted |
-| Application development | Only FEAT-001 (auth/profile) approved early (D-016). Everything else is **blocked** until the founder approves the finalised blueprint. | Policy |
+| Application development | FEAT-001 (auth/profile, D-016), FEAT-013 (design v3.1 screens + backend, D-026) and FEAT-014 (REST-first refactor, account types, rate card; D-031 to D-036) are approved. Anything beyond them still needs founder approval. | Policy |
 | Legacy system | Existing Supabase app, outside this repo, read-only to everyone here | [STATED] |
 | Production access | None granted to agents | Policy |
 
@@ -52,7 +52,7 @@ Before writing any code or docs, read the following, in this order:
 | S5 | Never push directly to `main`. Use branches named per [Handbook §5](docs/00_PROJECT_HANDBOOK.md). |
 | S6 | Do not open PRs, merge, or approve unless a human asks you to. |
 | S7 | Do not fabricate. Unknown information is written as **TBD**. Test results are recorded only when the tests were actually run. |
-| S8 | Do not start application development (Frappe, React, or Expo) beyond what the founder has explicitly approved. Currently that is only FEAT-001 (D-016). |
+| S8 | Do not start application development (Frappe, React, or Expo) beyond what the founder has explicitly approved (currently FEAT-001, FEAT-013, FEAT-014; see §1). |
 | S11 | **Tests are mandatory.** Every change ships with backend and React tests. Run the full suite before the change (baseline "working") and after it, and report both. Never delete, skip or weaken tests to pass. Details: CLAUDE.md §7. |
 | S12 | **Change control.** Any change to an existing, working flow must be described to the founder and confirmed **before** implementation. Details: CLAUDE.md §8. |
 | S13 | **Frappe standards only.** Keep the `bench new-app` layout, create and modify DocTypes through Frappe (never hand-written JSON), use Frappe built-ins (Naming Series, sendmail + Email Queue, enqueue, cache, rate_limiter, permission hooks, patches), and run pre-commit + Frappe semgrep before committing. Details: CLAUDE.md §9. |
@@ -61,6 +61,8 @@ Before writing any code or docs, read the following, in this order:
 | S16 | **KISS, DRY, YAGNI.** Simple, readable code; no duplication; no unused code or speculative features. React code uses feature folders (`frontend/src/features/<feature>/{api.ts, components/, pages/, __tests__/}`); each feature's backend calls are in its own `api.ts` via `frappe-react-sdk`. Public SEO pages are Frappe server-rendered pages (D-023). Details: CLAUDE.md §12. |
 | S17 | **Fix root causes, never symptoms.** No temporary patches. If the cause is configuration outside the code, give the founder the exact steps and still fix whatever in our code hid the problem. Details: CLAUDE.md §14. |
 | S18 | **UI and flow approval first.** Before building or changing any screen, give the founder the step-by-step flow and a text mock-up with exact wording, and wait for an explicit "yes". Build only what was approved; show screenshots after. Details: CLAUDE.md §15. |
+| S19 | **Coding rules for all code.** Build UI from shared components (no duplicated markup or logic); keep screens and wording consistent; write fast code (no queries in loops, batch reads, one request per screen where possible); keep comments short, standard and correct (backend and frontend); use Frappe's REST API (`/api/resource`) for plain reads/writes and whitelisted methods only for actions; follow Frappe's coding standard (github.com/frappe/skills: typed `@frappe.whitelist(methods=[...])`, `has_permission` returns True/False); never use `ignore_permissions` (only exceptions: creating the User at sign-up, granting the Service Provider role); give clear messages for duplicates (email, mobile, "already registered as …"). Details: CLAUDE.md §16. |
+| S20 | **Work token-efficiently.** Read only what the task needs (grep/sed ranges, not whole files; text, not screenshots), batch edits, avoid re-reading unchanged files, run targeted tests while iterating and the full suite once before and once after, and keep replies short. Details: CLAUDE.md §17. |
 | S10 | Never enable `developer_mode` or `pyaarepets_dev_fixed_otp` outside local development. They expose OTPs. |
 | S9 | Business rules and permissions are enforced in the backend. Web and mobile clients must use the shared APIs (D-009). |
 

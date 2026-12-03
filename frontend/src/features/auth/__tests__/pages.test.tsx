@@ -25,31 +25,21 @@ async function enterEmailOtp(submit: string) {
 
 describe("Login page", () => {
 
-  it("defaults to Pet Parent with Email OTP", () => {
+  it("offers email code and password for every account, with no mobile or coming-soon options", () => {
     mockFrappe({ [PROVIDERS]: () => ok([]) });
     renderLogin();
-    expect(screen.getByRole("radio", { name: /Pet Parent/ })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("tab", { name: "Email OTP" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Email code" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Password" })).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Mobile/ })).not.toBeInTheDocument();
   });
 
-  it("Service Provider shows coming soon and no login form", async () => {
+  it("password login links to forgot password", async () => {
     mockFrappe({ [PROVIDERS]: () => ok([]) });
     renderLogin();
-    await userEvent.click(screen.getByRole("radio", { name: /Service Provider/ }));
-    expect(screen.getByText(/Service Provider login is coming soon/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-  });
-
-  it("Mobile OTP is visible but coming soon", async () => {
-    const api = mockFrappe({ [PROVIDERS]: () => ok([]) });
-    renderLogin();
-    const tab = screen.getByRole("tab", { name: /Mobile OTP/ });
-    expect(tab).toHaveTextContent("Soon");
-    await userEvent.click(tab);
-    expect(screen.getByText(/Login with a mobile OTP is coming soon/)).toBeInTheDocument();
-    expect(api.callsTo(SEND)).toHaveLength(0);
+    await userEvent.click(screen.getByRole("tab", { name: "Password" }));
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
   });
 
   it("logs a Pet Parent in with email OTP and goes to `next`", async () => {
@@ -72,7 +62,7 @@ describe("Login page", () => {
     });
     renderLogin("/sign-in?next=https%3A%2F%2Fevil.example");
     await enterEmailOtp("Continue");
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile"));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
   });
 
   it("unknown email shows the error with a sign-up link", async () => {
@@ -132,14 +122,14 @@ describe("Login page", () => {
   });
 });
 
-describe("Signup page (Pet Parent)", () => {
+describe("Signup page", () => {
 
   it("starts with email verification", async () => {
     mockFrappe({});
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     expect(await screen.findByRole("heading", { name: "Create your account" })).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
-    expect(screen.getByText(/Service Provider accounts are coming soon/)).toBeInTheDocument();
+    expect(screen.getByText("For pet parents and pet-care businesses.")).toBeInTheDocument();
   });
 
   it("existing email shows the server error with a login link", async () => {
@@ -177,7 +167,7 @@ describe("Signup page (Pet Parent)", () => {
     expect(screen.queryByText("Enter your full name (2–80 characters).")).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Mobile number"), "9");
     expect(screen.queryByText("Enter a valid 10-digit Indian mobile number.")).not.toBeInTheDocument();
-    expect(screen.getByText(/Mobile verification is coming soon/)).toBeInTheDocument();
+    expect(screen.getByText("Used to reach you about enquiries.")).toBeInTheDocument();
     expect(api.calls).toHaveLength(0);
   });
 
@@ -189,14 +179,27 @@ describe("Signup page (Pet Parent)", () => {
     await userEvent.type(screen.getByLabelText("Mobile number"), "98765 43210");
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile"));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
     expect(api.callsTo(SIGNUP)[0].data).toEqual({
       signup_token: TOKEN,
       full_name: "Asha Patel",
       mobile_no: "+919876543210",
-      accept_terms: 1,
+      account_type: "Pet Parent",
     });
     expect(loadSignupTicket()).toBeNull();
+  });
+
+  it("a pet-care business signs up as a Service Provider and goes to /business", async () => {
+    saveSignupTicket(TOKEN, "kunal@example.com", 600);
+    const api = mockFrappe({ [SIGNUP]: () => ok({ status: "logged_in", user: "kunal@example.com" }) });
+    renderWithProviders(<AppRoutes />, { route: "/signup" });
+    await userEvent.click(await screen.findByRole("radio", { name: "Pet-care business" }));
+    await userEvent.type(screen.getByLabelText("Full name"), "Kunal Desai");
+    await userEvent.type(screen.getByLabelText("Mobile number"), "98250 00001");
+    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/business"));
+    expect(api.callsTo(SIGNUP)[0].data).toMatchObject({ account_type: "Service Provider" });
   });
 
   it("shows server validation errors (e.g. mobile already used)", async () => {

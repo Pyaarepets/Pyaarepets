@@ -1,24 +1,127 @@
-"""Record-level permissions: a Pet Parent can only see and edit their own Pet Parent record."""
+"""Record-level permissions: DocPerm decides the roles, these hooks narrow to each user's own records.
+
+New records without an owner are allowed here; their ``before_insert`` sets the current user as owner.
+"""
 
 import frappe
 
-ADMIN_ROLES = ("System Manager",)
-PET_PARENT_DOCTYPE = "Pet Parent"
+ADMIN_ROLES = frozenset({"System Manager"})
+PROVIDER_STAFF_ROLES = ADMIN_ROLES | {"Verifier", "Support Team"}
 
 
-def _is_admin(user: str) -> bool:
-	return bool(set(ADMIN_ROLES) & set(frappe.get_roles(user)))
+def _has_any_role(user: str, roles: frozenset[str]) -> bool:
+	return bool(roles & set(frappe.get_roles(user)))
+
+
+def _pet_parent_of(user: str) -> str | None:
+	return frappe.db.get_value("Pet Parent", {"user": user}, "name")
+
+
+def _owner_pet_parent(doc) -> str | None:
+	if doc.get("pet_parent"):
+		return doc.pet_parent
+	if doc.get("pet"):
+		return frappe.db.get_value("Pet", doc.pet, "pet_parent")
+	return None
+
+
+def _my_pet_parent_sql(user: str) -> str:
+	return f"(select `name` from `tabPet Parent` where `user` = {frappe.db.escape(user)})"
+
+
+# Pet Parent
 
 
 def pet_parent_has_permission(doc, ptype=None, user=None):
 	user = user or frappe.session.user
-	if _is_admin(user):
-		return True
-	return doc.user == user
+	return _has_any_role(user, ADMIN_ROLES) or doc.user == user
 
 
-def pet_parent_query_conditions(user=None):
+def pet_parent_query_conditions(user=None, doctype=None):
 	user = user or frappe.session.user
-	if _is_admin(user):
+	if _has_any_role(user, ADMIN_ROLES):
 		return ""
-	return f"`tab{PET_PARENT_DOCTYPE}`.`user` = {frappe.db.escape(user)}"
+	return f"`tabPet Parent`.`user` = {frappe.db.escape(user)}"
+
+
+# Pet, Pet Health Record, Pet Reminder, Pet Passport Share
+
+
+def pet_record_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return True
+	mine = _pet_parent_of(user)
+	owner = _owner_pet_parent(doc)
+	return bool(mine) and (owner == mine if owner else doc.is_new())
+
+
+def pet_record_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return ""
+	return f"`tab{doctype}`.`pet_parent` = {_my_pet_parent_sql(user)}"
+
+
+# Service Provider
+
+
+def service_provider_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, PROVIDER_STAFF_ROLES):
+		return True
+	return doc.user == user if doc.get("user") else doc.is_new()
+
+
+def service_provider_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, PROVIDER_STAFF_ROLES):
+		return ""
+	return f"`tabService Provider`.`user` = {frappe.db.escape(user)}"
+
+
+# Service Enquiry: the sending Pet Parent and the receiving provider
+
+
+def service_enquiry_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return True
+	provider_user = doc.get("provider_user") or frappe.db.get_value(
+		"Service Provider", doc.service_provider, "user"
+	)
+	if provider_user == user:
+		return True
+	mine = _pet_parent_of(user)
+	return bool(mine) and _owner_pet_parent(doc) == mine
+
+
+def service_enquiry_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return ""
+	return (
+		f"(`tabService Enquiry`.`provider_user` = {frappe.db.escape(user)}"
+		f" or `tabService Enquiry`.`pet_parent` = {_my_pet_parent_sql(user)})"
+	)
+
+
+# Issue (ERPNext): website users see only the cases they raised; staff keep their DocPerms
+
+
+def _is_website_user(user: str) -> bool:
+	return frappe.db.get_value("User", user, "user_type") == "Website User"
+
+
+def issue_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	if not _is_website_user(user):
+		return True
+	return doc.raised_by == user if doc.get("raised_by") else doc.is_new()
+
+
+def issue_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if not _is_website_user(user):
+		return ""
+	return f"`tabIssue`.`raised_by` = {frappe.db.escape(user)}"

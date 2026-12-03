@@ -14,13 +14,8 @@ from pyaarepets import install, permissions
 from pyaarepets.api import auth, profile
 from pyaarepets.patches.v0_2 import migrate_pyaarepets_profile_to_pet_parent as migration
 from pyaarepets.services import accounts, otp_email, otp_service
-from pyaarepets.tests.utils import random_email, random_mobile
+from pyaarepets.tests.utils import make_pet_parent, random_email, random_mobile
 from pyaarepets.utils.otp import is_valid_otp_format
-
-
-def make_pet_parent() -> str:
-	frappe.set_user("Administrator")
-	return accounts.create_pet_parent(random_email(), "Test Parent", random_mobile())
 
 
 class TestInstall(IntegrationTestCase):
@@ -28,6 +23,22 @@ class TestInstall(IntegrationTestCase):
 		install.ensure_roles()
 		install.ensure_roles()  # idempotent
 		self.assertEqual(frappe.db.get_value("Role", "Pet Parent", "desk_access"), 0)
+		self.assertEqual(frappe.db.get_value("Role", "Service Provider", "desk_access"), 0)
+		self.assertEqual(frappe.db.get_value("Role", "Verifier", "desk_access"), 1)
+
+	def test_issue_types_seeded(self):
+		install.ensure_records()
+		install.ensure_records()  # idempotent
+		for issue_type in ("Enquiries", "Listing Report"):
+			self.assertTrue(frappe.db.exists("Issue Type", issue_type))
+
+	def test_install_and_patch_allow_10_password_reset_links(self):
+		from pyaarepets.pyaarepets.doctype.pet_parent.patches import set_password_reset_limit
+
+		for run in (install.after_install, set_password_reset_limit.execute):
+			frappe.db.set_single_value("System Settings", "password_reset_limit", 3)
+			run()
+			self.assertEqual(frappe.db.get_single_value("System Settings", "password_reset_limit"), 10)
 
 	def test_after_install_disables_frappe_self_signup(self):
 		frappe.db.set_single_value("Website Settings", "disable_signup", 0)
@@ -287,7 +298,7 @@ class TestGoogleSocialLogin(IntegrationTestCase):
 	def test_open_redirect_is_neutralised(self):
 		url = auth.get_social_login_providers("https://evil.example")[0]["auth_url"]
 		state = parse_qs(urlparse(url).query)["state"][0]
-		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/my-profile")
+		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/home")
 
 	def test_disabled_key_hidden(self):
 		frappe.set_user("Administrator")
@@ -345,7 +356,6 @@ class TestMigrationPatch(IntegrationTestCase):
 			"city": "Surat",
 			"pincode": "395007",
 			"preferred_language": "Gujarati",
-			"accepted_terms_on": None,
 		}
 		name = migration.migrate_row(row)
 		doc = frappe.get_doc("Pet Parent", name)
@@ -357,3 +367,30 @@ class TestMigrationPatch(IntegrationTestCase):
 	def test_rows_for_missing_users_are_skipped(self):
 		self.assertIsNone(migration.build_pet_parent({"user": "ghost@example.com"}))
 		self.assertIsNone(migration.build_pet_parent({}))
+
+
+EXPECTED_DOCPERMS = {
+	"Pet": {"Pet Parent": "rwcd"},
+	"Pet Health Record": {"Pet Parent": "rwcd"},
+	"Pet Reminder": {"Pet Parent": "rwcd"},
+	"Pet Passport Share": {"Pet Parent": "rwcd"},
+	"Breed": {"Pet Parent": "r", "Service Provider": "r", "Verifier": "r"},
+	"Service": {"Pet Parent": "r", "Service Provider": "r", "Verifier": "r"},
+	"Service Category": {"Verifier": "r"},
+	"Service Provider": {"Verifier": "rw", "Support Team": "r", "Service Provider": "rwc"},
+	"Service Enquiry": {"Pet Parent": "rwc", "Service Provider": "rw"},
+	"Pet Parent": {"Pet Parent": "rwc"},
+}
+
+
+class TestDocPerms(IntegrationTestCase):
+	"""DocPerm matrix (DocPerm write/create/delete default to 1, so zeros must stay explicit)."""
+
+	def test_role_permissions(self):
+		for doctype, roles in EXPECTED_DOCPERMS.items():
+			actual = {
+				p.role: "".join(f[0] for f in ("read", "write", "create", "delete") if p.get(f))
+				for p in frappe.get_meta(doctype).permissions
+				if p.role != "System Manager" and not p.permlevel
+			}
+			self.assertEqual(actual, roles, doctype)

@@ -8,10 +8,10 @@ import { renderWithProviders } from "@/test/render";
 const at = (route: string) => renderWithProviders(<AppRoutes />, { route });
 
 describe("Sign-in and signup pages when already logged in", () => {
-  it.each(["/sign-in", "/signup"])("%s sends a logged-in user to /my-profile without showing the form", async (route) => {
+  it.each(["/sign-in", "/signup"])("%s sends a logged-in user to /home without showing the form", async (route) => {
     mockFrappe({ ...loggedInAs() });
     at(route);
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile"));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
     expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
   });
 
@@ -24,7 +24,7 @@ describe("Sign-in and signup pages when already logged in", () => {
   it("ignores an unsafe `next`", async () => {
     mockFrappe({ ...loggedInAs() });
     at("/signup?next=https%3A%2F%2Fevil.example");
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile"));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
   });
 
   it.each(["/sign-in", "/signup"])("%s shows the form to a guest", async (route) => {

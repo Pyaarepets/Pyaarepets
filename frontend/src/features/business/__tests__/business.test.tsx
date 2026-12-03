@@ -1,0 +1,210 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { AppRoutes } from "@/App";
+import { renderWithProviders } from "@/test/render";
+import { data, ok, signedInParent, signedInProvider } from "@/test/frappe-mock";
+import { LISTING } from "@/test/fixtures";
+
+const B = "pyaarepets.api.provider.";
+const SP = `Service Provider/${LISTING.name}`;
+const CATEGORIES = { "pyaarepets.api.care.list_categories": () => ok([{ name: "Grooming", category_name_gu: null }]) };
+const evidence = (file: string | null) =>
+  ["Owner identity", "Address proof"].map((evidence_name, i) => ({
+    name: `ev${i}`,
+    evidence_name,
+    file,
+    review_status: "Pending",
+    reviewer_note: null,
+    is_mandatory: 1,
+  }));
+const business = (overrides = {}) => ({
+  ...LISTING,
+  status: "Draft",
+  email: null,
+  address: null,
+  state: "Gujarat",
+  pincode: null,
+  submitted_on: null,
+  renewal_due_on: null,
+  decision_note: null,
+  evidence: evidence(null),
+  verification_history: [],
+  ...overrides,
+});
+const enquiry = (status: string) => ({
+  name: `ENQ-${status}`,
+  pet_name: "Milo",
+  service: "Full groom",
+  message: "Milo needs a full groom.",
+  preferred_time: "Saturday",
+  status,
+  provider_reply: null,
+  internal_note: null,
+  appointment_on: status === "Confirmed" ? "2026-12-07 10:30:00" : null,
+  creation: "2026-12-01 10:00:00",
+  shared: { species: "Dog", breed: "Golden Retriever", parent_name: "Riya Shah", date_of_birth: null, phone: null, records: [] },
+});
+
+describe("Business application", () => {
+  it("a Pet Parent lists a business: role first, then the Service Provider over REST", async () => {
+    const user = userEvent.setup();
+    const api = signedInParent({ ...CATEGORIES, [`${B}enable_business`]: () => ok({ ok: true }), "POST Service Provider": () => data(business()) });
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    await user.click(await screen.findByRole("button", { name: "Start application" }));
+    expect(screen.getByLabelText("Business name")).toHaveAccessibleDescription("Add your business name");
+    await user.type(screen.getByLabelText("Business name"), "Tails Up Pet Spa");
+    await user.selectOptions(screen.getByLabelText("Category"), "Grooming");
+    await user.type(screen.getByLabelText("Phone"), "98250 00001");
+    await user.type(screen.getByLabelText("Area"), "Piplod");
+    await user.click(screen.getByRole("button", { name: "Start application" }));
+    await waitFor(() => expect(api.callsTo("POST Service Provider")).toHaveLength(1));
+    expect(api.callsTo(`${B}enable_business`)).toHaveLength(1);
+    expect(api.callsTo("POST Service Provider")[0].data).toMatchObject({
+      business_name: "Tails Up Pet Spa",
+      category: "Grooming",
+      phone: "+919825000001",
+      area: "Piplod",
+      state: "Gujarat",
+    });
+  });
+
+  it("keeps Submit disabled until every required document is uploaded", async () => {
+    signedInProvider({ ...CATEGORIES, [`GET ${SP}`]: () => data(business()) }, LISTING.name);
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    expect(await screen.findByRole("button", { name: "Submit for review" })).toBeDisabled();
+    expect(screen.getByText("Upload these first: Owner identity, Address proof.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Upload Owner identity")).toBeInTheDocument();
+  });
+
+  it("submits a complete application", async () => {
+    const user = userEvent.setup();
+    const ready = business({ evidence: evidence("/private/files/x.pdf") });
+    const api = signedInProvider(
+      { ...CATEGORIES, [`GET ${SP}`]: () => data(ready), [`${B}submit_application`]: () => ok({ ...ready, status: "Submitted" }) },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    await user.click(await screen.findByRole("button", { name: "Submit for review" }));
+    await waitFor(() => expect(api.callsTo(`${B}submit_application`)[0]?.data).toEqual({ name: LISTING.name }));
+  });
+
+  it("shows a more-information request with the reason and history", async () => {
+    signedInProvider(
+      {
+        ...CATEGORIES,
+        [`GET ${SP}`]: () =>
+          data(
+            business({
+              status: "More Info Needed",
+              decision_note: "Upload an address proof dated within 3 months.",
+              verification_history: [{ status: "More Info Needed", reason_code: "DOCUMENT_EXPIRED", note: "Upload an address proof dated within 3 months.", changed_on: "2026-11-27 10:00:00" }],
+            }),
+          ),
+      },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    const request = (await screen.findByText(/We need one more thing/)).closest("[role=status]");
+    expect(request).toHaveTextContent("Upload an address proof dated within 3 months.");
+    expect(screen.getByText(/DOCUMENT_EXPIRED/)).toBeInTheDocument();
+  });
+});
+
+describe("Approved business", () => {
+  it("dashboard shows the badge, counters and upcoming appointments", async () => {
+    signedInProvider(
+      {
+        [`GET ${SP}`]: () => data(business({ status: "Approved", renewal_due_on: "2027-11-12" })),
+        [`${B}list_business_enquiries`]: () => ok([enquiry("Submitted"), enquiry("Confirmed")]),
+      },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    expect(await screen.findByText(/Verified · reviewed 12 Nov 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/renewal due 12 Nov 2027/)).toBeInTheDocument();
+    expect(await screen.findByText("Milo · Full groom")).toBeInTheDocument();
+  });
+
+  it("replies, proposes a time and saves the internal note over REST", async () => {
+    const user = userEvent.setup();
+    const api = signedInProvider(
+      {
+        [`${B}list_business_enquiries`]: () => ok([enquiry("Submitted")]),
+        "pyaarepets.api.care.update_enquiry": () => ok(enquiry("Responded")),
+        "PUT Service Enquiry/ENQ-Submitted": () => data(enquiry("Submitted")),
+      },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
+    expect(await screen.findByText("1 awaiting your reply")).toBeInTheDocument();
+    expect(screen.getByText("Health records not shared")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    expect(screen.getByText("Write a reply first.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Reply"), "We can hand-dry him.");
+    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    await user.type(screen.getByLabelText("Propose a time (optional)"), "2026-12-07T10:30");
+    await user.click(screen.getByRole("button", { name: "Propose time" }));
+    await user.type(screen.getByLabelText("Internal note"), "Prefers towel dry");
+    await user.click(screen.getByRole("button", { name: "Save note" }));
+    await waitFor(() => expect(api.callsTo("PUT Service Enquiry/ENQ-Submitted")[0]?.data).toEqual({ internal_note: "Prefers towel dry" }));
+    expect(api.callsTo("pyaarepets.api.care.update_enquiry").map((c) => c.data)).toEqual([
+      { name: "ENQ-Submitted", action: "reply", reply: "We can hand-dry him.", appointment_on: null },
+      { name: "ENQ-Submitted", action: "propose", reply: null, appointment_on: "2026-12-07 10:30:00" },
+    ]);
+  });
+
+  it("completes a confirmed appointment", async () => {
+    const user = userEvent.setup();
+    const api = signedInProvider(
+      {
+        [`${B}list_business_enquiries`]: () => ok([enquiry("Confirmed")]),
+        "pyaarepets.api.care.update_enquiry": () => ok(enquiry("Completed")),
+      },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
+    await user.click(await screen.findByRole("tab", { name: "Appointments" }));
+    await user.click(screen.getByRole("button", { name: "Mark completed" }));
+    await waitFor(() => expect(api.callsTo("pyaarepets.api.care.update_enquiry")[0]?.data).toMatchObject({ action: "complete" }));
+  });
+
+  it("listing saves services, the rate card and opening hours over REST", async () => {
+    const user = userEvent.setup();
+    const approved = business({ status: "Approved" });
+    const api = signedInProvider(
+      {
+        ...CATEGORIES,
+        [`GET ${SP}`]: () => data(approved),
+        "GET Service": () => data([{ name: "Full groom" }, { name: "Nail trim" }]),
+        "GET Breed": () => data([{ name: "Golden Retriever", species: "Dog" }, { name: "Indie", species: "Dog" }]),
+        [`PUT ${SP}`]: () => data(approved),
+      },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/listing" });
+    expect(await screen.findByLabelText("Category")).toBeDisabled();
+
+    const services = screen.getByRole("heading", { name: "Services" }).closest("div")!;
+    await user.click(within(services).getByRole("button", { name: "Add service" }));
+    await user.click(within(services).getByRole("button", { name: "Save services" }));
+    expect(within(services).getByText("Each service needs a name and a valid price range.")).toBeInTheDocument();
+    await user.selectOptions(within(services).getAllByLabelText("Service")[1], "Nail trim");
+    await user.click(within(services).getByRole("button", { name: "Save services" }));
+
+    const rates = screen.getByRole("heading", { name: "Rate card" }).closest("div")!;
+    await user.click(within(rates).getByRole("button", { name: "Add row" }));
+    await user.selectOptions(within(rates).getAllByLabelText("Breed")[2], "Indie");
+    await user.type(within(rates).getAllByLabelText("Price")[2], "400");
+    await user.click(within(rates).getByRole("button", { name: "Save rate card" }));
+
+    await user.click(screen.getAllByRole("checkbox", { name: "Closed" })[6]);
+    await user.click(screen.getByRole("button", { name: "Save opening hours" }));
+
+    await waitFor(() => expect(api.callsTo(`PUT ${SP}`)).toHaveLength(3));
+    const [svc, rate, hours] = api.callsTo(`PUT ${SP}`).map((c) => c.data);
+    expect((svc.services as { service: string }[]).map((s) => s.service)).toEqual(["Full groom", "Nail trim"]);
+    expect((rate.rates as { breed: string | null; amount: number }[]).at(-1)).toMatchObject({ breed: "Indie", amount: 400 });
+    expect((hours.hours as { day: string; is_closed: number }[])[6]).toMatchObject({ day: "Sunday", is_closed: 1 });
+  });
+});

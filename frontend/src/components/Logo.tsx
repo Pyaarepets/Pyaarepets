@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 function PawIcon({ className = "h-7 w-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="10" fill="#f05d23" />
+      <rect width="32" height="32" rx="10" fill="#0F766E" />
       <g fill="#fff">
         <ellipse cx="10" cy="12.5" rx="2.4" ry="3" />
         <ellipse cx="22" cy="12.5" rx="2.4" ry="3" />
@@ -19,8 +19,8 @@ export function Logo({ light = false }: { light?: boolean }) {
   return (
     <Link to="/" className="inline-flex items-center gap-2.5" aria-label="PyaarePets home">
       <PawIcon />
-      <span className={`text-lg font-bold tracking-tight ${light ? "text-white" : "text-ink-900"}`}>
-        Pyaare<span className={light ? "text-brand-200" : "text-brand-500"}>Pets</span>
+      <span className={`text-lg font-bold tracking-tight ${light ? "text-white" : "text-ink"}`}>
+        Pyaare<span className={light ? "text-brand-tint" : "text-brand-text"}>Pets</span>
       </span>
     </Link>
   );

@@ -1,0 +1,70 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-02 22:14:15.128334",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "evidence_name",
+  "file",
+  "review_status",
+  "reviewer_note",
+  "is_mandatory"
+ ],
+ "fields": [
+  {
+   "fieldname": "evidence_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Evidence",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "file",
+   "fieldtype": "Attach",
+   "in_list_view": 1,
+   "label": "File"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "review_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Review Status",
+   "options": "Pending\nAccepted\nRejected"
+  },
+  {
+   "fieldname": "reviewer_note",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Reviewer Note"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_mandatory",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Required",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-03 00:40:38.139175",
+ "modified_by": "Administrator",
+ "module": "Providers",
+ "name": "Service Provider Evidence",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

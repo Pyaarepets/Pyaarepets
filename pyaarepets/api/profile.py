@@ -1,4 +1,4 @@
-"""Profile API for the logged-in Pet Parent (web and mobile)."""
+"""Account and Pet Parent profile for the logged-in user (web and mobile)."""
 
 import frappe
 from frappe import _
@@ -6,55 +6,53 @@ from frappe.rate_limiter import rate_limit
 
 from pyaarepets.services import accounts
 
-EDITABLE_FIELDS = ("full_name", "mobile_no", "preferred_language", "address", "city", "pincode")
-PUBLIC_FIELDS = (
-	"name",
+EDITABLE_FIELDS = (
 	"full_name",
-	"email",
-	"email_verified",
 	"mobile_no",
-	"mobile_verified",
 	"preferred_language",
 	"address",
 	"city",
+	"state",
 	"pincode",
+	"notify_reminders",
+	"notify_enquiries",
+)
+PUBLIC_FIELDS = (
+	"name",
+	"email",
+	"email_verified",
+	"mobile_verified",
 	"profile_image",
+	*EDITABLE_FIELDS,
 )
 MIN_PASSWORD_LENGTH = 8
 
 
-def _require_login() -> str:
-	if frappe.session.user in (None, "Guest"):
-		frappe.throw(_("Please log in to continue."), frappe.PermissionError)
-	return frappe.session.user
-
-
-def _get_pet_parent(user: str):
-	name = frappe.db.get_value(accounts.PET_PARENT_DOCTYPE, {"user": user}, "name")
-	if not name:
-		frappe.throw(_("No Pet Parent profile found for this account."), frappe.DoesNotExistError)
-	return frappe.get_doc(accounts.PET_PARENT_DOCTYPE, name)
-
-
 def serialize(doc) -> dict:
 	data = {field: doc.get(field) for field in PUBLIC_FIELDS}
-	data["email_verified"] = bool(doc.email_verified)
-	data["mobile_verified"] = bool(doc.mobile_verified)
-	has_password = accounts.has_password(doc.user)
-	data["has_password"] = has_password
-	data["login_methods"] = {
-		"email_otp": True,
-		"email_password": has_password,
-		"google": True,
-		"mobile_otp": False,  # coming soon (D-015)
-	}
+	for field in ("email_verified", "mobile_verified", "notify_reminders", "notify_enquiries"):
+		data[field] = bool(doc.get(field))
+	data["has_password"] = accounts.has_password(doc.user)
 	return data
 
 
 @frappe.whitelist(methods=["GET"])
+def get_account():
+	"""Who is logged in and which parts of the app they use."""
+	user = accounts.require_login()
+	roles = set(frappe.get_roles(user))
+	return {
+		"user": user,
+		"full_name": frappe.db.get_value("User", user, "full_name"),
+		"is_pet_parent": bool(frappe.db.exists("Pet Parent", {"user": user})),
+		"is_provider": accounts.ROLE_SERVICE_PROVIDER in roles,
+		"business": frappe.db.get_value("Service Provider", {"user": user}, "name"),
+	}
+
+
+@frappe.whitelist(methods=["GET"])
 def get_my_profile():
-	user = _require_login()
-	doc = _get_pet_parent(user)
+	doc = accounts.get_my_pet_parent()
 	doc.check_permission("read")
 	return serialize(doc)
 
@@ -66,18 +64,23 @@ def update_my_profile(
 	preferred_language: str | None = None,
 	address: str | None = None,
 	city: str | None = None,
+	state: str | None = None,
 	pincode: str | None = None,
+	notify_reminders: bool | None = None,
+	notify_enquiries: bool | None = None,
 ):
-	"""Update the logged-in Pet Parent's editable fields. Email is the verified login and cannot change here."""
-	user = _require_login()
-	doc = _get_pet_parent(user)
+	"""Update the profile; the email is the verified login and can't change here."""
+	doc = accounts.get_my_pet_parent()
 	values = {
 		"full_name": full_name,
 		"mobile_no": mobile_no,
 		"preferred_language": preferred_language,
 		"address": address,
 		"city": city,
+		"state": state,
 		"pincode": pincode,
+		"notify_reminders": notify_reminders,
+		"notify_enquiries": notify_enquiries,
 	}
 	changes = {k: v for k, v in values.items() if v is not None and k in EDITABLE_FIELDS}
 	if changes:
@@ -87,13 +90,21 @@ def update_my_profile(
 
 
 @frappe.whitelist(methods=["POST"])
+def sign_out_everywhere():
+	"""End the user's other sessions."""
+	from frappe.sessions import clear_sessions
+
+	clear_sessions(accounts.require_login(), keep_current=True)
+	return {"ok": True}
+
+
+@frappe.whitelist(methods=["POST"])
 @rate_limit(limit=10, seconds=10 * 60)
 def set_password(new_password: str, current_password: str | None = None):
-	"""Set or change the password on the Pet Parent's Frappe User (Frappe's default password store)."""
+	"""Set or change the password on the user's Frappe User."""
 	from frappe.utils.password import check_password, update_password
 
-	user = _require_login()
-	_get_pet_parent(user)  # only Pet Parents use this endpoint
+	user = accounts.require_login()
 
 	if not isinstance(new_password, str) or len(new_password) < MIN_PASSWORD_LENGTH:
 		frappe.throw(_("Password must be at least {0} characters.").format(MIN_PASSWORD_LENGTH))

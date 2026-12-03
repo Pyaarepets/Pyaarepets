@@ -2,16 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fonts from the design package (SIL Open Font License). */
+@font-face { font-family: "Figtree"; font-weight: 400; font-display: swap; src: url("./assets/fonts/figtree-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 500 600; font-display: swap; src: url("./assets/fonts/figtree-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 700 800; font-display: swap; src: url("./assets/fonts/figtree-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans Gujarati"; font-weight: 400 500; font-display: swap; src: url("./assets/fonts/noto-sans-gujarati-gujarati-400-normal.woff2") format("woff2"); unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Noto Sans Gujarati"; font-weight: 600 800; font-display: swap; src: url("./assets/fonts/noto-sans-gujarati-gujarati-600-normal.woff2") format("woff2"); unicode-range: U+0A80-0AFF; }
+
+/* Design v3.1 tokens (RGB triplets for Tailwind's alpha support). */
+:root {
+  color-scheme: light;
+  --surface-page: 250 248 245;
+  --surface-card: 255 255 255;
+  --surface-sunken: 242 238 232;
+  --border-subtle: 230 224 215;
+  --border-strong: 133 126 115;
+  --text-primary: 22 35 58;
+  --text-muted: 78 90 107;
+  --brand: 15 118 110;
+  --brand-deep: 11 79 74;
+  --brand-text: 14 107 100;
+  --brand-tint: 227 241 238;
+  --on-brand: 255 255 255;
+  --accent: 245 158 11;
+  --accent-text: 146 64 14;
+  --accent-tint: 253 241 220;
+  --success: 22 101 52;
+  --success-tint: 231 243 234;
+  --warning: 154 52 18;
+  --warning-tint: 252 234 219;
+  --danger: 185 28 28;
+  --danger-tint: 251 233 231;
+  --info: 29 78 216;
+  --info-tint: 232 238 251;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-page: 22 20 18;
+    --surface-card: 30 27 24;
+    --surface-sunken: 40 36 31;
+    --border-subtle: 52 48 42;
+    --border-strong: 133 125 114;
+    --text-primary: 238 241 245;
+    --text-muted: 180 188 200;
+    --brand: 45 212 191;
+    --brand-deep: 19 78 72;
+    --brand-text: 94 234 212;
+    --brand-tint: 20 48 41;
+    --on-brand: 6 32 29;
+    --accent: 251 191 36;
+    --accent-text: 252 211 77;
+    --accent-tint: 58 44 20;
+    --success: 74 222 128;
+    --success-tint: 20 48 30;
+    --warning: 253 186 116;
+    --warning-tint: 58 36 20;
+    --danger: 248 113 113;
+    --danger-tint: 60 24 24;
+    --info: 147 197 253;
+    --info-tint: 23 37 64;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  @apply bg-cream font-sans text-ink-900 antialiased;
+  @apply bg-page font-sans text-ink antialiased;
 }
 
 :focus-visible {
-  outline: 2px solid theme("colors.brand.500");
+  outline: 2px solid rgb(var(--brand-deep));
   outline-offset: 2px;
 }
 
