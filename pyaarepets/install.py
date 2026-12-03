@@ -47,6 +47,7 @@ SERVICE_CATEGORIES = (
 	("Walking & sitting", "વૉકિંગ અને સિટિંગ", [_IDENTITY, _ADDRESS]),
 )
 CHECKLIST_VERSION = "v2027-01"
+PASSWORD_RESET_LIMIT = 10
 
 
 def ensure_roles() -> None:
@@ -109,6 +110,11 @@ def ensure_records() -> None:
 	ensure_service_categories()
 
 
+def set_password_reset_limit() -> None:
+	"""Allow 10 password reset links per hour (Frappe's default of 3 locks out real users)."""
+	frappe.db.set_single_value("System Settings", "password_reset_limit", PASSWORD_RESET_LIMIT)
+
+
 def before_install() -> None:
 	ensure_roles()
 
@@ -120,6 +126,7 @@ def after_install() -> None:
 	# can still log in with email/password or Google.
 	frappe.db.set_single_value("Website Settings", "disable_signup", 1)
 	hide_erpnext_email_footer()
+	set_password_reset_limit()
 
 
 def after_migrate() -> None:

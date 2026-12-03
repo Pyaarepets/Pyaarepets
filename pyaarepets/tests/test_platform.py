@@ -32,6 +32,14 @@ class TestInstall(IntegrationTestCase):
 		for issue_type in ("Enquiries", "Listing Report"):
 			self.assertTrue(frappe.db.exists("Issue Type", issue_type))
 
+	def test_install_and_patch_allow_10_password_reset_links(self):
+		from pyaarepets.pyaarepets.doctype.pet_parent.patches import set_password_reset_limit
+
+		for run in (install.after_install, set_password_reset_limit.execute):
+			frappe.db.set_single_value("System Settings", "password_reset_limit", 3)
+			run()
+			self.assertEqual(frappe.db.get_single_value("System Settings", "password_reset_limit"), 10)
+
 	def test_after_install_disables_frappe_self_signup(self):
 		frappe.db.set_single_value("Website Settings", "disable_signup", 0)
 		install.after_install()
