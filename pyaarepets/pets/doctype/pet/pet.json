@@ -21,7 +21,13 @@
   "status",
   "photo",
   "identification_section",
-  "microchip_id"
+  "microchip_id",
+  "summary_section",
+  "completeness",
+  "missing_details",
+  "column_break_summary",
+  "latest_weight_kg",
+  "latest_weight_on"
  ],
  "fields": [
   {
@@ -61,10 +67,10 @@
   },
   {
    "fieldname": "breed",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Breed",
-   "length": 60
+   "options": "Breed"
   },
   {
    "default": "Unknown",
@@ -120,6 +126,42 @@
    "fieldtype": "Data",
    "label": "Microchip ID",
    "length": 20
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "summary_section",
+   "fieldtype": "Section Break",
+   "label": "Summary"
+  },
+  {
+   "default": "0",
+   "fieldname": "completeness",
+   "fieldtype": "Percent",
+   "label": "Records Complete",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_details",
+   "fieldtype": "Small Text",
+   "label": "Missing Details",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_summary",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "latest_weight_kg",
+   "fieldtype": "Float",
+   "label": "Latest Weight (kg)",
+   "precision": "3",
+   "read_only": 1
+  },
+  {
+   "fieldname": "latest_weight_on",
+   "fieldtype": "Date",
+   "label": "Latest Weight On",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -127,7 +169,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 22:14:14.422270",
+ "modified": "2026-12-03 00:39:21.435576",
  "modified_by": "Administrator",
  "module": "Pets",
  "name": "Pet",

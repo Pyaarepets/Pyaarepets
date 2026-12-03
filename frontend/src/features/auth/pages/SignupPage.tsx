@@ -19,7 +19,7 @@ export default function SignupPage() {
     return (
       <AuthShell
         title={otpStep === "code" ? "Check your email" : "Create your account"}
-        subtitle={otpStep === "code" ? undefined : "Sign up with your email."}
+        subtitle={otpStep === "code" ? undefined : "For pet parents and pet-care businesses."}
       >
         <OtpForm
           purpose="signup"
@@ -38,9 +38,6 @@ export default function SignupPage() {
             </p>
           }
         />
-        <p className="mt-6 text-sm text-ink-muted">
-          Are you a pet-care business? Service Provider accounts are coming soon.
-        </p>
         <p className="mt-8 text-center text-[15px] text-ink-muted">
           Already have an account?{" "}
           <Link to="/sign-in" className="font-semibold text-brand-text hover:underline">
@@ -60,9 +57,9 @@ export default function SignupPage() {
           setTicket(null);
           setOtpStep("email");
         }}
-        onDone={() => {
+        onDone={(accountType) => {
           clearSignupTicket();
-          hardNavigate(next);
+          hardNavigate(accountType === "Service Provider" ? "/business" : next);
         }}
       />
     </AuthShell>

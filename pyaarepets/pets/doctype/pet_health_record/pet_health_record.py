@@ -31,6 +31,7 @@ class PetHealthRecord(Document):
 		record_type: DF.Literal[
 			"Vaccination", "Deworming", "Vet Visit", "Weight", "Medication", "Allergy / Condition", "Other"
 		]
+		remind_on_due: DF.Check
 		title: DF.Data
 		weight_kg: DF.Float
 	# end: auto-generated types
@@ -44,12 +45,31 @@ class PetHealthRecord(Document):
 			frappe.throw(_("The date can't be in the future."), title=_("Invalid Date"))
 		if self.next_due_date and getdate(self.next_due_date) <= getdate(self.record_date):
 			frappe.throw(_("Next due must be after the record date."), title=_("Invalid Date"))
-		if self.record_type == "Weight":
-			if not 0 < flt(self.weight_kg) <= MAX_WEIGHT_KG:
-				frappe.throw(_("Enter a weight between 0.01 and 200 kg."), title=_("Invalid Weight"))
-		else:
+		if self.record_type != "Weight":
 			self.weight_kg = None
+		elif not 0 < flt(self.weight_kg) <= MAX_WEIGHT_KG:
+			frappe.throw(_("Enter a weight between 0.01 and 200 kg."), title=_("Invalid Weight"))
+		if not self.next_due_date:
+			self.remind_on_due = 0
+
+	def after_insert(self):
+		if self.remind_on_due:
+			frappe.get_doc(
+				{
+					"doctype": "Pet Reminder",
+					"pet": self.pet,
+					"title": self.title,
+					"due_date": self.next_due_date,
+					"health_record": self.name,
+				}
+			).insert()
+
+	def on_update(self):
+		frappe.get_doc("Pet", self.pet).refresh_summary()
 
 	def on_trash(self):
-		# A reminder created from this record outlives it, but no longer points at it.
 		frappe.db.set_value("Pet Reminder", {"health_record": self.name}, "health_record", None)
+
+	def after_delete(self):
+		if not self.flags.deleting_pet:
+			frappe.get_doc("Pet", self.pet).refresh_summary()

@@ -8,7 +8,7 @@ import { cx } from "@/lib/cx";
 import { formatDateTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-/** PP-17 Notifications: unread state, mark all read, open the related page. */
+/** Notifications: unread state, mark all read, open the related page. */
 export default function NotificationsPage() {
   usePageTitle("Notifications");
   const navigate = useNavigate();

@@ -10,12 +10,8 @@ function initials(name: string) {
     .join("");
 }
 
-function VerifiedTag({ verified, soon }: { verified: boolean; soon?: boolean }) {
-  return verified ? (
-    <span className="text-success">· Verified</span>
-  ) : (
-    <span className="text-ink-muted">· Not verified{soon ? " (coming soon)" : ""}</span>
-  );
+function VerifiedTag({ verified }: { verified: boolean }) {
+  return verified ? <span className="text-success">· Verified</span> : <span className="text-ink-muted">· Not verified</span>;
 }
 
 export function ProfileHeader({ profile }: { profile: Profile }) {
@@ -35,7 +31,7 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
             {profile.email} <VerifiedTag verified={profile.email_verified} />
           </li>
           <li>
-            {formatMobileForDisplay(profile.mobile_no)} <VerifiedTag verified={profile.mobile_verified} soon />
+            {formatMobileForDisplay(profile.mobile_no)} <VerifiedTag verified={profile.mobile_verified} />
           </li>
         </ul>
       </div>

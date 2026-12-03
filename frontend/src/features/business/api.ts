@@ -1,15 +1,8 @@
-// The provider's own business (pyaarepets.api.provider). See docs/08_API_DOCUMENTATION.md.
-import type { EnquiryStatus, Listing } from "@/features/care/api";
-import { useGetMethod, usePostMethod } from "@/lib/frappe";
+// The provider's business: Service Provider over REST, plus enable, submit and the enquiry inbox.
+import type { EnquiryStatus, HoursRow, RateRow } from "@/features/care/api";
+import { useDoc, useDocActions, useDocList, useGetMethod, usePostMethod } from "@/lib/frappe";
 
-export type BusinessStatus =
-  | "Draft"
-  | "Submitted"
-  | "Under Review"
-  | "More Info Needed"
-  | "Approved"
-  | "Rejected"
-  | "Suspended";
+export type BusinessStatus = "Draft" | "Submitted" | "Under Review" | "More Info Needed" | "Approved" | "Rejected" | "Suspended";
 
 export type Evidence = {
   name: string;
@@ -17,33 +10,46 @@ export type Evidence = {
   file: string | null;
   review_status: "Pending" | "Accepted" | "Rejected";
   reviewer_note: string | null;
+  is_mandatory: 0 | 1;
 };
 
-export type Business = Listing & {
+export type ServiceRow = { service: string; duration: string | null; price_from: number; price_to: number | null; is_active?: 0 | 1 };
+
+export type Business = {
+  name: string;
+  business_name: string;
+  category: string;
   status: BusinessStatus;
+  accepting_enquiries: 0 | 1;
+  phone: string;
   email: string | null;
+  area: string;
+  areas_served: string | null;
   address: string | null;
   state: string | null;
   pincode: string | null;
-  submitted_on: string | null;
-  renewal_due_on: string | null;
-  decision_reason_code: string | null;
-  decision_note: string | null;
-  missing_evidence: string[];
+  description: string | null;
+  services: ServiceRow[];
+  rates: RateRow[];
+  hours: HoursRow[];
   evidence: Evidence[];
-  history: { status: string; reason_code: string | null; note: string | null; changed_on: string }[];
+  verification_history: { status: string; reason_code: string | null; note: string | null; changed_on: string }[];
+  submitted_on: string | null;
+  verified_scope: string | null;
+  verified_on: string | null;
+  renewal_due_on: string | null;
+  decision_note: string | null;
 };
 
-export type BusinessDetails = Partial<
-  Pick<Business, "business_name" | "category" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries">
+export type BusinessDetails = Pick<
+  Business,
+  "business_name" | "category" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries"
 >;
-export type ServiceRow = Business["services"][number] & { is_active?: 0 | 1 };
-export type HoursRow = Business["hours"][number];
 
-export type BusinessEnquiry = {
+export type InboxEnquiry = {
   name: string;
-  pet: string;
-  service_name: string | null;
+  pet_name: string;
+  service: string | null;
   message: string;
   preferred_time: string | null;
   status: EnquiryStatus;
@@ -52,7 +58,6 @@ export type BusinessEnquiry = {
   appointment_on: string | null;
   creation: string;
   shared: {
-    pet_name: string;
     species: string;
     breed: string | null;
     parent_name: string;
@@ -61,28 +66,19 @@ export type BusinessEnquiry = {
     records: { record_type: string; title: string; record_date: string }[];
   };
 };
-export type ProviderAction = "reply" | "propose" | "decline" | "complete" | "no_show";
+
+export const EDITABLE: BusinessStatus[] = ["Draft", "More Info Needed"];
+export const missingEvidence = (b: Business) => b.evidence.filter((e) => e.is_mandatory && !e.file).map((e) => e.evidence_name);
 
 const M = "pyaarepets.api.provider.";
-export const BUSINESS_METHODS = {
-  get: `${M}get_my_business`,
-  save: `${M}save_business`,
-  services: `${M}save_services`,
-  hours: `${M}save_hours`,
-  evidence: `${M}attach_evidence`,
-  submit: `${M}submit_application`,
-  enquiries: `${M}list_business_enquiries`,
-  updateEnquiry: `${M}update_business_enquiry`,
-  note: `${M}set_internal_note`,
-} as const;
-
-export const useMyBusiness = () => useGetMethod<Business | null>(BUSINESS_METHODS.get);
-export const useSaveBusiness = () => usePostMethod<Business>(BUSINESS_METHODS.save);
-export const useSaveServices = () => usePostMethod<Business>(BUSINESS_METHODS.services);
-export const useSaveHours = () => usePostMethod<Business>(BUSINESS_METHODS.hours);
-export const useAttachEvidence = () => usePostMethod<Business>(BUSINESS_METHODS.evidence);
-export const useSubmitApplication = () => usePostMethod<Business>(BUSINESS_METHODS.submit);
-export const useBusinessEnquiries = (enabled = true) =>
-  useGetMethod<BusinessEnquiry[]>(BUSINESS_METHODS.enquiries, undefined, enabled);
-export const useUpdateBusinessEnquiry = () => usePostMethod<BusinessEnquiry>(BUSINESS_METHODS.updateEnquiry);
-export const useSetInternalNote = () => usePostMethod<{ ok: true }>(BUSINESS_METHODS.note);
+export const useBusiness = (name?: string | null) => useDoc<Business>("Service Provider", name);
+export const useBusinessActions = () => useDocActions<Business>("Service Provider");
+export const useEnableBusiness = () => usePostMethod<{ ok: true }>(`${M}enable_business`);
+export const useSubmitApplication = () => usePostMethod<Business>(`${M}submit_application`);
+export const useBusinessEnquiries = () => useGetMethod<InboxEnquiry[]>(`${M}list_business_enquiries`);
+export const useServices = (category?: string) =>
+  useDocList<{ name: string }>(
+    "Service",
+    { fields: ["name"], filters: [["category", "=", category ?? ""], ["is_active", "=", 1]], orderBy: { field: "name", order: "asc" }, limit: 500 },
+    !!category,
+  );

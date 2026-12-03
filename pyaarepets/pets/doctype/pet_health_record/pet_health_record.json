@@ -19,6 +19,7 @@
   "weight_kg",
   "clinic_or_vet",
   "next_due_date",
+  "remind_on_due",
   "details_section",
   "notes",
   "attachment"
@@ -122,13 +123,20 @@
    "fieldname": "attachment",
    "fieldtype": "Attach",
    "label": "Attachment"
+  },
+  {
+   "default": "0",
+   "depends_on": "next_due_date",
+   "fieldname": "remind_on_due",
+   "fieldtype": "Check",
+   "label": "Remind Me Before It's Due"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 22:14:14.606537",
+ "modified": "2026-12-03 00:39:22.137975",
  "modified_by": "Administrator",
  "module": "Pets",
  "name": "Pet Health Record",

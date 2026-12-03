@@ -61,3 +61,10 @@ export function formatTime(value: string | null | undefined) {
 
 export const todayISO = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** "YYYY-MM-DD" plus `days`. */
+export function addDays(iso: string, days: number) {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return todayISO(d);
+}

@@ -7,7 +7,7 @@ import { ok, signedInParent } from "@/test/frappe-mock";
 
 const S = "pyaarepets.api.support.";
 
-describe("Help & support (PP-18)", () => {
+describe("Help & support", () => {
   it("validates and sends a support case, then lists it", async () => {
     const user = userEvent.setup();
     let cases: unknown[] = [];

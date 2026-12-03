@@ -7,7 +7,7 @@ import { ok, signedInParent } from "@/test/frappe-mock";
 
 const N = "frappe.desk.doctype.notification_log.notification_log.";
 
-describe("Notifications (PP-17)", () => {
+describe("Notifications", () => {
   const logs = [
     { name: "n1", subject: "Milo has a reminder due on 7 Dec 2026", link: "/reminders", read: 0, creation: "2026-12-01 09:00:00" },
     { name: "n2", subject: "Enquiry update: Confirmed", link: "/enquiries", read: 1, creation: "2026-11-30 09:00:00" },

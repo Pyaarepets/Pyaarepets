@@ -3,34 +3,27 @@ import { useFrappeAuth } from "frappe-react-sdk";
 import { AppShell } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Loading } from "@/components/ui";
-import { useMyProfile } from "@/features/profile/api";
+import { useAccount } from "@/features/profile/api";
 
-/**
- * Layout route for signed-in pages. Guests go to /sign-in (and come back afterwards); a Pet Parent
- * who hasn't recorded their privacy choices goes to /onboarding first (PP-01). The server enforces
- * both as well; this only routes people to the right screen.
- */
-export function SignedIn({ bare = false }: { bare?: boolean }) {
+/** Layout route for signed-in pages: guests go to /sign-in, business-only accounts to /business. */
+export function SignedIn() {
   const { pathname, search } = useLocation();
   const { currentUser, isLoading } = useFrappeAuth();
-  const profile = useMyProfile();
+  const { data: account, error } = useAccount(!!currentUser);
 
   if (isLoading) return <Loading />;
   if (!currentUser) return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search)}`} replace />;
-  if (profile.error) {
-    return (
-      <main className="mx-auto max-w-xl px-4 py-16">
-        <ErrorAlert error={profile.error} />
-      </main>
-    );
+  if (error) return <ErrorAlert error={error} />;
+  if (!account) return <Loading />;
+  if (!account.is_pet_parent && !pathname.startsWith("/business") && !SHARED_PAGES.has(pathname)) {
+    return <Navigate to="/business" replace />;
   }
-  const data = profile.data?.message;
-  if (!data) return <Loading />;
-  if (!data.onboarding_complete && !bare) return <Navigate to="/onboarding" replace />;
-  if (bare) return <Outlet />;
   return (
-    <AppShell>
+    <AppShell account={account}>
       <Outlet />
     </AppShell>
   );
 }
+
+/** Pages every account type uses. */
+const SHARED_PAGES = new Set(["/account", "/notifications", "/help"]);

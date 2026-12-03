@@ -3,32 +3,31 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
 import { renderWithProviders } from "@/test/render";
-import { ok, signedInParent } from "@/test/frappe-mock";
+import { data, ok, signedInParent } from "@/test/frappe-mock";
 import { LISTING, PET } from "@/test/fixtures";
 
 const C = "pyaarepets.api.care.";
-const CATEGORIES = [{ name: "Grooming", category_name: "Grooming", category_name_gu: null }];
+const CARD = { ...LISTING, services: undefined, rates: undefined, hours: undefined };
 
-describe("Find care (PP-11)", () => {
+describe("Find care", () => {
   it("lists verified providers and filters by category and area", async () => {
     const user = userEvent.setup();
     const api = signedInParent({
-      [`${C}list_categories`]: () => ok(CATEGORIES),
-      [`${C}search_providers`]: () => ok({ providers: [LISTING], areas: ["Adajan", "Vesu"] }),
+      [`${C}list_categories`]: () => ok([{ name: "Grooming", category_name_gu: null }]),
+      [`${C}search_providers`]: () => ok({ providers: [CARD], areas: ["Adajan", "Vesu"] }),
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });
     expect(await screen.findByText("1 verified result")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Paws & Claws Grooming/ })).toHaveTextContent("Verified · reviewed 12 Nov 2026");
     expect(screen.getByText("₹450–₹900 indicative")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Grooming" }));
+    await user.click(screen.getByRole("radio", { name: "Grooming" }));
     await user.selectOptions(screen.getByLabelText("Area"), "Vesu");
     await waitFor(() => expect(api.callsTo(`${C}search_providers`).at(-1)?.data).toEqual({ category: "Grooming", area: "Vesu" }));
   });
 
   it("shows an empty state that resets the filters", async () => {
     signedInParent({
-      [`${C}list_categories`]: () => ok(CATEGORIES),
+      [`${C}list_categories`]: () => ok([]),
       [`${C}search_providers`]: () => ok({ providers: [], areas: [] }),
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });
@@ -37,34 +36,45 @@ describe("Find care (PP-11)", () => {
   });
 });
 
-describe("Provider details and enquiry (PP-12/13)", () => {
-  it("shows the badge scope, services and hours, and sends an enquiry with chosen sharing", async () => {
+describe("Provider details", () => {
+  it("shows the badge scope, services, hours and the rate card filtered by breed", async () => {
+    const user = userEvent.setup();
+    signedInParent({ [`${C}get_provider`]: () => ok(LISTING) });
+    renderWithProviders(<AppRoutes />, { route: `/care/${LISTING.name}` });
+    expect(await screen.findByText("Business registration and premises reviewed")).toBeInTheDocument();
+    expect(screen.getByText("10 am – 8 pm")).toBeInTheDocument();
+    const card = screen.getByRole("heading", { name: "Rate card" }).closest("div")!;
+    expect(card).toHaveTextContent("All breeds₹450");
+    expect(card).toHaveTextContent("Golden Retriever₹900");
+    await user.selectOptions(screen.getByLabelText("Your pet's breed"), "Golden Retriever");
+    expect(card).toHaveTextContent("Golden Retriever₹900");
+  });
+
+  it("sends an enquiry over REST with the chosen sharing", async () => {
     const user = userEvent.setup();
     const api = signedInParent({
       [`${C}get_provider`]: () => ok(LISTING),
-      "pyaarepets.api.pets.list_pets": () => ok([PET]),
-      [`${C}send_enquiry`]: () => ok({ name: "ENQ-1" }),
+      "GET Pet": () => data([PET]),
+      "POST Service Enquiry": () => data({ name: "ENQ-1" }),
     });
     renderWithProviders(<AppRoutes />, { route: `/care/${LISTING.name}` });
-    expect(await screen.findByText("Business registration and premises reviewed")).toBeInTheDocument();
-    expect(screen.getByText("Full groom")).toBeInTheDocument();
-    expect(screen.getByText("10 am – 8 pm")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Send enquiry" }));
+    await user.click(await screen.findByRole("button", { name: "Send enquiry" }));
     await user.click(await screen.findByRole("button", { name: "Send enquiry" }));
     expect(screen.getByLabelText("Message")).toHaveAccessibleDescription("Write a short message to the provider.");
     await user.type(screen.getByLabelText("Message"), "Milo needs a full groom.");
     await user.click(screen.getByRole("switch", { name: "Vaccinations" }));
     await user.click(screen.getByRole("button", { name: "Send enquiry" }));
-    await waitFor(() => expect(api.callsTo(`${C}send_enquiry`)).toHaveLength(1));
-    expect(api.callsTo(`${C}send_enquiry`)[0].data).toEqual({
+    await waitFor(() => expect(api.callsTo("POST Service Enquiry")).toHaveLength(1));
+    expect(api.callsTo("POST Service Enquiry")[0].data).toEqual({
       service_provider: LISTING.name,
       pet: PET.name,
-      service_name: "Full groom",
+      service: "Full groom",
       message: "Milo needs a full groom.",
       preferred_time: null,
-      share_age: true,
-      share_vaccinations: true,
+      share_age: 1,
+      share_vaccinations: 1,
+      share_allergies: 0,
+      share_phone: 0,
     });
     expect(await screen.findByText(/Enquiry sent to Paws & Claws Grooming/)).toBeInTheDocument();
   });
@@ -89,38 +99,35 @@ describe("Provider details and enquiry (PP-12/13)", () => {
   });
 });
 
-describe("Enquiries and appointments (PP-14/15)", () => {
+describe("Enquiries and appointments", () => {
   const enquiry = {
     name: "ENQ-1",
     service_provider: LISTING.name,
     provider_name: "Paws & Claws Grooming",
-    service_name: "Full groom",
+    service: "Full groom",
     pet: PET.name,
     pet_name: "Milo",
-    message: "Milo needs a full groom.",
-    preferred_time: null,
     status: "Appointment Proposed",
     provider_reply: "We can hand-dry him.",
     appointment_on: "2026-12-07 10:30:00",
     creation: "2026-12-01 10:00:00",
   };
 
-  it("shows the reply and confirms a proposed appointment", async () => {
+  it("lists enquiries over REST and confirms a proposed appointment", async () => {
     const user = userEvent.setup();
     const api = signedInParent({
-      [`${C}list_my_enquiries`]: () => ok([enquiry]),
-      [`${C}update_my_enquiry`]: () => ok({ ...enquiry, status: "Confirmed" }),
+      "GET Service Enquiry": () => data([enquiry]),
+      [`${C}update_enquiry`]: () => ok({ ...enquiry, status: "Confirmed" }),
     });
     renderWithProviders(<AppRoutes />, { route: "/enquiries" });
     expect(await screen.findByText("“We can hand-dry him.”")).toBeInTheDocument();
-    expect(screen.getByText("Appointment Proposed")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Confirm" }));
-    await waitFor(() => expect(api.callsTo(`${C}update_my_enquiry`)[0]?.data).toEqual({ name: "ENQ-1", action: "confirm" }));
+    await waitFor(() => expect(api.callsTo(`${C}update_enquiry`)[0]?.data).toEqual({ name: "ENQ-1", action: "confirm" }));
   });
 
   it("appointments tab hides enquiries without an appointment", async () => {
     const user = userEvent.setup();
-    signedInParent({ [`${C}list_my_enquiries`]: () => ok([{ ...enquiry, status: "Submitted", appointment_on: null }]) });
+    signedInParent({ "GET Service Enquiry": () => data([{ ...enquiry, status: "Submitted", appointment_on: null }]) });
     renderWithProviders(<AppRoutes />, { route: "/enquiries" });
     expect(await screen.findByText("Paws & Claws Grooming")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Appointments" }));

@@ -158,6 +158,7 @@ permission_query_conditions = {
 	"Pet Passport Share": "pyaarepets.permissions.pet_record_query_conditions",
 	"Service Provider": "pyaarepets.permissions.service_provider_query_conditions",
 	"Service Enquiry": "pyaarepets.permissions.service_enquiry_query_conditions",
+	"Issue": "pyaarepets.permissions.issue_query_conditions",
 }
 
 has_permission = {
@@ -168,6 +169,7 @@ has_permission = {
 	"Pet Passport Share": "pyaarepets.permissions.pet_record_has_permission",
 	"Service Provider": "pyaarepets.permissions.service_provider_has_permission",
 	"Service Enquiry": "pyaarepets.permissions.service_enquiry_has_permission",
+	"Issue": "pyaarepets.permissions.issue_has_permission",
 }
 
 # Document Events
@@ -306,10 +308,11 @@ website_route_rules = [
 	{"from_route": "/frontend/<path:app_path>", "to_route": "frontend"},
 	{"from_route": "/sign-in", "to_route": "frontend"},
 	{"from_route": "/signup", "to_route": "frontend"},
+	{"from_route": "/forgot-password", "to_route": "frontend"},
+	{"from_route": "/update-password", "to_route": "frontend"},
 	{"from_route": "/my-profile", "to_route": "frontend"},
 	{"from_route": "/terms", "to_route": "frontend"},
 	{"from_route": "/privacy", "to_route": "frontend"},
-	{"from_route": "/onboarding", "to_route": "frontend"},
 	{"from_route": "/home", "to_route": "frontend"},
 	{"from_route": "/pets/<path:app_path>", "to_route": "frontend"},
 	{"from_route": "/pets", "to_route": "frontend"},

@@ -24,12 +24,6 @@
   "city",
   "state",
   "pincode",
-  "consent_section",
-  "accepted_terms_on",
-  "privacy_accepted_on",
-  "column_break_consent",
-  "marketing_consent",
-  "marketing_consent_on",
   "notifications_section",
   "notify_reminders",
   "notify_enquiries"
@@ -153,17 +147,6 @@
    "length": 6
   },
   {
-   "fieldname": "consent_section",
-   "fieldtype": "Section Break",
-   "label": "Consent"
-  },
-  {
-   "fieldname": "accepted_terms_on",
-   "fieldtype": "Datetime",
-   "label": "Accepted Terms On",
-   "read_only": 1
-  },
-  {
    "default": "PP-.YYYY.-",
    "fieldname": "naming_series",
    "fieldtype": "Select",
@@ -174,28 +157,6 @@
    "print_hide": 1,
    "reqd": 1,
    "set_only_once": 1
-  },
-  {
-   "fieldname": "privacy_accepted_on",
-   "fieldtype": "Datetime",
-   "label": "Accepted Privacy Notice On",
-   "read_only": 1
-  },
-  {
-   "fieldname": "column_break_consent",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "0",
-   "fieldname": "marketing_consent",
-   "fieldtype": "Check",
-   "label": "Product News & Offers"
-  },
-  {
-   "fieldname": "marketing_consent_on",
-   "fieldtype": "Datetime",
-   "label": "Marketing Consent Changed On",
-   "read_only": 1
   },
   {
    "fieldname": "notifications_section",
@@ -219,13 +180,13 @@
    "fieldname": "state",
    "fieldtype": "Select",
    "label": "State",
-   "options": "Andaman and Nicobar Islands\nAndhra Pradesh\nArunachal Pradesh\nAssam\nBihar\nChandigarh\nChhattisgarh\nDadra and Nagar Haveli and Daman and Diu\nDelhi\nGoa\nGujarat\nHaryana\nHimachal Pradesh\nJammu and Kashmir\nJharkhand\nKarnataka\nKerala\nLadakh\nLakshadweep\nMadhya Pradesh\nMaharashtra\nManipur\nMeghalaya\nMizoram\nNagaland\nOdisha\nPuducherry\nPunjab\nRajasthan\nSikkim\nTamil Nadu\nTelangana\nTripura\nUttar Pradesh\nUttarakhand\nWest Bengal"
+   "options": "Andaman and Nicobar Islands\nAndhra Pradesh\nArunachal Pradesh\nAssam\nBihar\nChandigarh\nChhattisgarh\nDadra and Nagar Haveli and Daman and Diu\nDelhi\nGoa\nGujarat\nHaryana\nHimachal Pradesh\nJammu and Kashmir\nJharkhand\nKarnataka\nKerala\nLadakh\nLakshadweep Islands\nMadhya Pradesh\nMaharashtra\nManipur\nMeghalaya\nMizoram\nNagaland\nOdisha\nPuducherry\nPunjab\nRajasthan\nSikkim\nTamil Nadu\nTelangana\nTripura\nUttar Pradesh\nUttarakhand\nWest Bengal"
   }
  ],
  "image_field": "profile_image",
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 23:43:15.648720",
+ "modified": "2026-12-03 00:40:37.838439",
  "modified_by": "Administrator",
  "module": "PyaarePets",
  "name": "Pet Parent",
@@ -245,6 +206,7 @@
    "write": 1
   },
   {
+   "create": 1,
    "read": 1,
    "role": "Pet Parent",
    "write": 1

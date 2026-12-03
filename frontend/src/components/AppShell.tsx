@@ -18,13 +18,13 @@ const BUSINESS_NAV: NavItem[] = [
   { to: "/business", label: "Dashboard", icon: "store", end: true },
   { to: "/business/listing", label: "Listing", icon: "file" },
   { to: "/business/enquiries", label: "Enquiries", icon: "chat" },
-  { to: "/home", label: "Pet parent", icon: "paw" },
+  { to: "/account", label: "Account", icon: "user" },
 ];
 
-/** Layout for signed-in pages: side rail on desktop, bottom tabs on phones (design v3.1). */
-export function AppShell({ children }: { children: ReactNode }) {
+/** Signed-in layout: side rail on desktop, bottom tabs on phones. Businesses get their own tabs. */
+export function AppShell({ account, children }: { account: { is_pet_parent: boolean }; children: ReactNode }) {
   const { pathname } = useLocation();
-  const nav = pathname.startsWith("/business") ? BUSINESS_NAV : PARENT_NAV;
+  const nav = pathname.startsWith("/business") || !account.is_pet_parent ? BUSINESS_NAV : PARENT_NAV;
   const link = (item: NavItem, compact: boolean) => (
     <NavLink
       key={item.to}

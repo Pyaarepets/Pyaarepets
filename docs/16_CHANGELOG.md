@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -23,12 +23,19 @@ No application has been released. Versioning starts at the first release (TBD).
 ### [Unreleased]
 
 #### Added
+- **Sign-up for businesses:** choose "Pet Parent" or "Pet-care business" at sign-up; Pet Parents can still list a business later. One login for both.
+- **Forgot / reset password** pages in the app, using Frappe's own reset email.
+- **Breeds and services lists** (maintained in Desk) and a **rate card** for businesses: price per service and breed (or all breeds), shown to pet parents with a breed filter.
 - **Design v3.1 screens and backend (FEAT-013):** onboarding with privacy consent; Home dashboard; pets (add, edit, archive, delete, photo); health timeline and add-record with reminders; documents; reminders (done, snooze, add); passport sharing with a QR code, expiry, view count and turning links off; a public read-only passport page; Find care with verified badges; provider details, enquiries and listing reports; enquiries and appointments; notifications; help & support; account preferences and "sign out everywhere"; provider application with evidence upload, verification status, dashboard, listing (services, prices, hours) and enquiry inbox.
 - New DocTypes: Pet, Pet Health Record, Pet Reminder, Pet Passport Share, Service Category, Service Provider, Service Enquiry (+ child tables). New roles: Service Provider, Verifier. Pilot service categories and support Issue Types are created on install.
 - Daily reminder job (in-app + email, no health details in emails).
 - Design tokens (teal / amber, warm page, Figtree + Noto Sans Gujarati, dark theme) applied to the whole app.
 
 #### Changed
+- Pets, health records, reminders, documents, business details and enquiries now use Frappe's standard REST API; the custom methods they replace were removed.
+- No more onboarding step or stored consent; the Terms checkbox is checked on the sign-up page only. "Mobile OTP" and "coming soon" texts removed.
+- My profile now sits inside the app with the same navigation as every other page; businesses get their own tabs.
+- Clearer messages when an email or mobile number is already registered (and as which account type).
 - Address now includes **State** (Indian states and union territories, default Gujarat) on the Pet Parent profile and the business form.
 - After sign-in, people land on Home (`/home`) instead of `/my-profile`; new accounts go through `/onboarding` first. The landing page's logged-in button is now "Open PyaarePets".
 

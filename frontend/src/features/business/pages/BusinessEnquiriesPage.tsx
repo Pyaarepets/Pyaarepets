@@ -3,13 +3,8 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { Button, Card, EmptyState, Loading, StatusPill, Tabs, TextAreaField, TextField } from "@/components/ui";
-import {
-  useBusinessEnquiries,
-  useSetInternalNote,
-  useUpdateBusinessEnquiry,
-  type BusinessEnquiry,
-  type ProviderAction,
-} from "@/features/business/api";
+import { useBusinessEnquiries, type InboxEnquiry } from "@/features/business/api";
+import { useEnquiryActions, useUpdateEnquiry, type EnquiryAction } from "@/features/care/api";
 import { cx } from "@/lib/cx";
 import { formatAge, formatDate, formatDateTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -17,7 +12,7 @@ import { formatMobileForDisplay } from "@/lib/validation";
 
 const OPEN = new Set(["Submitted", "Responded", "Appointment Proposed"]);
 
-/** PR-09 enquiry inbox and PR-10 appointments (complete or no-show). */
+/** enquiry inbox and appointments (complete or no-show). */
 export default function BusinessEnquiriesPage() {
   usePageTitle("Enquiries");
   const [tab, setTab] = useState<"inbox" | "appointments">("inbox");
@@ -31,7 +26,7 @@ export default function BusinessEnquiriesPage() {
     <>
       <TopBar title="Enquiries" subtitle={data ? `${awaiting} awaiting your reply` : undefined} back="/business" />
       <PageBody>
-        <Tabs
+        <Tabs<"inbox" | "appointments">
           label="Enquiries"
           value={tab}
           onChange={setTab}
@@ -63,12 +58,12 @@ export default function BusinessEnquiriesPage() {
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-semibold">
-                        {e.shared.parent_name} · {e.shared.pet_name}
+                        {e.shared.parent_name} · {e.pet_name}
                       </span>
                       <StatusPill status={e.status} />
                     </span>
                     <span className="block text-sm text-ink-muted">
-                      {e.service_name ?? "Enquiry"} · {formatDate(e.creation, { year: undefined })}
+                      {e.service ?? "Enquiry"} · {formatDate(e.creation, { year: undefined })}
                     </span>
                   </button>
                 </li>
@@ -82,15 +77,15 @@ export default function BusinessEnquiriesPage() {
   );
 }
 
-function EnquiryDetail({ enquiry: e }: { enquiry: BusinessEnquiry }) {
-  const update = useUpdateBusinessEnquiry();
-  const saveNote = useSetInternalNote();
+function EnquiryDetail({ enquiry: e }: { enquiry: InboxEnquiry }) {
+  const update = useUpdateEnquiry();
+  const notes = useEnquiryActions();
   const [reply, setReply] = useState("");
   const [when, setWhen] = useState("");
   const [note, setNote] = useState(e.internal_note ?? "");
   const [problem, setProblem] = useState("");
 
-  async function act(action: ProviderAction) {
+  async function act(action: EnquiryAction) {
     if (action === "reply" && !reply.trim()) return setProblem("Write a reply first.");
     if (action === "propose" && !when) return setProblem("Choose a date and time to propose.");
     setProblem("");
@@ -109,7 +104,7 @@ function EnquiryDetail({ enquiry: e }: { enquiry: BusinessEnquiry }) {
         <div>
           <h2 className="text-lg font-semibold">{s.parent_name}</h2>
           <p className="text-sm text-ink-muted">
-            {e.service_name ?? "Enquiry"}
+            {e.service ?? "Enquiry"}
             {e.preferred_time && ` · prefers ${e.preferred_time}`}
             {e.appointment_on && ` · ${formatDateTime(e.appointment_on)}`}
           </p>
@@ -118,7 +113,7 @@ function EnquiryDetail({ enquiry: e }: { enquiry: BusinessEnquiry }) {
       </div>
       <section className="rounded-lg bg-sunken p-3 text-sm">
         <p className="font-semibold">
-          {s.pet_name} · {s.species}
+          {e.pet_name} · {s.species}
           {s.breed && ` · ${s.breed}`}
           {s.date_of_birth && ` · ${formatAge(s.date_of_birth)}`}
         </p>
@@ -162,7 +157,7 @@ function EnquiryDetail({ enquiry: e }: { enquiry: BusinessEnquiry }) {
           </Button>
         </div>
       )}
-      <ErrorAlert error={update.error || saveNote.error} />
+      <ErrorAlert error={update.error || notes.error} />
 
       <div className="border-t border-line pt-4">
         <TextAreaField
@@ -172,7 +167,12 @@ function EnquiryDetail({ enquiry: e }: { enquiry: BusinessEnquiry }) {
           onChange={(ev) => setNote(ev.target.value)}
           hint="Only your team sees this."
         />
-        <Button variant="secondary" className="mt-2 h-9 px-3 text-sm" loading={saveNote.loading} onClick={() => saveNote.call({ name: e.name, note }).catch(() => undefined)}>
+        <Button
+          variant="secondary"
+          className="mt-2 h-9 px-3 text-sm"
+          loading={notes.loading}
+          onClick={() => notes.update(e.name, { internal_note: note.trim() || null }).catch(() => undefined)}
+        >
           Save note
         </Button>
       </div>

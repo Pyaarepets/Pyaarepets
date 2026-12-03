@@ -21,7 +21,7 @@ class ServiceProviderService(Document):
 		parenttype: DF.Data
 		price_from: DF.Currency
 		price_to: DF.Currency
-		service_name: DF.Data
+		service: DF.Link
 	# end: auto-generated types
 
 	pass

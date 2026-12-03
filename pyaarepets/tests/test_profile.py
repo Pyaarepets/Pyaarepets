@@ -6,7 +6,7 @@ from frappe.utils.password import check_password
 
 from pyaarepets.api import profile
 from pyaarepets.services import accounts
-from pyaarepets.tests.utils import make_pet_parent, random_mobile
+from pyaarepets.tests.utils import make_pet_parent, make_provider, random_mobile
 
 
 class TestProfile(IntegrationTestCase):
@@ -37,10 +37,8 @@ class TestProfile(IntegrationTestCase):
 		self.assertFalse(data["mobile_verified"])
 		self.assertEqual(data["preferred_language"], "en")
 		self.assertRegex(data["name"], r"^PP-\d{4}-\d{5}$")
-		self.assertEqual(
-			data["login_methods"],
-			{"email_otp": True, "email_password": False, "google": True, "mobile_otp": False},
-		)
+		self.assertFalse(data["has_password"])
+		self.assertEqual(data["state"], "Gujarat")
 		self.assertNotIn("user", data)
 
 	def test_update_profile(self):
@@ -91,10 +89,20 @@ class TestProfile(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			other.check_permission("write")
 
-	def test_pet_parents_cannot_create_or_delete(self):
+	def test_pet_parents_cannot_delete_or_create_for_others(self):
 		make_pet_parent(login=True)
-		self.assertFalse(frappe.has_permission("Pet Parent", "create"))
 		self.assertFalse(frappe.has_permission("Pet Parent", "delete"))
+		other = frappe.get_doc(
+			{
+				"doctype": "Pet Parent",
+				"user": "Administrator",
+				"full_name": "X Y",
+				"email": "x@example.com",
+				"mobile_no": random_mobile(),
+			}
+		)
+		with self.assertRaises(frappe.PermissionError):
+			other.insert()
 
 	def test_set_password_on_frappe_user(self):
 		user = make_pet_parent(login=True)
@@ -102,7 +110,7 @@ class TestProfile(IntegrationTestCase):
 			profile.set_password("short")
 		profile.set_password("Pyaare-Test-Pass-91")
 		check_password(user, "Pyaare-Test-Pass-91")  # stored on the standard User
-		self.assertTrue(profile.get_my_profile()["login_methods"]["email_password"])
+		self.assertTrue(profile.get_my_profile()["has_password"])
 
 		with self.assertRaises(frappe.ValidationError):
 			profile.set_password("Another-Pass-92")  # current password required now
@@ -112,42 +120,32 @@ class TestProfile(IntegrationTestCase):
 		check_password(user, "Another-Pass-92")
 
 
-class TestOnboardingAndPreferences(IntegrationTestCase):
+class TestAccountAndPreferences(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_onboarding_requires_both_consents(self):
-		make_pet_parent(login=True, onboarded=False)
-		self.assertFalse(profile.get_my_profile()["onboarding_complete"])
-		for terms, privacy in ((False, True), (True, False)):
-			with self.subTest(terms=terms, privacy=privacy), self.assertRaises(frappe.ValidationError):
-				profile.complete_onboarding("Riya Shah", "Surat", terms, privacy)
-		with self.assertRaises(frappe.ValidationError):
-			profile.complete_onboarding("Riya Shah", "Mumbai", True, True)
+	def test_get_account_for_each_account_type(self):
+		user = make_pet_parent(login=True)
+		self.assertEqual(
+			profile.get_account(),
+			{
+				"user": user,
+				"full_name": "Asha Patel",
+				"is_pet_parent": True,
+				"is_provider": False,
+				"business": None,
+			},
+		)
+		provider_user = frappe.db.get_value("Service Provider", make_provider(), "user")
+		frappe.set_user(provider_user)
+		account = profile.get_account()
+		self.assertEqual((account["is_pet_parent"], account["is_provider"]), (False, True))
+		self.assertTrue(account["business"])
 
-	def test_onboarding_records_consent(self):
-		make_pet_parent(login=True, onboarded=False)
-		data = profile.complete_onboarding("Riya Shah", "Surat", True, True, marketing_consent=False)
-		self.assertTrue(data["onboarding_complete"])
-		self.assertTrue(data["privacy_accepted_on"])
-		self.assertEqual(data["full_name"], "Riya Shah")
-		self.assertFalse(data["marketing_consent"])
-		self.assertIsNone(data["marketing_consent_on"])
-
-	def test_marketing_consent_change_is_time_stamped(self):
+	def test_notification_preferences(self):
 		make_pet_parent(login=True)
-		on = profile.update_my_profile(marketing_consent=True)
-		self.assertTrue(on["marketing_consent"] and on["marketing_consent_on"])
-		off = profile.update_my_profile(marketing_consent=False, notify_reminders=False)
-		self.assertFalse(off["marketing_consent"] or off["notify_reminders"])
-		self.assertTrue(off["notify_enquiries"])
-
-	def test_consent_dates_cannot_be_set_by_the_user(self):
-		make_pet_parent(login=True)
-		doc = frappe.get_doc("Pet Parent", profile.get_my_profile()["name"])
-		doc.privacy_accepted_on = "2026-01-01 00:00:00"
-		with self.assertRaises(frappe.ValidationError):
-			doc.save()
+		data = profile.update_my_profile(notify_reminders=False)
+		self.assertEqual((data["notify_reminders"], data["notify_enquiries"]), (False, True))
 
 	def test_sign_out_everywhere(self):
 		make_pet_parent(login=True)
@@ -155,7 +153,12 @@ class TestOnboardingAndPreferences(IntegrationTestCase):
 
 	def test_state_defaults_to_gujarat_and_is_validated(self):
 		make_pet_parent(login=True)
-		self.assertEqual(profile.get_my_profile()["state"], "Gujarat")
 		self.assertEqual(profile.update_my_profile(state="Maharashtra")["state"], "Maharashtra")
 		with self.assertRaises(frappe.ValidationError):
 			profile.update_my_profile(state="Atlantis")
+
+	def test_duplicate_mobile_has_a_clear_message(self):
+		taken = frappe.db.get_value("Pet Parent", {"user": make_pet_parent()}, "mobile_no")
+		make_pet_parent(login=True)
+		with self.assertRaisesRegex(frappe.ValidationError, "already registered with another account"):
+			profile.update_my_profile(mobile_no=taken)

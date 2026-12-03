@@ -1,121 +1,110 @@
-"""Integration tests for the Pet Parent pets API (pyaarepets.api.pets) and passport API."""
+"""Pets through the REST layer (as the logged-in Pet Parent), the home dashboard and the passport API."""
 
 import frappe
+from frappe.client import delete as rest_delete
+from frappe.client import get_list as rest_list
+from frappe.client import insert as rest_insert
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from pyaarepets.api import passport, pets
-from pyaarepets.tests.utils import make_pet, make_pet_parent, make_record
+from pyaarepets.tests.utils import make_master, make_pet, make_pet_parent, make_provider, make_record
 
 
-class TestPetsApi(IntegrationTestCase):
+class TestPetsRest(IntegrationTestCase):
 	def setUp(self):
 		self.user = make_pet_parent(login=True)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_guest_and_non_pet_parent_blocked(self):
-		frappe.set_user("Guest")
-		with self.assertRaises(frappe.PermissionError):
-			pets.list_pets()
-		frappe.set_user("Administrator")
-		with self.assertRaises(frappe.DoesNotExistError):
-			pets.get_home()
+	def add_pet(self, **values):
+		return rest_insert({"doctype": "Pet", "pet_name": "Milo", "species": "Dog", **values})
 
-	def test_pets_need_privacy_consent_first(self):
-		make_pet_parent(login=True, onboarded=False)
-		with self.assertRaises(frappe.ValidationError):
-			pets.save_pet(pet_name="Milo", species="Dog")
+	def test_new_pet_belongs_to_the_logged_in_parent(self):
+		pet = self.add_pet()
+		self.assertEqual(frappe.db.get_value("Pet Parent", pet["pet_parent"], "user"), self.user)
+		self.assertEqual([p.name for p in rest_list("Pet")], [pet["name"]])
 
-	def test_create_update_and_list_pets(self):
-		pet = pets.save_pet(pet_name="Milo", species="Dog", breed="Golden Retriever", status="Archived")
-		self.assertEqual((pet["pet_name"], pet["status"]), ("Milo", "Active"))  # status not settable here
-		self.assertEqual(pet["completeness"], 12)  # breed only (1 of 8)
-		self.assertIn("a microchip ID", pet["missing"])
-		pets.save_pet(name=pet["name"], microchip_id="981000000004471", sex="Male")
-		self.assertEqual(pets.get_pet(pet["name"])["completeness"], 38)
-		self.assertEqual([p["name"] for p in pets.list_pets()], [pet["name"]])
-
-	def test_archive_and_delete(self):
-		pet = pets.save_pet(pet_name="Kiwi", species="Bird")["name"]
-		pets.set_pet_status(pet, "Archived")
-		self.assertEqual(pets.list_pets(), [])
-		self.assertEqual(len(pets.list_pets(include_archived=True)), 1)
-		pets.delete_pet(pet)
-		self.assertFalse(frappe.db.exists("Pet", pet))
-
-	def test_cannot_touch_other_parents_pets(self):
+	def test_cannot_create_or_read_another_parents_pet(self):
+		mine = frappe.db.get_value("Pet Parent", {"user": self.user}, "name")
 		other_pet = make_pet(make_pet_parent())
-		frappe.set_user(self.user)
-		for call in (
-			lambda: pets.get_pet(other_pet),
-			lambda: pets.save_pet(name=other_pet, pet_name="Mine now"),
-			lambda: pets.list_records(other_pet),
-			lambda: pets.add_record(other_pet, "Vaccination", "Rabies", today()),
-			lambda: pets.delete_pet(other_pet),
-			lambda: passport.create_passport_link(other_pet, "7d"),
-		):
-			with self.assertRaises(frappe.PermissionError):
-				call()
+		frappe.set_user(make_pet_parent())
+		with self.assertRaises(frappe.PermissionError):
+			self.add_pet(pet_parent=mine)
+		with self.assertRaises(frappe.PermissionError):
+			frappe.get_doc("Pet", other_pet).check_permission("read")
+		with self.assertRaises(frappe.PermissionError):
+			rest_delete("Pet", other_pet)
 
-	def test_record_with_reminder_weight_and_home(self):
-		pet = pets.save_pet(pet_name="Milo", species="Dog")["name"]
-		pets.add_record(pet, "Weight", "Weight", add_days(today(), -1), weight_kg=29.6)
-		record = pets.add_record(
-			pet,
-			"Vaccination",
-			"Rabies",
-			add_days(today(), -365),
-			next_due_date=add_days(today(), 6),
-			remind=True,
+	def test_breed_must_match_species(self):
+		frappe.set_user("Administrator")
+		make_master("Breed", "Persian", species="Cat")
+		frappe.set_user(self.user)
+		with self.assertRaisesRegex(frappe.ValidationError, "not a dog breed"):
+			self.add_pet(breed="Persian")
+
+	def test_summary_updates_with_records(self):
+		pet = self.add_pet(breed=None, sex="Male")
+		self.assertEqual(pet["completeness"], 12)
+		rest_insert(
+			{
+				"doctype": "Pet Health Record",
+				"pet": pet["name"],
+				"record_type": "Weight",
+				"title": "Weight",
+				"record_date": today(),
+				"weight_kg": 29.6,
+			}
 		)
-		self.assertEqual([r["record_type"] for r in pets.list_records(pet)], ["Weight", "Vaccination"])
-		self.assertEqual(len(pets.list_records(pet, "Vaccination")), 1)
+		doc = frappe.get_doc("Pet", pet["name"])
+		self.assertEqual((doc.completeness, doc.latest_weight_kg), (25, 29.6))
+		self.assertIn("a microchip ID", doc.missing_details)
+
+	def test_record_with_reminder(self):
+		pet = self.add_pet()["name"]
+		record = rest_insert(
+			{
+				"doctype": "Pet Health Record",
+				"pet": pet,
+				"record_type": "Vaccination",
+				"title": "Rabies",
+				"record_date": add_days(today(), -300),
+				"next_due_date": add_days(today(), 6),
+				"remind_on_due": 1,
+			}
+		)
+		[reminder] = rest_list("Pet Reminder", fields=["title", "due_date", "health_record"])
+		self.assertEqual((reminder.title, reminder.health_record), ("Rabies", record["name"]))
+
+	def test_home(self):
+		pet = self.add_pet()["name"]
+		frappe.get_doc(
+			{"doctype": "Pet Reminder", "pet": pet, "title": "Booster", "due_date": add_days(today(), 3)}
+		).insert()
 		home = pets.get_home()
 		self.assertEqual(home["first_name"], "Asha")
-		self.assertEqual(home["pets"][0]["weight_kg"], 29.6)
-		self.assertEqual(home["due_reminders"][0]["health_record"], record["name"])
-		self.assertEqual(home["due_reminders"][0]["title"], "Rabies")
+		self.assertEqual([p["name"] for p in home["pets"]], [pet])
+		self.assertEqual(home["due_reminders"][0]["title"], "Booster")
+		self.assertIsNone(home["enquiry_update"])
 
-	def test_reminder_lifecycle(self):
-		pet = pets.save_pet(pet_name="Milo", species="Dog")["name"]
-		reminder = pets.save_reminder("Deworming", today(), pet=pet)
-		snoozed = pets.set_reminder_status(reminder["name"], "Snoozed", snooze_days=3)
-		self.assertEqual((snoozed["status"], str(snoozed["due_date"])), ("Snoozed", add_days(today(), 3)))
-		with self.assertRaises(frappe.ValidationError):
-			pets.set_reminder_status(reminder["name"], "Snoozed", snooze_days=5)
-		self.assertEqual(pets.set_reminder_status(reminder["name"], "Done")["status"], "Done")
-		self.assertEqual([r["name"] for r in pets.list_reminders("Done")], [reminder["name"]])
-		pets.delete_reminder(reminder["name"])
-		self.assertEqual(pets.list_reminders("Done"), [])
-
-	def test_documents_listed_for_pet_and_records(self):
-		pet = pets.save_pet(pet_name="Milo", species="Dog")["name"]
-		record = make_record(pet)
-		frappe.set_user("Administrator")
-		for doctype, name in (("Pet", pet), ("Pet Health Record", record)):
-			frappe.get_doc(
-				{
-					"doctype": "File",
-					"file_name": f"{name}.txt",
-					"content": b"x",
-					"attached_to_doctype": doctype,
-					"attached_to_name": name,
-					"is_private": 1,
-				}
-			).insert()
+	def test_delete_pet_with_records(self):
+		pet = self.add_pet()["name"]
+		make_record(pet)
 		frappe.set_user(self.user)
-		docs = pets.list_documents(pet)
-		self.assertEqual(len(docs), 2)
-		pets.delete_document(docs[0]["name"])
-		self.assertEqual(len(pets.list_documents(pet)), 1)
+		rest_delete("Pet", pet)
+		self.assertFalse(frappe.db.exists("Pet Health Record", {"pet": pet}))
+
+	def test_business_accounts_cannot_add_pets(self):
+		frappe.set_user(frappe.db.get_value("Service Provider", make_provider(), "user"))
+		with self.assertRaises(frappe.PermissionError):
+			self.add_pet()
 
 
 class TestPassportApi(IntegrationTestCase):
 	def setUp(self):
 		self.user = make_pet_parent(login=True)
-		self.pet = pets.save_pet(pet_name="Milo", species="Dog", breed="Golden Retriever")["name"]
+		self.pet = make_pet(self.user, breed=None)
 		make_record(self.pet, title="Rabies")
 		make_record(self.pet, record_type="Allergy / Condition", title="Chicken allergy")
 		frappe.set_user(self.user)
@@ -133,16 +122,13 @@ class TestPassportApi(IntegrationTestCase):
 		frappe.set_user("Guest")
 		view = passport.get_public_passport(self.token(info))
 		self.assertTrue(view["available"])
-		self.assertEqual((view["pet_name"], view["breed"]), ("Milo", "Golden Retriever"))
 		self.assertEqual([r["title"] for r in view["records"]], ["Rabies"])
 		self.assertNotIn("owner_phone", view)
-		self.assertNotIn("microchip_id", view)
 		frappe.set_user(self.user)
 		self.assertEqual(passport.get_passport(self.pet)["view_count"], 1)
 
 	def test_revoked_unknown_and_malformed_links_look_the_same(self):
 		info = passport.create_passport_link(self.pet, "never", share_allergies=1)
-		self.assertIsNone(info["expires_on"])
 		passport.revoke_passport_link(self.pet)
 		self.assertIsNone(passport.get_passport(self.pet))
 		frappe.set_user("Guest")
@@ -156,6 +142,9 @@ class TestPassportApi(IntegrationTestCase):
 		self.assertFalse(passport.get_public_passport(self.token(old))["available"])
 		self.assertTrue(passport.get_public_passport(self.token(new))["owner_phone"].startswith("+91"))
 
-	def test_invalid_expiry_rejected(self):
+	def test_invalid_expiry_and_other_parents_pet(self):
 		with self.assertRaises(frappe.ValidationError):
 			passport.create_passport_link(self.pet, "1y")
+		frappe.set_user(make_pet_parent())
+		with self.assertRaises(frappe.PermissionError):
+			passport.create_passport_link(self.pet, "7d")

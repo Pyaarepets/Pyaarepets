@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Records significant product and technical decisions (ADR-style), including pending ones |
 | **Current status** | Active |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | All docs |
 | **Owner** | Technical Architect (TBD) |
 
@@ -52,10 +52,16 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-024 | React code organised in feature folders, each with its own `api.ts` (not one global API file) | **Accepted** | 2026-11-29 | Founder |
 | D-025 | Our React login page moves to **`/sign-in`**; `/login` goes back to Frappe's standard page so staff (e.g. Administrator) can reach Desk at `/app` | **Accepted** | 2026-11-29 | Founder |
 | D-026 | Build the M1.1 v3.1 design (screens + backend) on the accepted Frappe 16 + ERPNext 16 + React stack; the handover's Next.js/NestJS M2 proposal is not adopted | **Accepted** | 2026-12-02 | Founder |
-| D-027 | Verifier, support and super-admin work happens in Frappe Desk (Service Provider form decisions, ERPNext Issue, standard lists/reports) instead of custom React admin screens | Provisional | 2026-12-02 | CTO, awaiting founder review |
+| D-027 | Verifier, support and super-admin work happens in Frappe Desk (Service Provider form decisions, ERPNext Issue, standard lists/reports) instead of custom React admin screens | **Accepted** | 2026-12-03 | Founder ("I will use Frappe pages only") |
 | D-028 | Support cases and listing reports are ERPNext **Issues** | Provisional | 2026-12-02 | CTO, awaiting founder review |
-| D-029 | After sign-in, users land on the Home dashboard `/home` (was `/my-profile`); new users complete onboarding (`/onboarding`) first | **Accepted** | 2026-12-02 | Founder (design v3.1) |
+| D-029 | After sign-in, users land on the Home dashboard `/home` (was `/my-profile`); businesses land on `/business`. The onboarding step was removed by D-032 | **Accepted** | 2026-12-02 | Founder (design v3.1) |
 | D-030 | Pet photos are public files so a passport link can show them; all other pet data, documents and evidence are private | Provisional | 2026-12-02 | CTO, awaiting founder review |
+| D-031 | REST first: plain reads/writes use Frappe's `/api/resource`; custom whitelisted methods only for actions (sign-up, passport, enquiry status, submit, inbox, support) | **Accepted** | 2026-12-03 | Founder |
+| D-032 | Consent is not stored: the Terms checkbox is required on the sign-up page only; onboarding and the consent fields were removed | **Accepted** | 2026-12-03 | Founder |
+| D-033 | Account type chosen at sign-up (Pet Parent / pet-care business), and a Pet Parent can still "List your business" later; one login for both | **Accepted** | 2026-12-03 | Founder |
+| D-034 | Breed and Service are master DocTypes (maintained in Desk); pet breed, provider services, enquiries and the provider **rate card** (service × breed or all breeds × amount) link to them | **Accepted** | 2026-12-03 | Founder |
+| D-035 | No `ignore_permissions` except creating the User at sign-up and adding the Service Provider role; every other write runs with the user's permissions | **Accepted** | 2026-12-03 | Founder |
+| D-036 | State is a dropdown using India Compliance's state list (GST-only entries left out); City stays free text. India Compliance itself is not installed | **Accepted** | 2026-12-03 | Founder |
 
 ## 5. Decision Records
 
@@ -282,7 +288,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 
 ## 7. Pending Decisions
 
-D-004, D-005, D-010, D-015; founder review of the provisional D-013, D-014, D-027, D-028 and D-030; and founder session Topics 5 (remaining parts) to 17.
+D-004, D-005, D-010, D-015; founder review of the provisional D-013, D-014, D-028 and D-030; and founder session Topics 5 (remaining parts) to 17.
 
 ## 8. Related Documents
 

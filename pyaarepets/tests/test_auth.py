@@ -10,7 +10,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from pyaarepets.api import auth
-from pyaarepets.services import otp_service
+from pyaarepets.services import accounts, otp_service
 from pyaarepets.tests.utils import random_email, random_mobile
 
 
@@ -24,10 +24,15 @@ class AuthTestCase(IntegrationTestCase):
 				"pyaarepets.services.otp_email.send_otp_email",
 				side_effect=lambda e, o: self.sent.append((e, o)),
 			),
-			patch("pyaarepets.services.session.start_session", side_effect=self.sessions.append),
+			patch("pyaarepets.services.session.start_session", side_effect=self.login),
 		]
 		for p in self._patches:
 			p.start()
+
+	def login(self, user: str) -> None:
+		"""Stands in for LoginManager: the request continues as the new user."""
+		self.sessions.append(user)
+		frappe.set_user(user)
 
 	def tearDown(self):
 		for p in self._patches:
@@ -43,7 +48,7 @@ class AuthTestCase(IntegrationTestCase):
 		email = email or random_email()
 		res = auth.verify_otp(email, self.request_otp(email, "signup"))
 		self.assertEqual(res["status"], "signup_required")
-		res = auth.complete_signup(res["signup_token"], full_name, mobile or random_mobile(), accept_terms=1)
+		res = auth.complete_signup(res["signup_token"], full_name, mobile or random_mobile())
 		self.assertEqual(res["status"], "logged_in")
 		frappe.set_user("Guest")
 		return res["user"]
@@ -179,11 +184,22 @@ class TestCompleteSignup(AuthTestCase):
 		self.assertEqual((pp.full_name, pp.email, pp.mobile_no), ("Ravi Shah", email, mobile))
 		self.assertEqual((pp.email_verified, pp.mobile_verified), (1, 0))
 
-	def test_requires_terms_and_valid_ticket(self):
-		with self.assertRaises(frappe.ValidationError):
-			auth.complete_signup("x" * 43, "Asha", random_mobile(), accept_terms=0)
+	def test_requires_valid_ticket_and_account_type(self):
 		with self.assertRaises(frappe.AuthenticationError):
-			auth.complete_signup("x" * 43, "Asha", random_mobile(), accept_terms=1)
+			auth.complete_signup("x" * 43, "Asha", random_mobile())
+		email = random_email()
+		token = auth.verify_otp(email, self.request_otp(email, "signup"))["signup_token"]
+		with self.assertRaises(frappe.ValidationError):
+			auth.complete_signup(token, "Asha", random_mobile(), account_type="Verifier")
+
+	def test_business_signup_creates_user_without_pet_parent(self):
+		email = random_email("biz")
+		token = auth.verify_otp(email, self.request_otp(email, "signup"))["signup_token"]
+		auth.complete_signup(token, "Kunal Desai", random_mobile(), account_type="Service Provider")
+		self.assertIn("Service Provider", frappe.get_roles(email))
+		self.assertNotIn("Pet Parent", frappe.get_roles(email))
+		self.assertFalse(frappe.db.exists("Pet Parent", {"user": email}))
+		self.assertEqual(accounts.get_account_user(email), email)  # businesses log in the same way
 
 	def test_ticket_single_use_and_survives_validation_errors(self):
 		email = random_email()
@@ -191,20 +207,18 @@ class TestCompleteSignup(AuthTestCase):
 		for name, mobile in [("A", random_mobile()), ("Asha", "12345")]:
 			with self.subTest(name=name, mobile=mobile):
 				with self.assertRaises(frappe.ValidationError):
-					auth.complete_signup(token, name, mobile, accept_terms=1)
-		self.assertEqual(
-			auth.complete_signup(token, "Asha", random_mobile(), accept_terms=1)["status"], "logged_in"
-		)
+					auth.complete_signup(token, name, mobile)
+		self.assertEqual(auth.complete_signup(token, "Asha", random_mobile())["status"], "logged_in")
 		with self.assertRaises(frappe.AuthenticationError):
-			auth.complete_signup(token, "Asha", random_mobile(), accept_terms=1)
+			auth.complete_signup(token, "Asha", random_mobile())
 
 	def test_duplicate_mobile_rejected(self):
 		mobile = random_mobile()
 		self.signup(mobile=mobile)
 		email = random_email()
 		token = auth.verify_otp(email, self.request_otp(email, "signup"))["signup_token"]
-		with self.assertRaises(frappe.ValidationError):
-			auth.complete_signup(token, "Other", mobile, accept_terms=1)
+		with self.assertRaisesRegex(frappe.ValidationError, "already registered with another account"):
+			auth.complete_signup(token, "Other", mobile)
 
 	def test_email_taken_between_verify_and_complete(self):
 		email = random_email()
@@ -215,12 +229,18 @@ class TestCompleteSignup(AuthTestCase):
 			{"doctype": "User", "email": email, "first_name": "X", "send_welcome_email": 0}
 		).insert()
 		frappe.set_user("Guest")
-		with self.assertRaises(frappe.ValidationError):
-			auth.complete_signup(token, "Asha", random_mobile(), accept_terms=1)
+		with self.assertRaisesRegex(frappe.ValidationError, "already registered"):
+			auth.complete_signup(token, "Asha", random_mobile())
+
+	def test_duplicate_email_message_names_the_account_type(self):
+		existing = self.signup()
+		frappe.set_user("Guest")
+		with self.assertRaisesRegex(frappe.ValidationError, "already registered as a Pet Parent"):
+			auth.send_otp(existing, "signup")
 
 
 class TestRedirect(AuthTestCase):
 	def test_safe_redirect(self):
 		self.assertEqual(auth._safe_redirect("/my-profile?x=1"), "/my-profile?x=1")
 		for bad in [None, "", "https://evil.example", "//evil.example", "/\\evil", "profile"]:
-			self.assertEqual(auth._safe_redirect(bad), "/my-profile")
+			self.assertEqual(auth._safe_redirect(bad), "/home")

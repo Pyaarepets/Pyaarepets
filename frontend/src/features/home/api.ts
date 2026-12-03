@@ -1,4 +1,4 @@
-// Home dashboard API (pyaarepets.api.pets.get_home, PP-02).
+// Home dashboard API (pyaarepets.api.pets.get_home).
 import type { Pet, Reminder } from "@/features/pets/api";
 import { useGetMethod } from "@/lib/frappe";
 
@@ -10,8 +10,8 @@ export type Home = {
   enquiry_update: {
     name: string;
     provider_name: string;
-    service_name: string | null;
-    pet: string;
+    service: string | null;
+    pet_name: string;
     appointment_on: string | null;
   } | null;
   unread_notifications: number;

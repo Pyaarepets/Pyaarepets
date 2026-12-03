@@ -25,7 +25,7 @@ const DEFAULTS: ShareChoices = {
   share_phone: false,
 };
 
-/** PP-09 Passport sharing: choose exactly what visitors see and when the link expires. */
+/** Passport sharing: choose exactly what visitors see and when the link expires. */
 export default function SharePage() {
   usePageTitle("Passport sharing");
   const { pet: id = "" } = useParams();

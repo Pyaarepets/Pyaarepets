@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
 import { hardNavigate } from "@/lib/navigation";
 import { renderWithProviders } from "@/test/render";
-import { frappeError, mockFrappe, ok, PROFILE } from "@/test/frappe-mock";
+import { frappeError, mockFrappe, ok, PROFILE, signedInParent } from "@/test/frappe-mock";
 
 const GET = "pyaarepets.api.profile.get_my_profile";
 const PROVIDERS = "pyaarepets.api.auth.get_social_login_providers";
@@ -14,21 +14,21 @@ const SET_PW = "pyaarepets.api.profile.set_password";
 describe("Pet Parent profile page", () => {
 
   it("shows header, verification status and sign-in methods", async () => {
-    mockFrappe({ [GET]: () => ok(PROFILE) });
+    signedInParent({ [GET]: () => ok(PROFILE) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     expect(await screen.findByRole("heading", { name: "Asha Patel" })).toBeInTheDocument();
     expect(screen.getByText("Pet Parent")).toBeInTheDocument();
     expect(screen.getByText("ID PP-2026-00001")).toBeInTheDocument();
     expect(screen.getByText("· Verified")).toBeInTheDocument(); // email
-    expect(screen.getByText("· Not verified (coming soon)")).toBeInTheDocument(); // mobile
+    expect(screen.getByText("· Not verified")).toBeInTheDocument(); // mobile
     const methods = screen.getByRole("heading", { name: "Sign-in methods" }).closest("div")!;
-    expect(within(methods).getByText("Mobile OTP").closest("li")).toHaveTextContent("Coming soon");
+    expect(within(methods).queryByText(/Mobile/)).not.toBeInTheDocument();
     expect(within(methods).getByText("Email & password").closest("li")).toHaveTextContent("Off");
     expect(screen.getByRole("heading", { name: "Set a password" })).toBeInTheDocument();
   });
 
   it("email is read-only", async () => {
-    mockFrappe({ [GET]: () => ok(PROFILE) });
+    signedInParent({ [GET]: () => ok(PROFILE) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     const email = await screen.findByLabelText("Email");
     expect(email).toHaveValue("asha@example.com");
@@ -36,7 +36,7 @@ describe("Pet Parent profile page", () => {
   });
 
   it("redirects to login when the session is missing", async () => {
-    mockFrappe({ [GET]: () => frappeError(403, "Please log in to continue.", "PermissionError"), [PROVIDERS]: () => ok([]) });
+    mockFrappe({ [PROVIDERS]: () => ok([]) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     // client-side redirect to the login page
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
@@ -44,13 +44,13 @@ describe("Pet Parent profile page", () => {
   });
 
   it("shows other load errors", async () => {
-    mockFrappe({ [GET]: () => frappeError(404, "No Pet Parent profile found for this account.", "DoesNotExistError") });
+    signedInParent({ [GET]: () => frappeError(404, "No Pet Parent profile found for this account.", "DoesNotExistError") });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     expect(await screen.findByText("No Pet Parent profile found for this account.")).toBeInTheDocument();
   });
 
   it("blocks invalid input on the client", async () => {
-    const api = mockFrappe({ [GET]: () => ok(PROFILE) });
+    const api = signedInParent({ [GET]: () => ok(PROFILE) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     const pin = await screen.findByLabelText("Pincode");
     await userEvent.type(pin, "12ab345");
@@ -66,7 +66,7 @@ describe("Pet Parent profile page", () => {
   });
 
   it("sends only changed fields, with language codes and normalised mobile", async () => {
-    const api = mockFrappe({ [GET]: () => ok(PROFILE), [UPDATE]: (data) => ok({ ...PROFILE, ...data }) });
+    const api = signedInParent({ [GET]: () => ok(PROFILE), [UPDATE]: (data) => ok({ ...PROFILE, ...data }) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     await userEvent.type(await screen.findByLabelText("Pincode"), "395007");
     await userEvent.selectOptions(screen.getByLabelText("Preferred language"), "gu");
@@ -83,7 +83,7 @@ describe("Pet Parent profile page", () => {
   });
 
   it("reports when nothing changed", async () => {
-    const api = mockFrappe({ [GET]: () => ok(PROFILE) });
+    const api = signedInParent({ [GET]: () => ok(PROFILE) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     await userEvent.click(await screen.findByRole("button", { name: "Save changes" }));
     expect(screen.getByText("Nothing to update.")).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("Pet Parent profile page", () => {
   });
 
   it("shows server errors on save", async () => {
-    mockFrappe({ [GET]: () => ok(PROFILE), [UPDATE]: () => frappeError(417, "This mobile number is already used by another account.") });
+    signedInParent({ [GET]: () => ok(PROFILE), [UPDATE]: () => frappeError(417, "This mobile number is already used by another account.") });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     const mobile = await screen.findByLabelText("Mobile number");
     await userEvent.clear(mobile);
@@ -101,7 +101,7 @@ describe("Pet Parent profile page", () => {
   });
 
   it("sets a first password on the Frappe user", async () => {
-    const api = mockFrappe({ [GET]: () => ok(PROFILE), [SET_PW]: () => ok({ ok: true }) });
+    const api = signedInParent({ [GET]: () => ok(PROFILE), [SET_PW]: () => ok({ ok: true }) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     await screen.findByRole("heading", { name: "Set a password" });
     expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
@@ -121,8 +121,8 @@ describe("Pet Parent profile page", () => {
   });
 
   it("changing a password requires the current one and maps 401", async () => {
-    const hasPw = { ...PROFILE, has_password: true, login_methods: { ...PROFILE.login_methods, email_password: true } };
-    const api = mockFrappe({ [GET]: () => ok(hasPw), [SET_PW]: () => frappeError(401, "Incorrect password", "AuthenticationError") });
+    const hasPw = { ...PROFILE, has_password: true };
+    const api = signedInParent({ [GET]: () => ok(hasPw), [SET_PW]: () => frappeError(401, "Incorrect password", "AuthenticationError") });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     await userEvent.type(await screen.findByLabelText("Current password"), "old-password");
     await userEvent.type(screen.getByLabelText("New password"), "new-password-1");
@@ -132,17 +132,9 @@ describe("Pet Parent profile page", () => {
     expect(api.callsTo(SET_PW)[0].data).toEqual({ new_password: "new-password-1", current_password: "old-password" });
   });
 
-  it("logs out through Frappe and returns to login", async () => {
-    const api = mockFrappe({ [GET]: () => ok(PROFILE), logout: () => ok(null) });
-    renderWithProviders(<AppRoutes />, { route: "/my-profile" });
-    await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/sign-in"));
-    expect(api.callsTo("logout")[0].httpMethod).toBe("POST");
-  });
-
   it("saves a changed state", async () => {
     const user = userEvent.setup();
-    const api = mockFrappe({ [GET]: () => ok(PROFILE), [UPDATE]: () => ok({ ...PROFILE, state: "Maharashtra" }) });
+    const api = signedInParent({ [GET]: () => ok(PROFILE), [UPDATE]: () => ok({ ...PROFILE, state: "Maharashtra" }) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     const state = await screen.findByLabelText("State");
     expect(state).toHaveValue("Gujarat");

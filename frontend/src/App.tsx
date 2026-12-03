@@ -2,8 +2,10 @@ import { FrappeProvider } from "frappe-react-sdk";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { Logo } from "@/components/Logo";
 import { GuestOnly } from "@/features/auth/components/GuestOnly";
+import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import SignupPage from "@/features/auth/pages/SignupPage";
+import UpdatePasswordPage from "@/features/auth/pages/UpdatePasswordPage";
 import BusinessEnquiriesPage from "@/features/business/pages/BusinessEnquiriesPage";
 import BusinessPage from "@/features/business/pages/BusinessPage";
 import ListingPage from "@/features/business/pages/ListingPage";
@@ -26,7 +28,6 @@ import RemindersPage from "@/features/pets/pages/RemindersPage";
 import TimelinePage from "@/features/pets/pages/TimelinePage";
 import { SignedIn } from "@/features/profile/components/SignedIn";
 import AccountPage from "@/features/profile/pages/AccountPage";
-import OnboardingPage from "@/features/profile/pages/OnboardingPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import HelpPage from "@/features/support/pages/HelpPage";
 
@@ -54,13 +55,11 @@ export function AppRoutes() {
           </GuestOnly>
         }
       />
-      <Route path="/my-profile" element={<ProfilePage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/update-password" element={<UpdatePasswordPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/passport/:token" element={<PublicPassportPage />} />
-      <Route element={<SignedIn bare />}>
-        <Route path="/onboarding" element={<OnboardingPage />} />
-      </Route>
       <Route element={<SignedIn />}>
         <Route path="/home" element={<DashboardPage />} />
         <Route path="/pets" element={<PetsPage />} />
@@ -77,6 +76,7 @@ export function AppRoutes() {
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/help" element={<HelpPage />} />
         <Route path="/account" element={<AccountPage />} />
+        <Route path="/my-profile" element={<ProfilePage />} />
         <Route path="/business" element={<BusinessPage />} />
         <Route path="/business/listing" element={<ListingPage />} />
         <Route path="/business/enquiries" element={<BusinessEnquiriesPage />} />

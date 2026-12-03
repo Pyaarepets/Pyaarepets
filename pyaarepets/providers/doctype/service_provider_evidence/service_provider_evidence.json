@@ -10,7 +10,8 @@
   "evidence_name",
   "file",
   "review_status",
-  "reviewer_note"
+  "reviewer_note",
+  "is_mandatory"
  ],
  "fields": [
   {
@@ -40,6 +41,14 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Reviewer Note"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_mandatory",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Required",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -47,7 +56,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 22:14:15.128334",
+ "modified": "2026-12-03 00:40:38.139175",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider Evidence",

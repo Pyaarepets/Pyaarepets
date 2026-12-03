@@ -18,7 +18,6 @@ OLD_FIELDS = [
 	"pincode",
 	"preferred_language",
 	"profile_image",
-	"accepted_terms_on",
 ]
 
 
@@ -52,7 +51,6 @@ def build_pet_parent(row: dict) -> dict | None:
 		"city": row.get("city"),
 		"pincode": row.get("pincode"),
 		"profile_image": row.get("profile_image"),
-		"accepted_terms_on": row.get("accepted_terms_on"),
 	}
 
 
@@ -61,7 +59,7 @@ def migrate_row(row: dict) -> str | None:
 	if not values:
 		return None
 	doc = frappe.get_doc(values)
-	doc.insert(ignore_permissions=True, ignore_mandatory=True)
+	doc.insert(ignore_mandatory=True)
 	if not frappe.db.exists("Has Role", {"parent": values["user"], "role": "Pet Parent"}):
 		frappe.get_doc("User", values["user"]).add_roles("Pet Parent")
 	return doc.name

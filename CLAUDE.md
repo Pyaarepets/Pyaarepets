@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Mandatory operating rules for Claude (Claude Code) working in this repository |
 | **Current status** | Active |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | [README.md](README.md), [AGENTS.md](AGENTS.md), [Project Handbook](docs/00_PROJECT_HANDBOOK.md) |
 
 > These rules are the same as the ones in [AGENTS.md](AGENTS.md). If the two files ever disagree, **AGENTS.md is the source of truth** and this file must be fixed.
@@ -13,14 +13,14 @@
 
 ## 1. Project Snapshot (keep current)
 
-- **Phase:** Early development. Pet Parent auth/profile (FEAT-001, FEAT-009) and the design v3.1 screens + backend (FEAT-013: pets, health records, reminders, passport, find care, enquiries, provider application and inbox, support) are implemented and tested locally on Frappe 16, awaiting founder review. **Nothing is deployed.** The founder decision session (DIS-003) is paused.
+- **Phase:** Early development. Pet Parent auth/profile (FEAT-001, FEAT-009) and the design v3.1 screens + backend (FEAT-013: pets, health records, reminders, passport, find care, enquiries, provider application and inbox, support) and the FEAT-014 refactor (REST first, account types, breed/service masters, rate card) are implemented and tested locally on Frappe 16, awaiting founder review. **Nothing is deployed.** The founder decision session (DIS-003) is paused.
 - **Product:** a two-sided pet-care platform (B2C pet parents, B2B providers). Pilot in Surat, Gujarat.
 - **Framework version: Frappe 16 + ERPNext 16** (Python 3.14, Node 24). `pyproject.toml` declares `frappe >=16.0.0,<17.0.0`. Write all code for Frappe 16 APIs.
 - **Accepted stack:** Frappe + ERPNext backend (D-003, D-006); React + TypeScript web app in `frontend/` (Doppio + `frappe-react-sdk`), **served by Frappe at pyaarepets.com** (D-022, supersedes D-007's Next.js/Vercel); React Native + Expo mobile (D-008); shared secure API layer with consistent auth and permissions for web and mobile (D-009).
-- **Auth (D-020, supersedes D-011's mobile-OTP signup):** Pet Parent signup = **email + OTP** (code emailed via the site's Default Outgoing Email Account, e.g. Gmail; OTP state in Frappe Redis cache), then name + mobile (mobile stored *not verified*). Login: Email OTP, Frappe email/password (password lives on the standard Frappe **User**), Frappe Google Social Login. **Mobile OTP is shown as "coming soon".**
-- **Pet Parent DocType (D-019):** `Pet Parent` (naming `PP-.YYYY.-.#####`) is linked 1:1 to a Frappe `User`; it is for Pet Parents **only**. Service Providers will get their own separately named DocType later. The login page has a Pet Parent / Service Provider switch; Service Provider is "coming soon". Follow Frappe 16 conventions: typed controllers, `IntegrationTestCase`/`UnitTestCase`, DocType tests in the DocType folder, record-level permission hooks.
+- **Auth (D-020, D-033):** sign-up = **email + 6-digit code**, then account type (Pet Parent / pet-care business), name and mobile (required, unique, stored *not verified*). One login for both: email code, Frappe email/password, Google (Social Login Key); forgot/reset password use Frappe's own endpoints. Terms are accepted on the sign-up page only (not stored, D-032). No mobile OTP or "coming soon" in the UI.
+- **Pet Parent DocType (D-019):** `Pet Parent` (naming `PP-.YYYY.-.#####`) is linked 1:1 to a Frappe `User`; it is for Pet Parents **only**. Businesses use the **Service Provider** DocType (role Service Provider); a user can be both. Follow Frappe 16 conventions: typed controllers, `IntegrationTestCase`/`UnitTestCase`, DocType tests in the DocType folder, record-level permission hooks.
 - **Pending:** hosting (D-005), Supabase future (D-004), ERPNext modules (D-010), SMS gateway (D-015). Provisional and awaiting founder review: guest OTP endpoints (D-013).
-- **Approved development:** FEAT-001 (auth/profile, D-016) and FEAT-013 (design v3.1 screens + their backend, D-026, founder 2026-12-02). Anything beyond these still needs founder approval.
+- **Approved development:** FEAT-001 (auth/profile, D-016), FEAT-013 (design v3.1 screens + their backend, D-026) and FEAT-014 (REST-first refactor, account types, breed/service masters, rate card; D-031 to D-036). Anything beyond these still needs founder approval.
 - **Never put business rules only in a client** (web or mobile). The server enforces everything.
 - **Legacy system:** An existing Supabase app lives outside this repository. **Do not touch it.**
 
@@ -158,7 +158,7 @@ frontend/src/
 
 - Backend calls live in **the owning feature's `api.ts`**, never in one global file. Only truly shared SDK helpers go in `lib/frappe.ts`.
 - A component moves to `components/` only when a second feature needs it (YAGNI).
-- **All backend calls go through `frappe-react-sdk`** (via each feature's `api.ts`). Only Frappe's standard `/api/method/...` endpoints. No direct `fetch`/axios calls.
+- **All backend calls go through `frappe-react-sdk`** (via each feature's `api.ts` and the shared helpers in `lib/frappe.ts`): Frappe REST `/api/resource/...` for plain reads/writes, `/api/method/...` for actions. No direct `fetch`/axios calls.
 - **Keep it movable:** never hard-code the backend host. `VITE_FRAPPE_URL` (empty = same origin) is the only switch, so the app can later move to separate hosting (e.g. Vercel) without code changes. The remaining steps for that are listed in KI-022.
 
 ## 13. SEO and Public Pages (founder decision D-023)
@@ -183,3 +183,25 @@ frontend/src/
   3. **What changes** compared with today, and which tests will change.
 - Build only what was approved. If something new comes up while building, stop and ask again.
 - After building, show the result (screenshots) so the founder can confirm it matches.
+
+## 16. Coding Rules for All Code (founder rule, 2026-12-03). MANDATORY
+
+1. **Components, no duplication.** Build screens from shared components (`components/ui.tsx`, `QuickLink`, `ChipGroup`, `FileButton`, `AppShell`/`TopBar`/`PageBody`) and shared hooks (`lib/frappe.ts`: `useDocList`, `useDoc`, `useDocActions`, `useGetMethod`, `usePostMethod`, `useUpload`). If markup or logic appears twice, extract it.
+2. **Consistent everywhere.** Same layout, spacing, wording, empty/loading/error states and validation messages on every screen; design tokens only (no ad-hoc colours).
+3. **Fast and clean.** No database calls in loops; batch reads (`get_all` with `in` filters, grouped queries); store derived values the UI lists need (e.g. Pet summary); one request per screen where possible; no unused code.
+4. **Short, standard comments.** A one-line docstring saying what a module/function does and why anything surprising happens; no narration, no design-ID references.
+5. **REST first, Frappe standard.** Plain reads/writes use `/api/resource` with permission hooks narrowing records; whitelisted methods only for actions; every `@frappe.whitelist` has `methods=[...]` and typed parameters; `has_permission` returns True/False; follow github.com/frappe/skills (code-style, frappe-app-dev, frappe-code-review).
+6. **No `ignore_permissions`.** Give roles the right DocPerms and let hooks and field guards protect data. Only exceptions: inserting the User at sign-up (a visitor has no permissions) and granting the Service Provider role (users can't edit their own roles). Install hooks and patches run as Administrator and don't need it either.
+7. **Clear errors.** Duplicate email/mobile and "already registered as Pet Parent / business" messages must say exactly what to do next.
+8. **Address:** State is a dropdown (India Compliance's state list), City is free text.
+
+## 17. Working Efficiently (founder rule, 2026-12-03). MANDATORY
+
+Spend tokens on output, not on reading.
+
+1. Read only what the task needs: `grep`/`sed -n` ranges instead of whole files; text extraction instead of images or PDFs page by page; the docs listed in §2 only as far as the task needs them.
+2. Don't re-read files you just wrote or that haven't changed; batch related edits into one script or one write.
+3. While iterating, run only the affected tests; run the full suites once before (baseline) and once after.
+4. Plan once, then build; ask the founder only when a decision is genuinely theirs (§8, §11, §15), bundling questions into one message.
+5. Keep replies short: what changed, test results, decisions needed.
+

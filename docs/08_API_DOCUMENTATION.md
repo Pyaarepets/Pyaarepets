@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -95,29 +95,28 @@ Web, mobile and integrations use this document to find endpoints without reading
 - Stored on the standard Frappe **User**; afterwards Frappe's `/api/method/login` works with the email + password.
 - **Errors:** 417 too short or weak; 401 wrong current password.
 
-### FEAT-013 endpoints (design v3.1)
+### REST first (FEAT-014)
 
-All require a logged-in user unless marked **guest**. Every read uses `frappe.get_list` / `check_permission`, so the permission hooks decide what is visible.
+Plain reads and writes use Frappe's standard REST API, `/api/resource/<DocType>` (through frappe-react-sdk), with the permission hooks narrowing every query to the user's own records:
+Pet, Pet Health Record (with `remind_on_due`), Pet Reminder, File (pet documents), Breed, Service, Service Provider (details, services, rate card, hours, evidence), Service Enquiry (create, list, internal note). Uploads use Frappe's `upload_file`.
+
+Custom methods remain only for actions REST can't express:
 
 | Module | Method | Purpose |
 |---|---|---|
-| `pyaarepets.api.profile` | `complete_onboarding` (POST) | PP-01: name, city (Surat), both required consents, optional marketing |
-| | `update_my_profile` (POST) | Now also `marketing_consent`, `notify_reminders`, `notify_enquiries` |
-| | `sign_out_everywhere` (POST) | Ends the user's other sessions (Frappe `clear_sessions`) |
-| `pyaarepets.api.pets` | `get_home` (GET) | PP-02: pets with completeness, due reminders, enquiry update, unread count |
-| | `list_pets`, `get_pet` (GET); `save_pet`, `set_pet_status`, `delete_pet` (POST) | PP-03/04 |
-| | `list_records` (GET); `add_record` (POST, `remind` creates a reminder); `delete_record` (POST) | PP-05/06 |
-| | `list_documents` (GET); `delete_document` (POST) | PP-07. Upload with Frappe's standard `upload_file` (doctype Pet, private) |
-| | `list_reminders` (GET); `save_reminder`, `set_reminder_status` (Done / Upcoming / Snoozed by 1, 3 or 7 days), `delete_reminder` (POST) | PP-08 |
-| `pyaarepets.api.passport` | `get_passport` (GET); `create_passport_link` (POST: `expiry` 24h/7d/30d/never + share switches); `revoke_passport_link` (POST) | PP-09/10. Returns the link URL and a QR SVG (pyqrcode) |
-| | `get_public_passport` (GET, **guest**, 30/min) | PUB-07. Lookup by token hash; unknown, revoked and expired links all return `{"available": false}` |
-| `pyaarepets.api.care` | `list_categories`, `search_providers` (category, area), `get_provider` (GET, **guest**) | PP-11/12. Approved providers only |
-| | `send_enquiry` (POST, 20/h); `list_my_enquiries` (GET); `update_my_enquiry` (POST: confirm / cancel) | PP-13 to PP-15 |
-| `pyaarepets.api.provider` | `get_my_business` (GET); `save_business`, `save_services`, `save_hours`, `attach_evidence`, `submit_application` (POST) | PR-01 to PR-08 |
-| | `list_business_enquiries` (GET); `update_business_enquiry` (POST: reply / propose / decline / complete / no_show); `set_internal_note` (POST) | PR-09/10. The provider sees only what the parent shared |
-| `pyaarepets.api.support` | `create_case`, `report_listing` (POST, 10/h); `list_my_cases` (GET) | PP-18 and "Report this listing", stored as ERPNext Issues |
-| Frappe standard | `frappe.desk.doctype.notification_log.notification_log.get_notification_logs` / `mark_all_as_read` / `mark_as_read` | PP-17 notifications (each has a `link` to the page it opens) |
-| Desk only | `Service Provider.record_decision` (doc method) | AD-05 verifier decisions with reason |
+| `pyaarepets.api.auth` | `send_otp`, `verify_otp`, `complete_signup` (`account_type`: Pet Parent / Service Provider), `get_social_login_providers` (guest) | Sign-up and email-code login for both account types |
+| Frappe standard | `frappe.core.doctype.user.user.reset_password` / `update_password` | Forgot and reset password (React pages `/forgot-password`, `/update-password`) |
+| `pyaarepets.api.profile` | `get_account`, `get_my_profile`, `update_my_profile`, `set_password`, `sign_out_everywhere` | Account type for the app shell; profile combines User + Pet Parent |
+| `pyaarepets.api.pets` | `get_home` (GET) | Home dashboard in one request |
+| `pyaarepets.api.passport` | `get_passport`, `create_passport_link`, `revoke_passport_link`, `get_public_passport` (guest, 30/min) | Share links, QR SVG, public view |
+| `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search is two queries; detail includes the rate card |
+| | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |
+| `pyaarepets.api.provider` | `enable_business`, `submit_application`, `list_business_enquiries` | Role for "List your business", submit for review, inbox with only the details the parent shared |
+| `pyaarepets.api.support` | `create_case`, `report_listing`, `list_my_cases` | ERPNext Issues, created with the user's own permissions |
+| Frappe standard | Notification Log `get_notification_logs` / `mark_all_as_read` / `mark_as_read` | Notifications |
+| Desk | `Service Provider.record_decision` | Verifier decisions with a reason |
+
+Removed in FEAT-014 (replaced by REST): `pets.list_pets/get_pet/save_pet/set_pet_status/delete_pet/list_records/add_record/delete_record/list_documents/delete_document/list_reminders/save_reminder/set_reminder_status/delete_reminder`, `care.send_enquiry/list_my_enquiries/update_my_enquiry`, `provider.get_my_business/save_business/save_services/save_hours/attach_evidence/update_business_enquiry/set_internal_note`, `profile.complete_onboarding`.
 
 ## 6. External Services
 

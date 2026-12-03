@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Register of open bugs, limitations, risks, and documentation gaps |
 | **Current status** | Active |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -51,8 +51,10 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-026 | Gap | Medium | Uploaded files are type/size limited by Frappe but **not malware-scanned**; documents are served by Frappe's private-file permission, not short-lived signed links (design asks for both). | Risk from malicious uploads | Choose a scanning approach (e.g. ClamAV hook on File) | Open | 2026-12-02 |
 | KI-027 | Gap | Low | Not built yet: Gujarati translation (draft only), language picker PUB-02, provider staff accounts PR-11 (deferred by design), verifier category assignment, "re-check on business name/address change", account deletion and data export (users contact support), feature flags, analytics charts. | Parts of the design are pending | Plan as follow-up tasks | Open | 2026-12-02 |
 | KI-028 | Limitation | Low | The React bundle is one 530 kB file (162 kB gzipped). | Slower first load on weak networks | Route-level code splitting (React.lazy) | Open | 2026-12-02 |
-| KI-029 | Limitation | Low | Consent and checklist wording are drafts (legal review pending); grievance officer not named. | Not a compliance claim | Counsel review (handover FD-10, FD-17) | Open | 2026-12-02 |
+| KI-029 | Limitation | Low | Checklist wording is a draft and consent is no longer stored (D-032); Terms/Privacy text and the grievance officer still need legal review. Previously: consent and checklist wording are drafts (legal review pending); grievance officer not named. | Not a compliance claim | Counsel review (handover FD-10, FD-17) | Open | 2026-12-02 |
 | KI-030 | Risk | Low | A local Redis snapshot (`dump.rdb`) had been committed at the repo root before this work and one more in `pyaarepets/`. Both are now untracked and ignored, but they remain in git history. | Possible cache data (e.g. OTP state) in history | Purge from history if the repo becomes public | Open | 2026-12-02 |
+| KI-031 | Limitation | Low | Enquiries are created through Frappe REST, which has no per-DocType rate limit (the old custom method allowed 20 an hour). | A user could send many enquiries | Add a rate check in Service Enquiry `before_insert` if abuse shows up | Open | 2026-12-03 |
+| KI-032 | Gap | Low | Google sign-up creates a Frappe User but not yet a Pet Parent record, and needs the founder's Google keys (FEAT-003). | Google sign-up incomplete | Add a User hook when the keys are set up | Open | 2026-12-03 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions

@@ -1,12 +1,10 @@
-"""Profile API for the logged-in Pet Parent (web and mobile)."""
+"""Account and Pet Parent profile for the logged-in user (web and mobile)."""
 
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import now_datetime
 
 from pyaarepets.services import accounts
-from pyaarepets.services.guards import system_update
 
 EDITABLE_FIELDS = (
 	"full_name",
@@ -16,52 +14,40 @@ EDITABLE_FIELDS = (
 	"city",
 	"state",
 	"pincode",
-	"marketing_consent",
 	"notify_reminders",
 	"notify_enquiries",
 )
-PREFERENCE_FIELDS = ("marketing_consent", "notify_reminders", "notify_enquiries")
 PUBLIC_FIELDS = (
 	"name",
-	"full_name",
 	"email",
 	"email_verified",
-	"mobile_no",
 	"mobile_verified",
-	"preferred_language",
-	"address",
-	"city",
-	"state",
-	"pincode",
 	"profile_image",
-	"accepted_terms_on",
-	"privacy_accepted_on",
-	"marketing_consent",
-	"marketing_consent_on",
-	"notify_reminders",
-	"notify_enquiries",
+	*EDITABLE_FIELDS,
 )
 MIN_PASSWORD_LENGTH = 8
-PILOT_CITIES = ("Surat",)
 
 
 def serialize(doc) -> dict:
 	data = {field: doc.get(field) for field in PUBLIC_FIELDS}
-	data["email_verified"] = bool(doc.email_verified)
-	data["mobile_verified"] = bool(doc.mobile_verified)
-	for field in PREFERENCE_FIELDS:
+	for field in ("email_verified", "mobile_verified", "notify_reminders", "notify_enquiries"):
 		data[field] = bool(doc.get(field))
-	data["onboarding_complete"] = bool(doc.privacy_accepted_on)
-	data["business"] = frappe.db.get_value("Service Provider", {"user": doc.user}, "name")
-	has_password = accounts.has_password(doc.user)
-	data["has_password"] = has_password
-	data["login_methods"] = {
-		"email_otp": True,
-		"email_password": has_password,
-		"google": True,
-		"mobile_otp": False,  # coming soon (D-015)
-	}
+	data["has_password"] = accounts.has_password(doc.user)
 	return data
+
+
+@frappe.whitelist(methods=["GET"])
+def get_account():
+	"""Who is logged in and which parts of the app they use."""
+	user = accounts.require_login()
+	roles = set(frappe.get_roles(user))
+	return {
+		"user": user,
+		"full_name": frappe.db.get_value("User", user, "full_name"),
+		"is_pet_parent": bool(frappe.db.exists("Pet Parent", {"user": user})),
+		"is_provider": accounts.ROLE_SERVICE_PROVIDER in roles,
+		"business": frappe.db.get_value("Service Provider", {"user": user}, "name"),
+	}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -80,14 +66,10 @@ def update_my_profile(
 	city: str | None = None,
 	state: str | None = None,
 	pincode: str | None = None,
-	marketing_consent: bool | None = None,
 	notify_reminders: bool | None = None,
 	notify_enquiries: bool | None = None,
 ):
-	"""Update the logged-in Pet Parent's editable fields and preferences.
-
-	Email is the verified login and cannot change here.
-	"""
+	"""Update the profile; the email is the verified login and can't change here."""
 	doc = accounts.get_my_pet_parent()
 	values = {
 		"full_name": full_name,
@@ -97,7 +79,6 @@ def update_my_profile(
 		"city": city,
 		"state": state,
 		"pincode": pincode,
-		"marketing_consent": marketing_consent,
 		"notify_reminders": notify_reminders,
 		"notify_enquiries": notify_enquiries,
 	}
@@ -109,27 +90,8 @@ def update_my_profile(
 
 
 @frappe.whitelist(methods=["POST"])
-def complete_onboarding(
-	full_name: str, city: str, accept_terms: bool, accept_privacy: bool, marketing_consent: bool = False
-):
-	"""PP-01: name, city and consent. Required consents are never assumed; each is time-stamped."""
-	doc = accounts.get_my_pet_parent()
-	if not (accept_terms and accept_privacy):
-		frappe.throw(_("Two agreements are needed to continue. Tick both required boxes."))
-	if city not in PILOT_CITIES:
-		frappe.throw(_("PyaarePets is piloting in {0}.").format(", ".join(PILOT_CITIES)))
-	doc.update({"full_name": full_name, "city": city, "marketing_consent": int(bool(marketing_consent))})
-	now = now_datetime()
-	with system_update():
-		doc.accepted_terms_on = now
-		doc.privacy_accepted_on = now
-		doc.save()
-	return serialize(doc)
-
-
-@frappe.whitelist(methods=["POST"])
 def sign_out_everywhere():
-	"""End every other session of the logged-in user (PP-16), using Frappe's session store."""
+	"""End the user's other sessions."""
 	from frappe.sessions import clear_sessions
 
 	clear_sessions(accounts.require_login(), keep_current=True)
@@ -139,10 +101,10 @@ def sign_out_everywhere():
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=10, seconds=10 * 60)
 def set_password(new_password: str, current_password: str | None = None):
-	"""Set or change the password on the Pet Parent's Frappe User (Frappe's default password store)."""
+	"""Set or change the password on the user's Frappe User."""
 	from frappe.utils.password import check_password, update_password
 
-	user = accounts.get_my_pet_parent().user  # only Pet Parents use this endpoint
+	user = accounts.require_login()
 
 	if not isinstance(new_password, str) or len(new_password) < MIN_PASSWORD_LENGTH:
 		frappe.throw(_("Password must be at least {0} characters.").format(MIN_PASSWORD_LENGTH))

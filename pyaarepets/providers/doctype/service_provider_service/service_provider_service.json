@@ -7,21 +7,13 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "service_name",
+  "service",
   "duration",
   "price_from",
   "price_to",
   "is_active"
  ],
  "fields": [
-  {
-   "fieldname": "service_name",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Service",
-   "length": 100,
-   "reqd": 1
-  },
   {
    "description": "For example: 45\u201390 min",
    "fieldname": "duration",
@@ -51,6 +43,14 @@
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Active"
+  },
+  {
+   "fieldname": "service",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Service",
+   "options": "Service",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
@@ -58,7 +58,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 22:14:15.010596",
+ "modified": "2026-12-03 00:39:21.346174",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider Service",

@@ -1,34 +1,20 @@
-import { type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
-import { useFrappeFileUpload } from "frappe-react-sdk";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { Button, EmptyState, Loading, Note } from "@/components/ui";
-import { useDeleteDocument, useDocuments, usePet } from "@/features/pets/api";
+import { Button, EmptyState, FileButton, Loading, Note } from "@/components/ui";
+import { useDocuments, useFileActions, usePet } from "@/features/pets/api";
 import { formatDate } from "@/lib/format";
+import { useUpload } from "@/lib/frappe";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-/** PP-07 Health documents: private files on the pet and its records. */
 export default function DocumentsPage() {
   usePageTitle("Documents");
   const { pet: id = "" } = useParams();
   const { data: pet } = usePet(id);
-  const { data: docs, error, mutate } = useDocuments(id);
-  const upload = useFrappeFileUpload();
-  const remove = useDeleteDocument();
-
-  async function onFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      await upload.upload(file, { doctype: "Pet", docname: id, isPrivate: true });
-      void mutate(); // uploads go through upload_file, not usePostMethod
-    } catch {
-      // shown by ErrorAlert
-    }
-  }
+  const { data: docs, error } = useDocuments(id);
+  const { remove, error: removeError } = useFileActions();
+  const upload = useUpload();
 
   return (
     <>
@@ -37,15 +23,16 @@ export default function DocumentsPage() {
         subtitle={pet ? `${pet.pet_name} · private to you` : undefined}
         back={`/pets/${id}`}
         action={
-          <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-on">
-            <Icon name="upload" className="h-4 w-4" /> Upload
-            <input type="file" accept=".pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={onFile} aria-label="Upload document" />
-          </label>
+          <FileButton
+            primary
+            label="Upload"
+            onFile={(file) => upload.upload(file, { doctype: "Pet", docname: id, isPrivate: true }).catch(() => undefined)}
+          />
         }
       />
       <PageBody>
         <Note icon="lock">Only you can open these. Files you attach to a health record appear here too.</Note>
-        <ErrorAlert error={error || upload.error || remove.error} />
+        <ErrorAlert error={error || upload.error || removeError} />
         {upload.loading && <Loading label="Uploading…" />}
         {!docs && !error && <Loading />}
         {docs && !docs.length && <EmptyState icon="file" title="No documents yet">Upload prescriptions, vaccination cards or lab reports.</EmptyState>}
@@ -60,12 +47,7 @@ export default function DocumentsPage() {
                     {formatDate(d.creation)} · {d.attached_to_doctype === "Pet" ? "Document" : "Health record"}
                   </span>
                 </a>
-                <Button
-                  variant="ghost"
-                  className="h-9 px-3 text-sm"
-                  aria-label={`Delete ${d.file_name}`}
-                  onClick={() => remove.call({ name: d.name }).catch(() => undefined)}
-                >
+                <Button variant="ghost" className="h-9 px-3 text-sm" aria-label={`Delete ${d.file_name}`} onClick={() => remove(d.name).catch(() => undefined)}>
                   <Icon name="trash" className="h-4 w-4" />
                 </Button>
               </li>

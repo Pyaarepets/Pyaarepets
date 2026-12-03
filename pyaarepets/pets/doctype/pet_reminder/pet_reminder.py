@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import today
+from frappe.utils import getdate, today
 
 from pyaarepets.utils.validation import clean_text
 
@@ -33,4 +33,6 @@ class PetReminder(Document):
 		self.title = clean_text(self.title)
 		if not 1 <= len(self.title) <= 100:
 			frappe.throw(_("Add a short title (up to 100 characters)."), title=_("Invalid Title"))
+		if self.status == "Snoozed" and getdate(self.due_date) < getdate(today()):
+			frappe.throw(_("Snooze to a date from today onwards."))
 		self.completed_on = (self.completed_on or today()) if self.status == "Done" else None

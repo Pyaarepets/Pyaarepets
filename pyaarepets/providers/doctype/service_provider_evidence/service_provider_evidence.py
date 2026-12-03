@@ -16,6 +16,7 @@ class ServiceProviderEvidence(Document):
 
 		evidence_name: DF.Data
 		file: DF.Attach | None
+		is_mandatory: DF.Check
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data

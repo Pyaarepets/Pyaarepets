@@ -1,46 +1,49 @@
-"""Service Provider helpers shared by the public Find-care API and the provider's own API."""
+"""Public provider listings: approved providers only, and no private data."""
 
 import frappe
 
-LISTING_FIELDS = (
-	"name",
-	"business_name",
-	"category",
-	"area",
-	"areas_served",
-	"phone",
-	"description",
-	"photo",
-	"verified_scope",
-	"verified_on",
-	"accepting_enquiries",
-)
+CARD_FIELDS = ("name", "business_name", "category", "area", "verified_on", "accepting_enquiries")
+DETAIL_FIELDS = (*CARD_FIELDS, "areas_served", "phone", "description", "photo", "verified_scope")
 
 
-def price_range(services) -> tuple[float | None, float | None]:
-	active = [s for s in services if s.is_active]
-	if not active:
-		return None, None
-	return min(s.price_from for s in active), max((s.price_to or s.price_from) for s in active)
+def search(category: str | None = None, area: str | None = None) -> list[dict]:
+	"""Approved providers with their price range, in two queries."""
+	filters = {"status": "Approved"}
+	if category:
+		filters["category"] = category
+	if area:
+		filters["area"] = area
+	providers = frappe.get_all(
+		"Service Provider", filters=filters, fields=list(CARD_FIELDS), order_by="business_name asc"
+	)
+	prices = frappe.get_all(
+		"Service Provider Service",
+		filters={
+			"parenttype": "Service Provider",
+			"parent": ("in", [p.name for p in providers] or [""]),
+			"is_active": 1,
+		},
+		fields=["parent", {"MIN": "price_from", "as": "low"}, {"MAX": "price_to", "as": "high"}],
+		group_by="parent",
+	)
+	by_provider = {row.parent: row for row in prices}
+	for p in providers:
+		row = by_provider.get(p.name)
+		p.price_from = row.low if row else None
+		p.price_to = (row.high or row.low) if row else None
+	return providers
 
 
-def listing(doc) -> dict:
-	"""What a pet parent sees on a provider's public listing (PP-11, PP-12): no private data."""
-	low, high = price_range(doc.services)
+def detail(name: str) -> dict | None:
+	doc = frappe.get_doc("Service Provider", name)
+	if doc.status != "Approved":
+		return None
+	services = [s for s in doc.services if s.is_active]
 	return {
-		**{field: doc.get(field) for field in LISTING_FIELDS},
-		"price_from": low,
-		"price_to": high,
+		**{f: doc.get(f) for f in DETAIL_FIELDS},
 		"services": [
-			{f: s.get(f) for f in ("service_name", "duration", "price_from", "price_to")}
-			for s in doc.services
-			if s.is_active
+			{f: s.get(f) for f in ("service", "duration", "price_from", "price_to")} for s in services
 		],
+		"rates": [{f: r.get(f) for f in ("service", "breed", "amount")} for r in doc.rates],
 		"hours": [{f: h.get(f) for f in ("day", "opens_at", "closes_at", "is_closed")} for h in doc.hours],
 	}
-
-
-def get_my_provider(user: str | None = None):
-	"""The user's own Service Provider document, or None."""
-	name = frappe.db.get_value("Service Provider", {"user": user or frappe.session.user}, "name")
-	return frappe.get_doc("Service Provider", name) if name else None

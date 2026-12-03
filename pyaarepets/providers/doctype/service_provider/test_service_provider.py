@@ -4,7 +4,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from pyaarepets.tests.utils import make_pet_parent, make_provider
+from pyaarepets.tests.utils import make_master, make_pet_parent, make_provider
 
 # On IntegrationTestCase, the doctype test records and all
 # link-field test record dependencies are recursively loaded
@@ -136,8 +136,30 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		for values in (
 			{"hours": [{"day": "Monday", "opens_at": "20:00", "closes_at": "10:00"}]},
 			{"hours": [{"day": "Monday", "is_closed": 1}, {"day": "Monday", "is_closed": 1}]},
-			{"services": [{"service_name": "Groom", "price_from": 900, "price_to": 450}]},
+			{"services": [{"service": "Full groom", "price_from": 900, "price_to": 450}]},
+			{"rates": [{"service": "Full groom", "amount": 0}]},
+			{"rates": [{"service": "Nail trim", "amount": 150}]},
+			{"rates": [{"service": "Full groom", "amount": 400}, {"service": "Full groom", "amount": 500}]},
 			{"pincode": "012345"},
 		):
 			with self.subTest(values=values), self.assertRaises(frappe.ValidationError):
 				make_provider(status="Draft", **values)
+
+	def test_rate_card_per_breed_or_all_breeds(self):
+		breed = make_master("Breed", "Golden Retriever", species="Dog")
+		doc = frappe.get_doc(
+			"Service Provider",
+			make_provider(
+				rates=[
+					{"service": "Full groom", "amount": 450},
+					{"service": "Full groom", "breed": breed, "amount": 900},
+				]
+			),
+		)
+		self.assertEqual([(r.breed, r.amount) for r in doc.rates], [(None, 450), (breed, 900)])
+
+	def test_owner_set_on_insert_and_missing_evidence_from_rows(self):
+		doc = frappe.get_doc("Service Provider", make_provider(status="Draft"))
+		self.assertTrue(doc.user)
+		self.assertEqual(len(doc.missing_evidence()), 4)
+		self.assertTrue(all(row.is_mandatory for row in doc.evidence))

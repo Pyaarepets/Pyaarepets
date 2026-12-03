@@ -1,12 +1,6 @@
-"""Record-level permissions (``has_permission`` / ``permission_query_conditions`` hooks).
+"""Record-level permissions: DocPerm decides the roles, these hooks narrow to each user's own records.
 
-DocPerm decides *which* roles can touch a DocType; these hooks decide *which records*:
-
-- A Pet Parent sees only their own Pet Parent record, pets, health records, reminders and passport
-  links, and the enquiries they sent.
-- A Service Provider sees only their own business and the enquiries sent to it.
-- Staff are governed by DocPerm alone: System Manager everywhere; Verifier and Support Team on
-  Service Provider.
+New records without an owner are allowed here; their ``before_insert`` sets the current user as owner.
 """
 
 import frappe
@@ -24,7 +18,6 @@ def _pet_parent_of(user: str) -> str | None:
 
 
 def _owner_pet_parent(doc) -> str | None:
-	"""The Pet Parent a pet-owned record belongs to. New records may not have fetched it yet."""
 	if doc.get("pet_parent"):
 		return doc.pet_parent
 	if doc.get("pet"):
@@ -36,7 +29,7 @@ def _my_pet_parent_sql(user: str) -> str:
 	return f"(select `name` from `tabPet Parent` where `user` = {frappe.db.escape(user)})"
 
 
-# Pet Parent -------------------------------------------------------------------------------------
+# Pet Parent
 
 
 def pet_parent_has_permission(doc, ptype=None, user=None):
@@ -51,7 +44,7 @@ def pet_parent_query_conditions(user=None, doctype=None):
 	return f"`tabPet Parent`.`user` = {frappe.db.escape(user)}"
 
 
-# Pet, Pet Health Record, Pet Reminder, Pet Passport Share ----------------------------------------
+# Pet, Pet Health Record, Pet Reminder, Pet Passport Share
 
 
 def pet_record_has_permission(doc, ptype=None, user=None):
@@ -59,7 +52,8 @@ def pet_record_has_permission(doc, ptype=None, user=None):
 	if _has_any_role(user, ADMIN_ROLES):
 		return True
 	mine = _pet_parent_of(user)
-	return bool(mine) and _owner_pet_parent(doc) == mine
+	owner = _owner_pet_parent(doc)
+	return bool(mine) and (owner == mine if owner else doc.is_new())
 
 
 def pet_record_query_conditions(user=None, doctype=None):
@@ -69,12 +63,14 @@ def pet_record_query_conditions(user=None, doctype=None):
 	return f"`tab{doctype}`.`pet_parent` = {_my_pet_parent_sql(user)}"
 
 
-# Service Provider -------------------------------------------------------------------------------
+# Service Provider
 
 
 def service_provider_has_permission(doc, ptype=None, user=None):
 	user = user or frappe.session.user
-	return _has_any_role(user, PROVIDER_STAFF_ROLES) or doc.user == user
+	if _has_any_role(user, PROVIDER_STAFF_ROLES):
+		return True
+	return doc.user == user if doc.get("user") else doc.is_new()
 
 
 def service_provider_query_conditions(user=None, doctype=None):
@@ -84,7 +80,7 @@ def service_provider_query_conditions(user=None, doctype=None):
 	return f"`tabService Provider`.`user` = {frappe.db.escape(user)}"
 
 
-# Service Enquiry: the sending Pet Parent and the receiving provider -----------------------------
+# Service Enquiry: the sending Pet Parent and the receiving provider
 
 
 def service_enquiry_has_permission(doc, ptype=None, user=None):
@@ -108,3 +104,24 @@ def service_enquiry_query_conditions(user=None, doctype=None):
 		f"(`tabService Enquiry`.`provider_user` = {frappe.db.escape(user)}"
 		f" or `tabService Enquiry`.`pet_parent` = {_my_pet_parent_sql(user)})"
 	)
+
+
+# Issue (ERPNext): website users see only the cases they raised; staff keep their DocPerms
+
+
+def _is_website_user(user: str) -> bool:
+	return frappe.db.get_value("User", user, "user_type") == "Website User"
+
+
+def issue_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	if not _is_website_user(user):
+		return True
+	return doc.raised_by == user if doc.get("raised_by") else doc.is_new()
+
+
+def issue_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if not _is_website_user(user):
+		return ""
+	return f"`tabIssue`.`raised_by` = {frappe.db.escape(user)}"

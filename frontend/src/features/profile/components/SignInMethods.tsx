@@ -4,9 +4,8 @@ import { Alert, Button, Card, TextField } from "@/components/ui";
 import { useSetPassword, type Profile } from "@/features/profile/api";
 import { cx } from "@/lib/cx";
 import { toFrappeError } from "@/lib/errors";
-import { formatMobileForDisplay } from "@/lib/validation";
 
-function MethodRow({ title, state, detail }: { title: string; state: "on" | "off" | "soon"; detail: string }) {
+function MethodRow({ title, on, detail }: { title: string; on: boolean; detail: string }) {
   return (
     <li className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
@@ -16,10 +15,10 @@ function MethodRow({ title, state, detail }: { title: string; state: "on" | "off
       <span
         className={cx(
           "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
-          state === "on" ? "bg-success-tint text-success" : "bg-sunken text-ink-muted",
+          on ? "bg-success-tint text-success" : "bg-sunken text-ink-muted",
         )}
       >
-        {state === "on" ? "On" : state === "soon" ? "Coming soon" : "Off"}
+        {on ? "On" : "Off"}
       </span>
     </li>
   );
@@ -59,14 +58,13 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
     <Card>
       <h2 className="text-lg font-bold">Sign-in methods</h2>
       <ul className="mt-2 divide-y divide-line">
-        <MethodRow title="Email OTP" state="on" detail={profile.email} />
-        <MethodRow title="Google" state="on" detail={`Use the Google account for ${profile.email}`} />
+        <MethodRow title="Email code" on detail={profile.email} />
+        <MethodRow title="Google" on detail={`Use the Google account for ${profile.email}`} />
         <MethodRow
           title="Email & password"
-          state={profile.login_methods.email_password ? "on" : "off"}
+          on={profile.has_password}
           detail={profile.has_password ? profile.email : "Set a password below"}
         />
-        <MethodRow title="Mobile OTP" state="soon" detail={formatMobileForDisplay(profile.mobile_no)} />
       </ul>
 
       <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">

@@ -19,7 +19,7 @@ const FAQ: [string, string][] = [
   ["A provider isn't replying", "Most reply within 24 hours. If not, contact us below and we'll follow up."],
 ];
 
-/** PP-18 Help & support: FAQ, contact form (creates a support case) and the user's cases. */
+/** Help & support: FAQ, contact form (creates a support case) and the user's cases. */
 export default function HelpPage() {
   usePageTitle("Help & support");
   const cases = useMyCases();

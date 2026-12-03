@@ -171,6 +171,10 @@ function FieldShell({
 
 const CONTROL =
   "w-full rounded-xl border bg-card px-3.5 text-[15px] text-ink outline-none transition focus:ring-2 focus-visible:outline-none";
+
+/** Compact input style for editable tables (services, rates, hours). Label each input with aria-label. */
+export const compactControl =
+  "h-10 w-full rounded-lg border border-line bg-card px-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-60";
 const controlState = (error?: string | null) =>
   error ? "border-danger focus:ring-danger/20" : "border-line focus:border-brand focus:ring-brand/15";
 
@@ -399,5 +403,78 @@ export function Note({ icon = "info", children }: { icon?: IconName; children: R
       <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{children}</span>
     </p>
+  );
+}
+
+/** Pick one option from a row of chips (role="radiogroup"). */
+export function ChipGroup<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly (T | { value: T; label: string })[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const { value: v, label: text } = typeof o === "string" ? { value: o, label: o } : o;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={v === value}
+            onClick={() => onChange(v)}
+            className={cx(
+              "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition",
+              v === value ? "border-brand bg-brand-tint text-brand-text" : "border-line bg-card text-ink-muted hover:text-ink",
+            )}
+          >
+            {text}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A button that opens the file picker. */
+export function FileButton({
+  label,
+  onFile,
+  accept = ".pdf,image/jpeg,image/png,image/webp",
+  icon = "upload",
+  primary,
+}: {
+  label: string;
+  onFile: (file: File) => void;
+  accept?: string;
+  icon?: IconName;
+  primary?: boolean;
+}) {
+  return (
+    <label
+      className={cx(
+        "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-4 text-sm font-semibold",
+        primary ? "bg-brand text-brand-on" : "border border-line bg-card text-ink",
+      )}
+    >
+      <Icon name={icon} className="h-4 w-4" /> {label}
+      <input
+        type="file"
+        accept={accept}
+        className="sr-only"
+        aria-label={label}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) onFile(file);
+        }}
+      />
+    </label>
   );
 }

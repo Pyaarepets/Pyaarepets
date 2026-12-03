@@ -2,34 +2,27 @@ import { useState } from "react";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, EmptyState, Loading, StatusPill, Tabs } from "@/components/ui";
-import { useMyEnquiries, useUpdateMyEnquiry, type MyEnquiry } from "@/features/care/api";
+import { useMyEnquiries, useUpdateEnquiry, type Enquiry } from "@/features/care/api";
 import { formatDateTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 const APPOINTMENT = new Set(["Appointment Proposed", "Confirmed", "Completed", "No Show"]);
 const OPEN = new Set(["Submitted", "Responded", "Appointment Proposed", "Confirmed"]);
+type Tab = "enquiries" | "appointments";
 
-/** PP-14/15 Enquiries and appointments: status, provider reply, confirm or cancel. */
 export default function EnquiriesPage() {
   usePageTitle("Enquiries");
-  const [tab, setTab] = useState<"enquiries" | "appointments">("enquiries");
+  const [tab, setTab] = useState<Tab>("enquiries");
   const { data, error } = useMyEnquiries();
-  const update = useUpdateMyEnquiry();
+  const update = useUpdateEnquiry();
   const list = (data ?? []).filter((e) => tab === "enquiries" || APPOINTMENT.has(e.status));
-
-  async function act(e: MyEnquiry, action: "confirm" | "cancel") {
-    try {
-      await update.call({ name: e.name, action });
-    } catch {
-      // shown by ErrorAlert
-    }
-  }
+  const act = (e: Enquiry, action: "confirm" | "cancel") => update.call({ name: e.name, action }).catch(() => undefined);
 
   return (
     <>
       <TopBar title="Enquiries" subtitle="Messages with providers" />
       <PageBody>
-        <Tabs
+        <Tabs<Tab>
           label="Enquiries"
           value={tab}
           onChange={setTab}
@@ -52,7 +45,7 @@ export default function EnquiriesPage() {
                 <div>
                   <h2 className="font-semibold">{e.provider_name}</h2>
                   <p className="text-sm text-ink-muted">
-                    {e.service_name ?? "Enquiry"} · {e.pet_name}
+                    {e.service ?? "Enquiry"} · {e.pet_name}
                     {e.appointment_on && ` · ${formatDateTime(e.appointment_on)}`}
                   </p>
                 </div>

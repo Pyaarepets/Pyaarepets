@@ -51,7 +51,7 @@ class PetPassportShare(Document):
 			frappe.throw(_("The expiry must be in the future."))
 
 	def after_insert(self):
-		# One live link per pet: a new link replaces (revokes) the old one.
+		# One live link per pet: a new link turns off the old one.
 		for name in frappe.get_all(
 			self.doctype,
 			filters={"pet": self.pet, "status": "Active", "name": ("!=", self.name)},
@@ -74,7 +74,7 @@ class PetPassportShare(Document):
 		self.status = "Revoked"
 		self.revoked_on = now_datetime()
 		with system_update():
-			self.save(ignore_permissions=True)
+			self.save()
 
 	def record_view(self):
 		self.db_set(

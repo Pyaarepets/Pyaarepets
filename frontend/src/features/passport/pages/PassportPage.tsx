@@ -9,7 +9,7 @@ import { SHARE_FIELDS, usePassport, useRevokePassportLink } from "@/features/pas
 import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-/** PP-10 Digital QR passport: the live link, its QR code, views, and turning it off. */
+/** Digital QR passport: the live link, its QR code, views, and turning it off. */
 export default function PassportPage() {
   usePageTitle("Digital passport");
   const { pet: id = "" } = useParams();

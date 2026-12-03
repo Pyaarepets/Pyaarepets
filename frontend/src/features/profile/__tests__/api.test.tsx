@@ -22,7 +22,7 @@ describe("profile API hooks call the documented Frappe methods (docs/08)", () =>
   it("useMyProfile GETs the profile", async () => {
     const m = mockFrappe({ [PROFILE_METHODS.getProfile]: () => ok({ name: "PP-2026-00001" }) });
     const { result } = renderHook(() => useMyProfile(), { wrapper });
-    await waitFor(() => expect(result.current.data?.message.name).toBe("PP-2026-00001"));
+    await waitFor(() => expect(result.current.data?.name).toBe("PP-2026-00001"));
     expect(m.calls[0].httpMethod).toBe("GET");
   });
 });

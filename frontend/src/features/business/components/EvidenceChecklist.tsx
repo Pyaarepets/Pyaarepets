@@ -1,23 +1,21 @@
-import { type ChangeEvent } from "react";
-import { useFrappeFileUpload } from "frappe-react-sdk";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { StatusPill } from "@/components/ui";
-import { useAttachEvidence, type Business } from "@/features/business/api";
+import { FileButton, StatusPill } from "@/components/ui";
+import { EDITABLE, useBusinessActions, type Business } from "@/features/business/api";
+import { useUpload } from "@/lib/frappe";
 
-/** PR-03/04 evidence checklist: upload a private file for each item; reviewers mark them. */
-export function EvidenceChecklist({ business, onChange }: { business: Business; onChange: (b: Business) => void }) {
-  const upload = useFrappeFileUpload();
-  const attach = useAttachEvidence();
-  const editable = ["Draft", "More Info Needed"].includes(business.status);
+/** Upload a private file for each checklist item; the verification team reviews them. */
+export function EvidenceChecklist({ business }: { business: Business }) {
+  const upload = useUpload();
+  const { update, error } = useBusinessActions();
+  const editable = EDITABLE.includes(business.status);
 
-  async function onFile(evidenceName: string, e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  async function onFile(row: string, file: File) {
     try {
-      const uploaded = await upload.upload(file, { doctype: "Service Provider", docname: business.name, isPrivate: true });
-      onChange(await attach.call({ evidence_name: evidenceName, file_url: uploaded.file_url }));
+      const { file_url } = await upload.upload(file, { doctype: "Service Provider", docname: business.name, isPrivate: true });
+      await update(business.name, {
+        evidence: business.evidence.map((e) => (e.name === row ? { ...e, file: file_url } : e)),
+      });
     } catch {
       // shown by ErrorAlert
     }
@@ -34,23 +32,12 @@ export function EvidenceChecklist({ business, onChange }: { business: Business; 
               <span className="block text-sm text-ink-muted">{item.reviewer_note || (item.file ? "Uploaded" : "Not uploaded yet")}</span>
             </span>
             {item.file && <StatusPill status={item.review_status} />}
-            {editable && (
-              <label className="inline-flex h-9 cursor-pointer items-center rounded-xl border border-line px-3 text-sm font-semibold">
-                {item.file ? "Replace" : "Upload"}
-                <input
-                  type="file"
-                  accept=".pdf,image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  aria-label={`Upload ${item.evidence_name}`}
-                  onChange={(e) => onFile(item.evidence_name, e)}
-                />
-              </label>
-            )}
+            {editable && <FileButton label={`${item.file ? "Replace" : "Upload"} ${item.evidence_name}`} onFile={(f) => onFile(item.name, f)} />}
           </li>
         ))}
       </ul>
       <p className="mt-2 text-sm text-ink-muted">Files are private to you and our verification team.</p>
-      <ErrorAlert error={upload.error || attach.error} />
+      <ErrorAlert error={upload.error || error} />
     </div>
   );
 }

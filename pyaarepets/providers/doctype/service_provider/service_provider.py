@@ -10,7 +10,7 @@ from pyaarepets.services.guards import ensure_unchanged, system_update
 from pyaarepets.services.notifications import notify
 from pyaarepets.utils.validation import clean_text, is_valid_pincode
 
-# Set only by the verification workflow (submit_for_review / record_decision), never by the owner.
+# Set by the verification workflow only.
 SYSTEM_FIELDS = (
 	"status",
 	"submitted_on",
@@ -21,10 +21,7 @@ SYSTEM_FIELDS = (
 	"decision_reason_code",
 	"decision_note",
 )
-REVIEWER_EVIDENCE_FIELDS = ("review_status", "reviewer_note")
 REVIEWER_ROLES = frozenset({"Verifier", "System Manager"})
-
-# AD-05 reason codes (shown to the provider with the explanation).
 REASON_CODES = (
 	"DOCUMENT_EXPIRED",
 	"MISSING_DOCUMENT",
@@ -34,7 +31,7 @@ REASON_CODES = (
 	"REGISTRATION_INVALID",
 	"REPEATED_COMPLAINTS",
 )
-# decision -> (statuses it is allowed from, resulting status)
+# decision: (allowed from, new status)
 DECISIONS = {
 	"start_review": ({"Submitted"}, "Under Review"),
 	"approve": ({"Submitted", "Under Review"}, "Approved"),
@@ -62,6 +59,9 @@ class ServiceProvider(Document):
 		from pyaarepets.providers.doctype.service_provider_hours.service_provider_hours import (
 			ServiceProviderHours,
 		)
+		from pyaarepets.providers.doctype.service_provider_rate.service_provider_rate import (
+			ServiceProviderRate,
+		)
 		from pyaarepets.providers.doctype.service_provider_service.service_provider_service import (
 			ServiceProviderService,
 		)
@@ -87,6 +87,7 @@ class ServiceProvider(Document):
 		phone: DF.Data
 		photo: DF.AttachImage | None
 		pincode: DF.Data | None
+		rates: DF.Table[ServiceProviderRate]
 		renewal_due_on: DF.Date | None
 		services: DF.Table[ServiceProviderService]
 		state: DF.Literal[
@@ -108,7 +109,7 @@ class ServiceProvider(Document):
 			"Karnataka",
 			"Kerala",
 			"Ladakh",
-			"Lakshadweep",
+			"Lakshadweep Islands",
 			"Madhya Pradesh",
 			"Maharashtra",
 			"Manipur",
@@ -139,6 +140,7 @@ class ServiceProvider(Document):
 	# end: auto-generated types
 
 	def before_insert(self):
+		self.user = self.user or frappe.session.user
 		self.status = "Draft"
 		if not self.evidence:
 			self.load_evidence_checklist()
@@ -156,14 +158,22 @@ class ServiceProvider(Document):
 		ensure_unchanged(self, SYSTEM_FIELDS)
 		self.validate_evidence_review()
 		self.validate_services()
+		self.validate_rates()
 		self.validate_hours()
 
 	def load_evidence_checklist(self):
 		for row in frappe.get_doc("Service Category", self.category).evidence:
-			self.append("evidence", {"evidence_name": row.evidence_name, "review_status": "Pending"})
+			self.append(
+				"evidence",
+				{
+					"evidence_name": row.evidence_name,
+					"is_mandatory": row.is_mandatory,
+					"review_status": "Pending",
+				},
+			)
 
 	def validate_evidence_review(self):
-		"""Only reviewers mark evidence accepted/rejected. A newly uploaded file goes back to Pending."""
+		"""Only reviewers mark evidence; a newly uploaded file goes back to Pending."""
 		before = self.get_doc_before_save()
 		old = {row.name: row for row in before.evidence} if before else {}
 		is_reviewer = bool(REVIEWER_ROLES & set(frappe.get_roles())) or frappe.flags.pyaarepets_system_update
@@ -175,10 +185,29 @@ class ServiceProvider(Document):
 				frappe.throw(_("Only the verification team can review evidence."))
 
 	def validate_services(self):
+		services = [row.service for row in self.services]
+		if len(services) != len(set(services)):
+			frappe.throw(_("Each service can be listed only once."))
 		for row in self.services:
-			row.service_name = clean_text(row.service_name)
 			if flt(row.price_from) < 0 or (row.price_to and flt(row.price_to) < flt(row.price_from)):
-				frappe.throw(_("Row {0}: check the price range for {1}.").format(row.idx, row.service_name))
+				frappe.throw(_("Check the price range for {0}.").format(row.service))
+
+	def validate_rates(self):
+		offered = {row.service for row in self.services}
+		seen = set()
+		for row in self.rates:
+			key = (row.service, row.breed or "")
+			if row.service not in offered:
+				frappe.throw(_("Add {0} to your services before pricing it.").format(row.service))
+			if key in seen:
+				frappe.throw(
+					_("{0} for {1} is already on the rate card.").format(
+						row.service, row.breed or _("all breeds")
+					)
+				)
+			if flt(row.amount) <= 0:
+				frappe.throw(_("Enter a price for {0}.").format(row.service))
+			seen.add(key)
 
 	def validate_hours(self):
 		days = [row.day for row in self.hours]
@@ -190,19 +219,8 @@ class ServiceProvider(Document):
 			elif not (row.opens_at and row.closes_at) or str(row.closes_at) <= str(row.opens_at):
 				frappe.throw(_("{0}: closing time must be after opening time.").format(_(row.day)))
 
-	@property
-	def is_listed(self) -> bool:
-		"""Only approved providers ever appear in public search (PRD trust rule)."""
-		return self.status == "Approved"
-
 	def missing_evidence(self) -> list[str]:
-		mandatory = {
-			row.evidence_name
-			for row in frappe.get_doc("Service Category", self.category).evidence
-			if row.is_mandatory
-		}
-		uploaded = {row.evidence_name for row in self.evidence if row.file}
-		return sorted(mandatory - uploaded)
+		return [row.evidence_name for row in self.evidence if row.is_mandatory and not row.file]
 
 	def submit_for_review(self):
 		if self.status not in EDITABLE_STATUSES:
@@ -216,7 +234,7 @@ class ServiceProvider(Document):
 
 	@frappe.whitelist()
 	def record_decision(self, decision: str, note: str, reason_code: str | None = None):
-		"""Verifier decision (AD-05). Every decision needs a written reason and is kept in the history."""
+		"""Verifier decision (AD-05); every decision needs a written reason and is kept in the history."""
 		if not REVIEWER_ROLES & set(frappe.get_roles()):
 			frappe.throw(_("Only the verification team can make this decision."), frappe.PermissionError)
 		if decision not in DECISIONS:
@@ -235,10 +253,8 @@ class ServiceProvider(Document):
 			self.verified_on = today()
 			self.verified_by = frappe.session.user
 			self.renewal_due_on = add_years(today(), 1)
-			if not self.assigned_verifier:
-				self.assigned_verifier = frappe.session.user
-		if decision == "start_review" and not self.assigned_verifier:
-			self.assigned_verifier = frappe.session.user
+		if decision in ("start_review", "approve"):
+			self.assigned_verifier = self.assigned_verifier or frappe.session.user
 		self.decision_reason_code = reason_code if decision != "approve" else None
 		self.decision_note = note or None
 		self.set_status(status, reason_code=self.decision_reason_code, note=note)

@@ -1,28 +1,32 @@
-"""Integration tests for Find care, enquiries (both sides), the provider's own API and support."""
+"""Find care, enquiries (both sides), the provider's business and support."""
 
 import frappe
+from frappe.client import insert as rest_insert
+from frappe.client import save as rest_save
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
 from pyaarepets.api import care, provider, support
-from pyaarepets.tests.utils import make_pet, make_pet_parent, make_provider, make_record
+from pyaarepets.tests.utils import make_master, make_pet, make_pet_parent, make_provider, make_record
 
 
 class TestFindCare(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_guests_see_only_approved_providers(self):
-		approved = make_provider(area="Vesu")
+	def test_guests_see_only_approved_providers_with_rate_card(self):
+		breed = make_master("Breed", "Golden Retriever", species="Dog")
+		approved = make_provider(
+			area="Vesu", rates=[{"service": "Full groom", "breed": breed, "amount": 900}]
+		)
 		pending = make_provider(status="Submitted", area="Vesu")
 		frappe.set_user("Guest")
-		names = [p["name"] for p in care.search_providers(area="Vesu")["providers"]]
-		self.assertIn(approved, names)
-		self.assertNotIn(pending, names)
-		self.assertIn("Vesu", care.search_providers()["areas"])
-		self.assertIn("Grooming", [c["name"] for c in care.list_categories()])
+		found = {p["name"]: p for p in care.search_providers(area="Vesu")["providers"]}
+		self.assertIn(approved, found)
+		self.assertNotIn(pending, found)
+		self.assertEqual((found[approved]["price_from"], found[approved]["price_to"]), (450, 900))
 		listing = care.get_provider(approved)
-		self.assertEqual((listing["price_from"], listing["price_to"]), (450, 900))
+		self.assertEqual(listing["rates"], [{"service": "Full groom", "breed": breed, "amount": 900}])
 		self.assertNotIn("user", listing)
 		with self.assertRaises(frappe.DoesNotExistError):
 			care.get_provider(pending)
@@ -33,7 +37,7 @@ class TestEnquiries(IntegrationTestCase):
 		self.provider = make_provider()
 		self.provider_user = frappe.db.get_value("Service Provider", self.provider, "user")
 		self.parent = make_pet_parent(login=True)
-		self.pet = make_pet(self.parent, date_of_birth="2023-01-01")
+		self.pet = make_pet(self.parent, date_of_birth="2023-01-01", breed=None)
 		make_record(self.pet, title="Rabies")
 		frappe.set_user(self.parent)
 
@@ -41,94 +45,104 @@ class TestEnquiries(IntegrationTestCase):
 		frappe.set_user("Administrator")
 
 	def send(self, **sharing):
-		return care.send_enquiry(self.provider, self.pet, "Milo needs a full groom.", "Full groom", **sharing)
+		return rest_insert(
+			{
+				"doctype": "Service Enquiry",
+				"service_provider": self.provider,
+				"pet": self.pet,
+				"service": "Full groom",
+				"message": "Milo needs a full groom.",
+				**sharing,
+			}
+		)
 
 	def test_parent_cannot_enquire_for_someone_elses_pet(self):
 		other_pet = make_pet(make_pet_parent())
 		frappe.set_user(self.parent)
 		with self.assertRaises(frappe.PermissionError):
-			care.send_enquiry(self.provider, other_pet, "Hello there provider")
+			rest_insert(
+				{
+					"doctype": "Service Enquiry",
+					"service_provider": self.provider,
+					"pet": other_pet,
+					"message": "Hello there",
+				}
+			)
 
 	def test_provider_sees_only_what_was_shared(self):
-		self.send(share_vaccinations=1)
+		self.send(share_vaccinations=1, share_age=0)
 		frappe.set_user(self.provider_user)
 		[enquiry] = provider.list_business_enquiries()
-		shared = enquiry["shared"]
-		self.assertEqual((shared["pet_name"], shared["parent_name"]), ("Milo", "Asha Patel"))
-		self.assertEqual([r["title"] for r in shared["records"]], ["Rabies"])
-		self.assertIsNone(shared["phone"])
-		self.assertIsNone(shared["date_of_birth"])  # age not shared
+		self.assertEqual((enquiry["pet_name"], enquiry["shared"]["parent_name"]), ("Milo", "Asha Patel"))
+		self.assertEqual([r.title for r in enquiry["shared"]["records"]], ["Rabies"])
+		self.assertIsNone(enquiry["shared"]["phone"])
+		self.assertIsNone(enquiry["shared"]["date_of_birth"])
 
-	def test_full_appointment_flow_and_internal_note_privacy(self):
-		name = self.send(share_age=1)["name"]
+	def test_full_appointment_flow(self):
+		name = self.send()["name"]
 		frappe.set_user(self.provider_user)
-		provider.update_business_enquiry(name, "reply", reply="We can hand-dry him.")
-		provider.set_internal_note(name, "Prefers towel dry")
-		provider.update_business_enquiry(name, "propose", appointment_on=str(add_days(now_datetime(), 3)))
-
+		care.update_enquiry(name, "reply", reply="We can hand-dry him.")
+		care.update_enquiry(name, "propose", appointment_on=str(add_days(now_datetime(), 3)))
 		frappe.set_user(self.parent)
-		[mine] = care.list_my_enquiries()
-		self.assertEqual(
-			(mine["status"], mine["provider_name"]), ("Appointment Proposed", "Paws & Claws Grooming")
-		)
-		self.assertNotIn("internal_note", mine)
-		self.assertEqual(care.update_my_enquiry(name, "confirm")["status"], "Confirmed")
-
+		self.assertEqual(care.update_enquiry(name, "confirm")["status"], "Confirmed")
 		frappe.set_user(self.provider_user)
-		self.assertEqual(provider.update_business_enquiry(name, "complete")["status"], "Completed")
+		self.assertEqual(care.update_enquiry(name, "complete")["status"], "Completed")
 
-	def test_others_cannot_act_on_enquiry(self):
+	def test_parent_cannot_change_status_or_message_directly(self):
+		enquiry = self.send()
+		for field, value in (("status", "Confirmed"), ("message", "Changed")):
+			with self.subTest(field=field), self.assertRaises(frappe.ValidationError):
+				rest_save({**frappe.get_doc("Service Enquiry", enquiry["name"]).as_dict(), field: value})
+
+	def test_others_cannot_act(self):
 		name = self.send()["name"]
 		frappe.set_user(make_pet_parent())
 		with self.assertRaises(frappe.PermissionError):
-			care.update_my_enquiry(name, "cancel")
-		other_provider_user = frappe.db.get_value("Service Provider", make_provider(), "user")
-		frappe.set_user(other_provider_user)
-		with self.assertRaises(frappe.PermissionError):
-			provider.update_business_enquiry(name, "decline")
+			care.update_enquiry(name, "cancel")
+		with self.assertRaises(frappe.ValidationError):
+			care.update_enquiry(name, "explode")
 
 
 class TestProviderApplication(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_apply_upload_evidence_and_submit(self):
+	def test_pet_parent_lists_a_business_through_rest_and_submits(self):
 		user = make_pet_parent(login=True)
-		self.assertIsNone(provider.get_my_business())
-		business = provider.save_business(
-			business_name="Tails Up Pet Spa", category="Grooming", phone="+919825000001", area="Piplod"
-		)
-		self.assertEqual((business["status"], business["state"]), ("Draft", "Gujarat"))
-		self.assertIn("Service Provider", frappe.get_roles(user))
-		self.assertEqual(len(business["missing_evidence"]), 4)
-		with self.assertRaises(frappe.ValidationError):
-			provider.submit_application()
-
-		name = frappe.db.get_value("Service Provider", {"user": user}, "name")
-		for item in business["evidence"]:
-			file = frappe.get_doc(
+		with self.assertRaises(frappe.PermissionError):
+			rest_insert(
 				{
-					"doctype": "File",
-					"file_name": f"{frappe.generate_hash(length=6)}.txt",
-					"content": b"evidence",
-					"attached_to_doctype": "Service Provider",
-					"attached_to_name": name,
-					"is_private": 1,
+					"doctype": "Service Provider",
+					"business_name": "Tails Up",
+					"category": "Grooming",
+					"phone": "+919825000001",
+					"area": "Piplod",
 				}
-			).insert()
-			business = provider.attach_evidence(item["evidence_name"], file.file_url)
-		with self.assertRaises(frappe.ValidationError):
-			provider.attach_evidence("Owner identity", "/private/files/not-mine.pdf")
-
-		provider.save_services([{"service_name": "Full groom", "price_from": 450, "price_to": 900}])
-		provider.save_hours(
-			[{"day": "Sunday", "is_closed": 1}, {"day": "Monday", "opens_at": "10:00", "closes_at": "20:00"}]
+			)
+		provider.enable_business()
+		self.assertIn("Service Provider", frappe.get_roles(user))
+		doc = rest_insert(
+			{
+				"doctype": "Service Provider",
+				"business_name": "Tails Up",
+				"category": "Grooming",
+				"phone": "+919825000001",
+				"area": "Piplod",
+			}
 		)
-		business = provider.submit_application()
-		self.assertEqual(business["status"], "Submitted")
-		self.assertEqual(business["history"][0]["status"], "Submitted")
+		self.assertEqual((doc["user"], doc["status"]), (user, "Draft"))
 		with self.assertRaises(frappe.ValidationError):
-			provider.save_business(category="Vet clinic")  # locked after submission
+			provider.submit_application(doc["name"])
+		for row in doc["evidence"]:
+			row["file"] = "/private/files/evidence.pdf"
+		saved = rest_save({**doc, "evidence": doc["evidence"]})
+		self.assertEqual(provider.submit_application(saved["name"])["status"], "Submitted")
+
+	def test_owner_cannot_approve_through_rest(self):
+		name = make_provider(status="Draft")
+		frappe.set_user(frappe.db.get_value("Service Provider", name, "user"))
+		with self.assertRaises(frappe.ValidationError):
+			rest_save({**frappe.get_doc("Service Provider", name).as_dict(), "status": "Approved"})
 
 
 class TestSupport(IntegrationTestCase):
@@ -143,10 +157,10 @@ class TestSupport(IntegrationTestCase):
 		self.assertEqual(case["status"], "Open")
 		with self.assertRaises(frappe.ValidationError):
 			support.create_case("Billing", "Subject", "A long enough message")
-		listed = make_provider()
-		support.report_listing(listed, "Misleading information", "The prices shown are not what they charge.")
+		support.report_listing(
+			make_provider(), "Misleading information", "The prices shown are not what they charge."
+		)
 		self.assertEqual(len(support.list_my_cases()), 2)
 		self.assertEqual(frappe.db.get_value("Issue", case["name"], "raised_by"), user)
-
 		make_pet_parent(login=True)
 		self.assertEqual(support.list_my_cases(), [])

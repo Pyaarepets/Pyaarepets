@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | The authoritative development tracker: status of every task, its testing, and its commits and PRs |
 | **Current status** | Active |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | [Roadmap](02_PRODUCT_ROADMAP.md), [Requirements](03_REQUIREMENTS.md), [Testing Strategy](11_TESTING_STRATEGY.md) |
 | **Owner** | Product Owner / Tech Lead (TBD) |
 
@@ -21,7 +21,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | Features implemented (awaiting founder review) | 2: FEAT-001 login, signup, profile; FEAT-013 design v3.1 screens + backend |
 | Features live in any environment | **0** (nothing deployed) |
 | Tasks Done | 3 (ARC-001, FND-003, DOC-002) |
-| Tasks In Review | 5 (DOC-001, FEAT-001, FEAT-007, FEAT-009, FEAT-013) |
+| Tasks In Review | 6 (DOC-001, FEAT-001, FEAT-007, FEAT-009, FEAT-013, FEAT-014) |
 | Tasks In Progress / Paused | 1 (DIS-003, paused) |
 | Tasks Backlog | 13 |
 
@@ -49,6 +49,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | FEAT-011b | Web | React app restructured into feature folders (D-024): per-feature `api.ts` (auth, profile), components, pages and tests; shared SDK helpers in `lib/frappe.ts` | P1 | In Review | Claude Code | 2026-11-29 | — | **Passed**: frontend 93/93, e2e 12/12, typecheck + oxlint clean | `01ecb31` |
 | FEAT-012 | SEO | Public SEO pages as Frappe server-rendered pages (D-023): move home `/` to Frappe, plus service and provider pages with meta tags and sitemap. Needs founder approval of scope and content | P1 | Backlog | TBD | — | — | Not Started | — |
 | FEAT-013 | Design v3.1 | Build the M1.1 v3.1 design on Frappe 16 + React (D-026): Pets + Providers modules (7 DocTypes + 5 child tables), permission hooks, APIs, daily reminder job, Desk decision buttons; React screens PP-01 to PP-18, PUB-07, PR-01 to PR-10; design tokens. Admin screens via Desk (D-027, provisional) | P0 | In Review | Claude Code | 2026-12-02 | — | **Passed** (local): backend 144/144 (128 + 16 pure), web 147/147, e2e auth flow 14/14, real-app walkthrough 16/16; Desk UI **Not Run** (assets blocked here) | Branch `claude/charming-wright-jmtw95` |
+| FEAT-014 | Platform | Founder review round (D-031 to D-036): REST-first API, no `ignore_permissions` except sign-up/role grant, account type at sign-up + List your business, consent not stored (onboarding removed), forgot/reset password pages, Breed + Service masters, rate card, State = India Compliance list, shared UI components (no duplication), clearer duplicate messages, short comments | P0 | In Review | Claude Code | 2026-12-03 | — | **Passed** (local): backend 152/152 (136 + 16), web 151/151, e2e 14/14, real-app walkthrough 18/18 | Branch `claude/charming-wright-jmtw95` |
 | DIS-003 | Discovery | Founder decision session: Topics 1–17, then Founder Decision Summary | P0 | Paused (Topics 1–4 done; Topic 5 started: services = all) | Founder + Claude Code | 2026-11-29 | — | N/A | — |
 | ARC-001 | Architecture | Confirm stack: D-003, D-006, D-007, D-008, D-009 | P0 | Done (decision) | Founder | 2026-11-29 | 2026-11-29 | N/A (decision) | `f1cf60b` |
 | FND-001 | Governance | Assign Product Owner, Tech Lead, team; fill owners in docs | P0 | Backlog | TBD | — | — | N/A | — |
@@ -115,6 +116,12 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-12-02 | FEAT-013 | Real-app walkthrough (Playwright, phone 390 px + desktop) against `bench serve` + worker: home, pets, profile, timeline, add record, reminders, share, passport + public view, find care, provider + enquiry, account, business dashboard, propose time, parent confirms, notifications | Local | First run found a real bug (lists stale for up to 2 s after a change; fixed centrally in `usePostMethod`, regression test added). Final **16/16 steps, 0 console errors** | Claude Code |
 | 2026-12-02 | FEAT-013 | Browser e2e `node e2e/auth-flow.e2e.cjs` (updated for onboarding → /home) | Local Frappe 16 + worker | First run: OTP not found (server output buffered in the log file; restarted with PYTHONUNBUFFERED=1). Then step 9 still expected the old "My profile" button (updated for D-029). Final **14/14 passed** | Claude Code |
 | 2026-12-02 | FEAT-013 | State field on Pet Parent and Service Provider (added via Frappe DocType API): baseline then after | Local Frappe 16 | Baseline backend 128/128 + 16/16, web 147/147. After: backend 129/129 + 16/16, web 148/148 (+1 test each) | Claude Code |
+| 2026-12-03 | FEAT-014 | Baseline before changes (same suites) | Local Frappe 16 | Backend 129/129 + 16/16, web 148/148 | Claude Code |
+| 2026-12-03 | FEAT-014 | Backend after changes | Local Frappe 16 | Found and fixed while testing: new Breed/Service DocPerms defaulted to write/create/delete (DocPerm test caught it); duplicate-mobile error used a non-validation class; Float weight can't be NULL; `frappe.set_user` flagged by semgrep (sign-up now creates the Pet Parent after login). Final **136/136 + 16/16** | Claude Code |
+| 2026-12-03 | FEAT-014 | `yarn test`, `typecheck`, `lint`, `build` | Node 24 | **151/151**; typecheck, lint, build OK. Tests rewritten for REST (fake server now answers `/api/resource`); behaviour changes per D-031 to D-036 | Claude Code |
+| 2026-12-03 | FEAT-014 | Real-app walkthrough (Playwright, phone): login, forgot password, home, add pet with breed, add record, summary refresh, documents, reminders, rate card with breed filter, enquiry over REST, account, profile with State, business-only landing, listing rate card, inbox reply + internal note, note hidden from the parent over REST | Local + worker | **18/18 steps, 0 console errors** | Claude Code |
+| 2026-12-03 | FEAT-014 | `pre-commit run --all-files`; Frappe semgrep | Local | Passed; 0 findings | Claude Code |
+| 2026-12-03 | FEAT-014 | Browser e2e `node e2e/auth-flow.e2e.cjs` (updated: no onboarding, one login, "No account found" message, landing page step) | Local Frappe 16 + worker | First runs failed on steps that still expected the removed switch/onboarding and the logo (no logo in the phone app shell); updated. Final **14/14 passed** | Claude Code |
 
 ## 6. Blockers
 

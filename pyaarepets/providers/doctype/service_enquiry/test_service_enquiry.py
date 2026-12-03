@@ -5,8 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
-from pyaarepets.tests.utils import make_pet, make_pet_parent, make_provider
-from pyaarepets.utils.enquiry import PARENT, PROVIDER
+from pyaarepets.tests.utils import make_master, make_pet, make_pet_parent, make_provider
 
 # On IntegrationTestCase, the doctype test records and all
 # link-field test record dependencies are recursively loaded
@@ -61,23 +60,49 @@ class IntegrationTestServiceEnquiry(IntegrationTestCase):
 			"/business/enquiries",
 		)
 
+	def act(self, enquiry, user, action, **kw):
+		frappe.set_user(user)
+		enquiry.reload()
+		enquiry.act(action, **kw)
+
 	def test_appointment_flow(self):
-		enquiry = self.make()
-		enquiry.apply_action("reply", PROVIDER, reply="We can hand-dry him.")
-		enquiry.apply_action("propose", PROVIDER, appointment_on=add_days(now_datetime(), 5))
-		enquiry.apply_action("confirm", PARENT)
-		enquiry.apply_action("complete", PROVIDER)
+		enquiry = self.make(service="Full groom")
+		provider = enquiry.provider_user
+		self.act(enquiry, provider, "reply", reply="We can hand-dry him.")
+		self.act(enquiry, provider, "propose", appointment_on=str(add_days(now_datetime(), 5)))
+		self.act(enquiry, self.parent, "confirm")
+		self.act(enquiry, provider, "complete")
 		enquiry.reload()
 		self.assertEqual((enquiry.status, enquiry.provider_reply), ("Completed", "We can hand-dry him."))
 
 	def test_invalid_actions(self):
 		enquiry = self.make()
 		with self.assertRaises(frappe.ValidationError):
-			enquiry.apply_action("confirm", PARENT)  # nothing proposed yet
+			self.act(enquiry, self.parent, "confirm")  # nothing proposed yet
 		with self.assertRaises(frappe.ValidationError):
-			enquiry.apply_action("propose", PROVIDER, appointment_on=add_days(now_datetime(), -1))
+			self.act(
+				enquiry, enquiry.provider_user, "propose", appointment_on=str(add_days(now_datetime(), -1))
+			)
 		with self.assertRaises(frappe.ValidationError):
-			enquiry.apply_action("reply", PARENT)
+			self.act(enquiry, self.parent, "reply")
+		with self.assertRaises(frappe.PermissionError):
+			self.act(enquiry, make_pet_parent(), "cancel")
+
+	def test_service_must_be_offered(self):
+		frappe.set_user("Administrator")
+		make_master("Service", "Boarding night", category="Boarding & day-care")
+		with self.assertRaises(frappe.ValidationError):
+			self.make(service="Boarding night")
+
+	def test_internal_note_hidden_from_parent(self):
+		enquiry = self.make()
+		frappe.set_user(enquiry.provider_user)
+		enquiry.reload()
+		enquiry.internal_note = "Prefers towel dry"
+		enquiry.save()
+		frappe.set_user(self.parent)
+		[row] = frappe.get_list("Service Enquiry", fields=["name", "internal_note"])
+		self.assertIsNone(row.get("internal_note"))
 
 	def test_status_cannot_be_set_directly(self):
 		enquiry = self.make()

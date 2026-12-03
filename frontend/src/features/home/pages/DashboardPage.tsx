@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
+import { QuickLink } from "@/components/QuickLink";
 import { EmptyState, Loading, StatusPill } from "@/components/ui";
 import { useHome } from "@/features/home/api";
 import { PetCard } from "@/features/pets/components/PetCard";
@@ -12,7 +13,7 @@ import { usePageTitle } from "@/lib/usePageTitle";
 const greeting = (hour = new Date().getHours()) =>
   hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
-/** PP-02 Home: what's due, quick actions, pets, care and the latest enquiry update. */
+/** Home: what's due, quick actions, pets, care and the latest enquiry update. */
 export default function DashboardPage() {
   usePageTitle("Home");
   const { data: home, error } = useHome();
@@ -50,7 +51,7 @@ export default function DashboardPage() {
               <StatusPill status="Appointment Proposed" />
             </span>
             <span className="mt-1 block text-sm">
-              {home.enquiry_update.service_name ?? "Appointment"} for {petName(home.enquiry_update.pet)} ·{" "}
+              {home.enquiry_update.service ?? "Appointment"} for {home.enquiry_update.pet_name} ·{" "}
               {formatDateTime(home.enquiry_update.appointment_on)} · waiting for you to confirm
             </span>
           </Link>
@@ -76,10 +77,10 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <nav aria-label="Quick actions" className="grid grid-cols-3 gap-3">
-          <Quick to={firstPet ? `/pets/${firstPet}/records/new` : "/pets"} icon="plus" label="Add record" />
-          <Quick to={firstPet ? `/pets/${firstPet}/share` : "/pets"} icon="qr" label="Share passport" />
-          <Quick to="/care" icon="search" label="Find care" />
+        <nav aria-label="Quick actions" className="grid gap-3 sm:grid-cols-3">
+          <QuickLink to={firstPet ? `/pets/${firstPet}/records/new` : "/pets"} icon="plus" label="Add record" />
+          <QuickLink to={firstPet ? `/pets/${firstPet}/share` : "/pets"} icon="qr" label="Share passport" />
+          <QuickLink to="/care" icon="search" label="Find care" />
         </nav>
 
         <section aria-labelledby="your-pets">
@@ -118,19 +119,5 @@ export default function DashboardPage() {
         </Link>
       </PageBody>
     </>
-  );
-}
-
-function Quick({ to, icon, label }: { to: string; icon: IconName; label: string }) {
-  return (
-    <Link
-      to={to}
-      className="flex flex-col items-center gap-2 rounded-lg border border-line bg-card px-2 py-4 text-center text-sm font-semibold hover:border-brand"
-    >
-      <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-tint text-brand-text">
-        <Icon name={icon} />
-      </span>
-      {label}
-    </Link>
   );
 }

@@ -8,17 +8,18 @@ import {
   ENQUIRY_SHARE_FIELDS,
   REPORT_REASONS,
   useProvider,
+  useEnquiryActions,
   useReportListing,
-  useSendEnquiry,
   type Listing,
 } from "@/features/care/api";
+import { RateCard } from "@/features/care/components/RateCard";
 import { VerifiedBadge } from "@/features/care/components/VerifiedBadge";
 import { usePets } from "@/features/pets/api";
 import { formatPrice, formatTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { formatMobileForDisplay } from "@/lib/validation";
 
-/** PP-12/13 Provider details, enquiry form (field-level sharing) and "Report this listing". */
+/** Provider details, enquiry form (field-level sharing) and "Report this listing". */
 export default function ProviderPage() {
   const { provider: id } = useParams();
   const { data: p, error } = useProvider(id);
@@ -44,9 +45,9 @@ export default function ProviderPage() {
             <h2 className="text-lg font-semibold">Services</h2>
             <ul className="mt-2 divide-y divide-line">
               {p.services.map((s) => (
-                <li key={s.service_name} className="flex justify-between gap-3 py-2.5">
+                <li key={s.service} className="flex justify-between gap-3 py-2.5">
                   <span>
-                    <span className="font-medium">{s.service_name}</span>
+                    <span className="font-medium">{s.service}</span>
                     {s.duration && <span className="block text-sm text-ink-muted">{s.duration}</span>}
                   </span>
                   <span className="font-semibold">{formatPrice(s.price_from, s.price_to)}</span>
@@ -54,6 +55,13 @@ export default function ProviderPage() {
               ))}
             </ul>
             <p className="mt-2 text-xs text-ink-muted">Prices are indicative. Confirm with the provider.</p>
+          </Card>
+        )}
+
+        {p.rates.length > 0 && (
+          <Card>
+            <h2 className="mb-2 text-lg font-semibold">Rate card</h2>
+            <RateCard rates={p.rates} />
           </Card>
         )}
 
@@ -98,9 +106,9 @@ export default function ProviderPage() {
 
 function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => void }) {
   const { data: pets } = usePets();
-  const send = useSendEnquiry();
+  const { create, loading, error } = useEnquiryActions();
   const [pet, setPet] = useState("");
-  const [service, setService] = useState(provider.services[0]?.service_name ?? "");
+  const [service, setService] = useState(provider.services[0]?.service ?? "");
   const [message, setMessage] = useState("");
   const [when, setWhen] = useState("");
   const [sharing, setSharing] = useState<Record<string, boolean>>({ share_age: true });
@@ -116,13 +124,13 @@ function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => 
     setErrors(found);
     if (Object.keys(found).length) return;
     try {
-      await send.call({
+      await create({
         service_provider: provider.name,
         pet: petId,
-        service_name: service || null,
+        service: service || null,
         message: message.trim(),
         preferred_time: when.trim() || null,
-        ...sharing,
+        ...Object.fromEntries(ENQUIRY_SHARE_FIELDS.map((f) => [f.field, sharing[f.field] ? 1 : 0])),
       });
       setSent(true);
     } catch {
@@ -156,7 +164,7 @@ function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => 
             label="Service"
             value={service}
             onChange={(e) => setService(e.target.value)}
-            options={provider.services.map((s) => s.service_name)}
+            options={provider.services.map((s) => s.service)}
           />
         )}
         <TextAreaField label="Message" value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} error={errors.message} />
@@ -170,12 +178,12 @@ function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => 
             ))}
           </div>
         </fieldset>
-        <ErrorAlert error={send.error} />
+        <ErrorAlert error={error} />
         <div className="flex gap-3">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" loading={send.loading}>
+          <Button type="submit" className="flex-1" loading={loading}>
             Send enquiry
           </Button>
         </div>

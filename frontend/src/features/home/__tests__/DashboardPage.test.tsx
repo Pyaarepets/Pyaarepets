@@ -16,7 +16,7 @@ const home = (overrides = {}) => ({
   ...overrides,
 });
 
-describe("Home dashboard (PP-02)", () => {
+describe("Home dashboard", () => {
   it("shows what's due, quick actions and pets", async () => {
     signedInParent({ [HOME]: () => ok(home()) });
     renderWithProviders(<AppRoutes />, { route: "/home" });
@@ -37,8 +37,8 @@ describe("Home dashboard (PP-02)", () => {
             enquiry_update: {
               name: "ENQ-1",
               provider_name: "Paws & Claws Grooming",
-              service_name: "Full groom",
-              pet: PET.name,
+              service: "Full groom",
+              pet_name: "Milo",
               appointment_on: "2026-12-07 10:30:00",
             },
           }),

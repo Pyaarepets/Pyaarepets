@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
-import { useSaveBusiness, type Business, type BusinessDetails } from "@/features/business/api";
+import { EDITABLE, useBusinessActions, useEnableBusiness, type Business, type BusinessDetails } from "@/features/business/api";
 import { useCategories } from "@/features/care/api";
+import { useAccount } from "@/features/profile/api";
 import { INDIAN_STATES } from "@/lib/states";
-import { isValidPincode, normalizeIndianMobile } from "@/lib/validation";
+import { isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validation";
 
-/** PR-01/PR-02 business details. The category can only change before the application is submitted. */
-export function BusinessForm({ business, onSaved }: { business: Business | null; onSaved: (b: Business) => void }) {
-  const save = useSaveBusiness();
+/** Start an application (no `business`) or edit the business details. */
+export function BusinessForm({ business, onSaved }: { business: Business | null; onSaved?: () => void }) {
+  const { create, update, loading, error } = useBusinessActions();
+  const enable = useEnableBusiness();
+  const { data: account } = useAccount();
   const { data: categories } = useCategories();
   const [v, setV] = useState<BusinessDetails>({
     business_name: business?.business_name ?? "",
@@ -24,22 +27,32 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     accepting_enquiries: business?.accepting_enquiries ?? 1,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const locked = !!business && !["Draft", "More Info Needed"].includes(business.status);
-  const set = (field: keyof BusinessDetails) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [field]: e.target.value }));
+  const locked = !!business && !EDITABLE.includes(business.status);
+  const set = (field: keyof BusinessDetails) => (e: { target: { value: string } }) => {
+    setV((x) => ({ ...x, [field]: e.target.value }));
+    setErrors((x) => withoutKey(x, field));
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const phone = normalizeIndianMobile(v.phone) ?? v.phone.trim();
     const found: Record<string, string> = {};
-    if ((v.business_name ?? "").trim().length < 2) found.business_name = "Add your business name";
+    if (v.business_name.trim().length < 2) found.business_name = "Add your business name";
     if (!v.category) found.category = "Choose a category";
-    if (!v.area?.trim()) found.area = "Add your area, e.g. Adajan";
-    const phone = normalizeIndianMobile(v.phone ?? "") ?? (v.phone ?? "").trim();
+    if (!v.area.trim()) found.area = "Add your area, e.g. Adajan";
     if (phone.replace(/\D/g, "").length < 10) found.phone = "Add a phone number parents can call";
     if (v.pincode && !isValidPincode(v.pincode)) found.pincode = "Enter a valid 6-digit pincode";
     setErrors(found);
     if (Object.keys(found).length) return;
+    const doc = { ...v, phone };
     try {
-      onSaved(await save.call({ ...v, phone, ...(locked ? { category: undefined } : {}) }));
+      if (business) {
+        await update(business.name, locked ? { ...doc, category: business.category } : doc);
+      } else {
+        if (!account?.is_provider) await enable.call({});
+        await create(doc);
+      }
+      onSaved?.();
     } catch {
       // shown by ErrorAlert
     }
@@ -47,10 +60,10 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
 
   return (
     <form noValidate onSubmit={submit} className="space-y-4">
-      <TextField label="Business name" value={v.business_name ?? ""} maxLength={100} onChange={set("business_name")} error={errors.business_name} />
+      <TextField label="Business name" value={v.business_name} maxLength={100} onChange={set("business_name")} error={errors.business_name} />
       <SelectField
         label="Category"
-        value={v.category ?? ""}
+        value={v.category}
         onChange={set("category")}
         disabled={locked}
         placeholder="Choose a category"
@@ -59,9 +72,9 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
         hint={locked ? "The category can't change after you apply." : undefined}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Phone" type="tel" value={v.phone ?? ""} onChange={set("phone")} error={errors.phone} />
+        <TextField label="Phone" type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} />
         <TextField label="Email (optional)" type="email" value={v.email ?? ""} onChange={set("email")} />
-        <TextField label="Area" value={v.area ?? ""} maxLength={60} onChange={set("area")} error={errors.area} placeholder="e.g. Adajan" />
+        <TextField label="Area" value={v.area} maxLength={60} onChange={set("area")} error={errors.area} placeholder="e.g. Adajan" />
         <TextField label="Pincode (optional)" inputMode="numeric" maxLength={6} value={v.pincode ?? ""} onChange={set("pincode")} error={errors.pincode} />
       </div>
       <TextField label="Areas served (optional)" value={v.areas_served ?? ""} maxLength={140} onChange={set("areas_served")} placeholder="e.g. Adajan, Pal, Rander" />
@@ -76,8 +89,8 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
           onChange={(on) => setV((x) => ({ ...x, accepting_enquiries: on ? 1 : 0 }))}
         />
       )}
-      <ErrorAlert error={save.error} />
-      <Button type="submit" loading={save.loading}>
+      <ErrorAlert error={error || enable.error} />
+      <Button type="submit" loading={loading || enable.loading}>
         {business ? "Save" : "Start application"}
       </Button>
     </form>

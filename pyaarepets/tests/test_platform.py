@@ -290,7 +290,7 @@ class TestGoogleSocialLogin(IntegrationTestCase):
 	def test_open_redirect_is_neutralised(self):
 		url = auth.get_social_login_providers("https://evil.example")[0]["auth_url"]
 		state = parse_qs(urlparse(url).query)["state"][0]
-		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/my-profile")
+		self.assertEqual(frappe.cache.get_value(f"frappe_oauth_login:{state}", expires=True), "/home")
 
 	def test_disabled_key_hidden(self):
 		frappe.set_user("Administrator")
@@ -348,7 +348,6 @@ class TestMigrationPatch(IntegrationTestCase):
 			"city": "Surat",
 			"pincode": "395007",
 			"preferred_language": "Gujarati",
-			"accepted_terms_on": None,
 		}
 		name = migration.migrate_row(row)
 		doc = frappe.get_doc("Pet Parent", name)
@@ -366,10 +365,13 @@ EXPECTED_DOCPERMS = {
 	"Pet": {"Pet Parent": "rwcd"},
 	"Pet Health Record": {"Pet Parent": "rwcd"},
 	"Pet Reminder": {"Pet Parent": "rwcd"},
-	"Pet Passport Share": {"Pet Parent": "rc"},
+	"Pet Passport Share": {"Pet Parent": "rwcd"},
+	"Breed": {"Pet Parent": "r", "Service Provider": "r", "Verifier": "r"},
+	"Service": {"Pet Parent": "r", "Service Provider": "r", "Verifier": "r"},
 	"Service Category": {"Verifier": "r"},
 	"Service Provider": {"Verifier": "rw", "Support Team": "r", "Service Provider": "rwc"},
-	"Service Enquiry": {"Pet Parent": "rc", "Service Provider": "rw"},
+	"Service Enquiry": {"Pet Parent": "rwc", "Service Provider": "rw"},
+	"Pet Parent": {"Pet Parent": "rwc"},
 }
 
 

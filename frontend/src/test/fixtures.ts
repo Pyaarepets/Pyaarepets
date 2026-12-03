@@ -8,14 +8,13 @@ export const PET: Pet = {
   breed: "Golden Retriever",
   sex: "Male",
   date_of_birth: "2023-06-01",
-  sterilised: 1,
   microchip_id: null,
   photo: null,
   status: "Active",
   completeness: 62,
-  missing: ["a photo", "a microchip ID", "a deworming record"],
-  weight_kg: 29.6,
-  weight_on: "2026-11-02",
+  missing_details: "a photo, a microchip ID, a deworming record",
+  latest_weight_kg: 29.6,
+  latest_weight_on: "2026-11-02",
 };
 
 const inDays = (days: number) => {
@@ -48,6 +47,10 @@ export const LISTING = {
   accepting_enquiries: 1 as const,
   price_from: 450,
   price_to: 900,
-  services: [{ service_name: "Full groom", duration: "45–90 min", price_from: 450, price_to: 900 }],
+  services: [{ service: "Full groom", duration: "45–90 min", price_from: 450, price_to: 900 }],
+  rates: [
+    { service: "Full groom", breed: null, amount: 450 },
+    { service: "Full groom", breed: "Golden Retriever", amount: 900 },
+  ],
   hours: [{ day: "Monday", opens_at: "10:00:00", closes_at: "20:00:00", is_closed: 0 as const }],
 };

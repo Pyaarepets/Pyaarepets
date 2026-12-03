@@ -14,10 +14,10 @@ const FILTERS: Filter[] = ["All", "Vaccination", "Vet Visit", "Weight", "Dewormi
 
 const monthOf = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 
-/** PP-05 Health timeline, newest first, grouped by month, with type filters. */
+/** Health timeline, newest first, grouped by month, with type filters. */
 export default function TimelinePage() {
   usePageTitle("Health timeline");
-  const { pet: id } = useParams();
+  const { pet: id = "" } = useParams();
   const [filter, setFilter] = useState<Filter>("All");
   const { data: pet } = usePet(id);
   const { data: records, error } = useRecords(id, filter === "All" ? undefined : filter);
@@ -75,7 +75,6 @@ export default function TimelinePage() {
                     {r.next_due_date && (
                       <p className="mt-2 text-sm font-medium text-accent-text">Next due {formatDate(r.next_due_date)}</p>
                     )}
-                    {r.notes && <p className="mt-2 text-sm">{r.notes}</p>}
                   </article>
                 </li>
               );

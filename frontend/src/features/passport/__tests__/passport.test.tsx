@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
 import { renderWithProviders } from "@/test/render";
-import { mockFrappe, ok, signedInParent } from "@/test/frappe-mock";
+import { data, mockFrappe, ok, signedInParent } from "@/test/frappe-mock";
 import { PET } from "@/test/fixtures";
 
 const M = "pyaarepets.api.passport.";
@@ -24,11 +24,11 @@ const LINK = {
   share_phone: false,
 };
 
-describe("Passport sharing (PP-09)", () => {
+describe("Passport sharing", () => {
   it("creates a link with exactly the chosen fields and expiry", async () => {
     const user = userEvent.setup();
     const api = signedInParent({
-      "pyaarepets.api.pets.get_pet": () => ok(PET),
+      [`GET Pet/${PET.name}`]: () => data(PET),
       [`${M}create_passport_link`]: () => ok(LINK),
       [`${M}get_passport`]: () => ok(LINK),
     });
@@ -55,12 +55,12 @@ describe("Passport sharing (PP-09)", () => {
   });
 });
 
-describe("Digital passport (PP-10)", () => {
+describe("Digital passport", () => {
   it("shows the QR, views and expiry, and turns the link off after confirmation", async () => {
     const user = userEvent.setup();
     let live: typeof LINK | null = LINK;
     const api = signedInParent({
-      "pyaarepets.api.pets.get_pet": () => ok(PET),
+      [`GET Pet/${PET.name}`]: () => data(PET),
       [`${M}get_passport`]: () => ok(live),
       [`${M}revoke_passport_link`]: () => {
         live = null;
@@ -79,7 +79,7 @@ describe("Digital passport (PP-10)", () => {
   });
 });
 
-describe("Public passport (PUB-07)", () => {
+describe("Public passport", () => {
   it("shows only the shared fields, read-only and not indexed", async () => {
     mockFrappe({
       [`${M}get_public_passport`]: () =>

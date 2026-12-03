@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Button, TextField } from "@/components/ui";
-import { useCompleteSignup } from "@/features/auth/api";
+import { Button, ChipGroup, TextField } from "@/components/ui";
+import { ACCOUNT_TYPES, useCompleteSignup, type AccountType } from "@/features/auth/api";
 import { toFrappeError } from "@/lib/errors";
 import type { SignupTicket } from "@/features/auth/signup-ticket";
 import { cleanFullName, isValidFullName, normalizeIndianMobile, withoutKey } from "@/lib/validation";
@@ -14,8 +14,9 @@ export function SignupDetailsForm({
 }: {
   ticket: SignupTicket;
   onRestart: () => void;
-  onDone: () => void;
+  onDone: (accountType: AccountType) => void;
 }) {
+  const [accountType, setAccountType] = useState<AccountType>("Pet Parent");
   const [fullName, setFullName] = useState("");
   const [mobile, setMobile] = useState("");
   const [accept, setAccept] = useState(false);
@@ -41,9 +42,9 @@ export function SignupDetailsForm({
         signup_token: ticket.token,
         full_name: cleanFullName(fullName),
         mobile_no: normalizedMobile,
-        accept_terms: accept ? 1 : 0,
+        account_type: accountType,
       });
-      onDone();
+      onDone(accountType);
     } catch (err) {
       if (toFrappeError(err).status === 401) {
         onRestart(); // ticket expired: verify the email again
@@ -65,6 +66,11 @@ export function SignupDetailsForm({
         <button type="button" onClick={onRestart} className="shrink-0 font-medium text-ink-muted hover:text-ink">
           Change
         </button>
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-medium">I am a</p>
+        <ChipGroup label="I am a" options={ACCOUNT_TYPES} value={accountType} onChange={setAccountType} />
       </div>
 
       <TextField
@@ -96,7 +102,7 @@ export function SignupDetailsForm({
           setErrors((errs) => withoutKey(errs, "mobile"));
         }}
         error={errors.mobile}
-        hint="Used by providers to reach you. Mobile verification is coming soon."
+        hint="Used to reach you about enquiries."
       />
 
       <div>

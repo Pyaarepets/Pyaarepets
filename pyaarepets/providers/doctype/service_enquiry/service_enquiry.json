@@ -3,7 +3,7 @@
  "allow_bulk_edit": 1,
  "allow_rename": 1,
  "autoname": "naming_series:",
- "creation": "2026-12-02 22:14:15.436949",
+ "creation": "2026-12-02 22:27:41.488851",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -11,8 +11,10 @@
   "enquiry_section",
   "naming_series",
   "service_provider",
-  "service_name",
+  "service",
   "pet",
+  "pet_name",
+  "provider_name",
   "message",
   "preferred_time",
   "column_break_enquiry",
@@ -59,13 +61,6 @@
    "set_only_once": 1
   },
   {
-   "fieldname": "service_name",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Service",
-   "length": 100
-  },
-  {
    "fieldname": "pet",
    "fieldtype": "Link",
    "label": "Pet",
@@ -77,13 +72,15 @@
    "fieldname": "message",
    "fieldtype": "Small Text",
    "label": "Message",
-   "reqd": 1
+   "reqd": 1,
+   "set_only_once": 1
   },
   {
    "fieldname": "preferred_time",
    "fieldtype": "Data",
    "label": "Preferred Time",
-   "length": 100
+   "length": 100,
+   "set_only_once": 1
   },
   {
    "fieldname": "column_break_enquiry",
@@ -175,14 +172,37 @@
    "description": "Only the provider's team sees this.",
    "fieldname": "internal_note",
    "fieldtype": "Small Text",
-   "label": "Internal Note"
+   "label": "Internal Note",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "service",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Service",
+   "options": "Service",
+   "set_only_once": 1
+  },
+  {
+   "fetch_from": "pet.pet_name",
+   "fieldname": "pet_name",
+   "fieldtype": "Data",
+   "label": "Pet Name",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "service_provider.business_name",
+   "fieldname": "provider_name",
+   "fieldtype": "Data",
+   "label": "Provider Name",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 22:27:22.713410",
+ "modified": "2026-12-03 00:40:38.200474",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Enquiry",
@@ -209,11 +229,34 @@
    "read": 1,
    "report": 1,
    "role": "Pet Parent",
-   "share": 1
+   "share": 1,
+   "write": 1
   },
   {
    "email": 1,
    "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Service Provider",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
    "print": 1,
    "read": 1,
    "report": 1,

@@ -53,9 +53,7 @@ def ensure_roles() -> None:
 	for roles, desk_access in ((END_USER_ROLES, 0), (STAFF_ROLES, 1)):
 		for role in roles:
 			if not frappe.db.exists("Role", role):
-				frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": desk_access}).insert(
-					ignore_permissions=True
-				)
+				frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": desk_access}).insert()
 
 
 def hide_erpnext_email_footer() -> None:
@@ -72,7 +70,7 @@ def ensure_issue_types() -> None:
 	"""ERPNext Issue Types used by Help & support and listing reports."""
 	for issue_type in ISSUE_TYPES:
 		if not frappe.db.exists("Issue Type", issue_type):
-			frappe.get_doc({"doctype": "Issue Type", "__newname": issue_type}).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "Issue Type", "__newname": issue_type}).insert()
 
 
 def ensure_service_categories() -> None:
@@ -91,12 +89,23 @@ def ensure_service_categories() -> None:
 					for n, d, v in evidence
 				],
 			}
-		).insert(ignore_permissions=True)
+		).insert()
+
+
+def ensure_issue_permissions() -> None:
+	"""Let Pet Parents and businesses raise and read their own support Issues (narrowed in permissions.py)."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role in END_USER_ROLES:
+		if not frappe.db.exists("Custom DocPerm", {"parent": "Issue", "role": role, "permlevel": 0}):
+			add_permission("Issue", role, 0)
+		update_permission_property("Issue", role, 0, "create", 1)
 
 
 def ensure_records() -> None:
 	ensure_roles()
 	ensure_issue_types()
+	ensure_issue_permissions()
 	ensure_service_categories()
 
 

@@ -1,12 +1,12 @@
 import { formatDate } from "@/lib/format";
 import type { Business } from "@/features/business/api";
 
-/** PR-05 verification timeline, newest first, with the verifier's reasons. */
-export function StatusHistory({ history }: { history: Business["history"] }) {
+/** Verification history, newest first, with the verifier's reasons. */
+export function StatusHistory({ history }: { history: Business["verification_history"] }) {
   if (!history.length) return null;
   return (
     <ol className="space-y-3 border-l-2 border-line pl-4">
-      {history.map((h) => (
+      {[...history].reverse().map((h) => (
         <li key={`${h.status}-${h.changed_on}`}>
           <p className="font-semibold">{h.status}</p>
           <p className="text-sm text-ink-muted">{formatDate(h.changed_on)}</p>

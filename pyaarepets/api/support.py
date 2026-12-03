@@ -1,8 +1,4 @@
-"""Help & support (PP-18) and listing reports, stored as ERPNext's standard **Issue**.
-
-Support agents work them in Desk with ERPNext's "Support Team" role. Users only ever see their own
-cases, and the case never carries pet health data.
-"""
+"""Help & support and listing reports, stored as ERPNext Issues (worked by the Support Team in Desk)."""
 
 import frappe
 from frappe import _
@@ -34,7 +30,7 @@ def _create_issue(issue_type: str, subject: str, description: str) -> dict:
 			"issue_type": issue_type,
 			"via_customer_portal": 1,
 		}
-	).insert(ignore_permissions=True)  # users can't read Issue in Desk; they see their own cases below
+	).insert()
 	return {
 		"name": issue.name,
 		"subject": issue.subject,
@@ -66,10 +62,9 @@ def report_listing(service_provider: str, reason: str, details: str):
 
 @frappe.whitelist(methods=["GET"])
 def list_my_cases():
-	email = frappe.db.get_value("User", require_login(), "email")
-	return frappe.get_all(
+	require_login()
+	return frappe.get_list(
 		"Issue",
-		filters={"raised_by": email},
 		fields=["name", "subject", "status", "issue_type", "opening_date"],
 		order_by="creation desc",
 	)

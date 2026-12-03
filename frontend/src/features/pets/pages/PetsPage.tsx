@@ -8,7 +8,7 @@ import { PetCard } from "@/features/pets/components/PetCard";
 import { PetForm } from "@/features/pets/components/PetForm";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-/** PP-03 Your pets: list and the add-a-pet form (?add=1). */
+/** Your pets: list and the add-a-pet form (?add=1). */
 export default function PetsPage() {
   usePageTitle("Your pets");
   const navigate = useNavigate();

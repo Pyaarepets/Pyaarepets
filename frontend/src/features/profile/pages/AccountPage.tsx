@@ -4,38 +4,24 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Alert, Button, Card, Loading, Switch } from "@/components/ui";
-import { useMyProfile, useSignOutEverywhere, useUpdateProfile, type Profile } from "@/features/profile/api";
+import { useAccount, useMyProfile, useSignOutEverywhere, useUpdateProfile } from "@/features/profile/api";
 import { useFrappeAuthApi } from "@/lib/frappe";
-import { formatDate } from "@/lib/format";
 import { hardNavigate } from "@/lib/navigation";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-type Preference = "notify_reminders" | "notify_enquiries" | "marketing_consent";
+type Preference = "notify_reminders" | "notify_enquiries";
 
 const PREFERENCES: [Preference, string, string][] = [
   ["notify_reminders", "Reminder emails", "7 days and 1 day before something is due"],
   ["notify_enquiries", "Enquiry updates", "When a provider replies or proposes a time"],
-  ["marketing_consent", "Product news", "Occasional emails about PyaarePets"],
 ];
 
-/** PP-16: preferences, privacy, links to profile / help / business, session controls. */
 export default function AccountPage() {
   usePageTitle("Account");
-  const profile = useMyProfile();
-  const update = useUpdateProfile();
+  const { data: account } = useAccount();
   const signOutAll = useSignOutEverywhere();
   const auth = useFrappeAuthApi();
   const [signedOutOthers, setSignedOutOthers] = useState(false);
-  const me = profile.data?.message;
-
-  async function toggle(field: Preference, value: boolean) {
-    try {
-      const updated = await update.call({ [field]: value });
-      await profile.mutate({ message: updated as Profile }, { revalidate: false });
-    } catch {
-      // shown below
-    }
-  }
 
   async function logout() {
     try {
@@ -45,49 +31,28 @@ export default function AccountPage() {
     }
   }
 
-  if (!me) return <Loading />;
+  if (!account) return <Loading />;
   return (
     <>
-      <TopBar title="Account" subtitle={`${me.full_name} · ${me.email}`} />
+      <TopBar title="Account" subtitle={`${account.full_name} · ${account.user}`} />
       <PageBody>
-        <Card>
-          <h2 className="text-lg font-semibold">Preferences</h2>
-          <div className="divide-y divide-line">
-            {PREFERENCES.map(([field, label, description]) => (
-              <Switch
-                key={field}
-                label={label}
-                description={description}
-                checked={me[field]}
-                disabled={update.loading}
-                onChange={(v) => toggle(field, v)}
-              />
-            ))}
-          </div>
-          <ErrorAlert error={update.error} />
-        </Card>
-
-        <Card>
-          <h2 className="text-lg font-semibold">Privacy</h2>
-          <p className="mt-2 text-sm text-ink-muted">
-            Terms and privacy notice agreed {formatDate(me.privacy_accepted_on)} · product news{" "}
-            {me.marketing_consent ? `on since ${formatDate(me.marketing_consent_on)}` : "off"}
-          </p>
-          <p className="mt-2 text-sm text-ink-muted">
-            Emails and notifications never include health details, only a prompt to open PyaarePets.
-          </p>
-        </Card>
+        {account.is_pet_parent && <Preferences />}
 
         <nav aria-label="Account links" className="overflow-hidden rounded-lg border border-line bg-card">
-          <Row to="/my-profile" icon="user" title="Profile and sign-in" sub="Name, mobile, address, password" />
+          {account.is_pet_parent && (
+            <Row to="/my-profile" icon="user" title="Profile and sign-in" sub="Name, mobile, address, password" />
+          )}
           <Row to="/notifications" icon="bell" title="Notifications" sub="Reminders and enquiry updates" />
           <Row to="/help" icon="info" title="Help & support" sub="FAQ, contact us, your cases" />
           <Row
             to="/business"
             icon="store"
-            title={me.business ? "Your business" : "List your pet-care business"}
-            sub={me.business ? "Listing, enquiries and verification" : "Free pilot listing for Surat providers"}
+            title={account.business ? "Your business" : "List your pet-care business"}
+            sub={account.business ? "Listing, enquiries and verification" : "Free pilot listing for Surat providers"}
           />
+          {account.is_pet_parent && account.is_provider && (
+            <Row to="/home" icon="paw" title="Pet parent home" sub="Your pets and reminders" />
+          )}
         </nav>
 
         <Card>
@@ -98,14 +63,7 @@ export default function AccountPage() {
             <Button
               variant="secondary"
               loading={signOutAll.loading}
-              onClick={async () => {
-                try {
-                  await signOutAll.call({});
-                  setSignedOutOthers(true);
-                } catch {
-                  // shown above
-                }
-              }}
+              onClick={() => signOutAll.call({}).then(() => setSignedOutOthers(true), () => undefined)}
             >
               Sign out everywhere else
             </Button>
@@ -114,11 +72,49 @@ export default function AccountPage() {
             </Button>
           </div>
           <p className="mt-4 text-sm text-ink-muted">
-            To delete your account and data, <Link to="/help" className="font-semibold text-brand-text">contact support</Link>.
+            To delete your account and data,{" "}
+            <Link to="/help" className="font-semibold text-brand-text">
+              contact support
+            </Link>
+            .
           </p>
         </Card>
       </PageBody>
     </>
+  );
+}
+
+function Preferences() {
+  const { data: profile, mutate } = useMyProfile();
+  const update = useUpdateProfile();
+
+  async function toggle(field: Preference, value: boolean) {
+    try {
+      const updated = await update.call({ [field]: value });
+      await mutate({ message: updated }, { revalidate: false });
+    } catch {
+      // shown below
+    }
+  }
+
+  if (!profile) return null;
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold">Preferences</h2>
+      <div className="divide-y divide-line">
+        {PREFERENCES.map(([field, label, description]) => (
+          <Switch
+            key={field}
+            label={label}
+            description={description}
+            checked={profile[field]}
+            disabled={update.loading}
+            onChange={(v) => toggle(field, v)}
+          />
+        ))}
+      </div>
+      <ErrorAlert error={update.error} />
+    </Card>
   );
 }
 

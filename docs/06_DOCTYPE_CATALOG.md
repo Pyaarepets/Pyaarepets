@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Authoritative list of every Frappe DocType in the PyaarePets app: fields, naming, permissions, and controller logic |
 | **Current status** | Active. 13 DocTypes (8 main + 5 child tables) in 3 modules, built and tested on Frappe 16 (FEAT-009, FEAT-013). |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Dependencies** | D-003, D-018 (Frappe 16), D-019 (Pet Parent), [Database Design](05_DATABASE_DESIGN.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md) |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -70,31 +70,38 @@ Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet doc
 | city | City | Data | | | | Default "Surat" |
 | state | State | Select | Indian states and UTs | | | Default "Gujarat" (added 2026-12-02; also on Service Provider) |
 | pincode | Pincode | Data | | | | `^[1-9]\d{5}$` |
-| accepted_terms_on | Accepted Terms On | Datetime | | | | Set at signup |
 
 - **Permissions:** System Manager full access. Role `Pet Parent` has read and write on **its own record only**, via `has_permission` and `permission_query_conditions` hooks. No create or delete. See [07](07_ROLES_AND_PERMISSIONS.md).
 - **Controller (`pet_parent.py`, typed per Frappe 16 conventions):**
   - `validate`: normalises name, email, mobile and address; mobile number must be a valid Indian number and unique (`UniqueValidationError`); 6-digit pincode.
-  - System fields (`user`, `email`, `email_verified`, `mobile_verified`, `accepted_terms_on`) cannot be changed except by system code (`frappe.flags.pyaarepets_system_update`).
+  - System fields (`user`, `email`, `email_verified`, `mobile_verified`) cannot be changed except by system code (`frappe.flags.pyaarepets_system_update`).
   - `on_update`: syncs `full_name` to the User.
 - **Tests:** `pyaarepets/pyaarepets/doctype/pet_parent/test_pet_parent.py` (`IntegrationTestCase`), plus API tests in `pyaarepets/tests/`. Passed on Frappe 16.61 on 2026-11-29.
 
-### Pet Parent: fields added in FEAT-013
+### Pet Parent: changes in FEAT-013 / FEAT-014
 
 | Fieldname | Fieldtype | Notes |
 |---|---|---|
-| privacy_accepted_on | Datetime | System-set by onboarding (PP-01). Pets can only be added once it is set (Pet `before_insert`). |
-| marketing_consent | Check | Product news (optional). |
-| marketing_consent_on | Datetime | System-set whenever marketing consent is given or withdrawn. |
+| state | Select | Indian states and UTs (India Compliance list, without the GST-only entries); default Gujarat. Also on Service Provider. |
 | notify_reminders, notify_enquiries | Check | Default on. Reminder emails respect `notify_reminders`. |
+
+Consent is **not stored** (D-032): the Terms checkbox is checked on the sign-up page only. The FEAT-013 consent fields were removed. Pet Parents may create only their own record (sign-up runs as the new user); the mobile number is unique across Pet Parents and business accounts.
+
+### Breed (Pets)
+
+Master list maintained in Desk. `breed_name` (name, unique), `species`. Read-only for Pet Parents, Service Providers and Verifiers. Used by Pet.breed and the rate card.
+
+### Service (Providers)
+
+Master list maintained in Desk. `service_name` (name, unique), `category` (Service Category), `is_active`. Read-only for end users and Verifiers. Used by a provider's services, rate card and enquiries.
 
 ### Pet (Pets)
 
-Owner: `pet_parent` (Link Pet Parent, set once). Fields: `pet_name` (1–40), `species` (Dog/Cat/Bird/Rabbit/Fish/Other), `breed`, `sex` (Unknown/Male/Female), `date_of_birth` (not in future), `sterilised`, `photo` (Attach Image, public file so a passport can show it), `microchip_id` (9–15 letters/digits, private unless shared), `status` (Active/Archived). Deleting a pet deletes its records, reminders and passport links; a pet with enquiries can only be archived.
+Owner: `pet_parent` (set to the logged-in Pet Parent on insert). Fields: `pet_name` (1–40), `species` (Dog/Cat/Bird/Rabbit/Fish/Other), `breed` (Link Breed, must match the species), `sex` (Unknown/Male/Female), `date_of_birth` (not in future), `sterilised`, `photo` (Attach Image, public file so a passport can show it), `microchip_id` (9–15 letters/digits, private unless shared), `status` (Active/Archived). Stored summary (read-only, recalculated on save and when a health record changes): `completeness`, `missing_details`, `latest_weight_kg`, `latest_weight_on`. Deleting a pet deletes its records, reminders and passport links; a pet with enquiries can only be archived.
 
 ### Pet Health Record (Pets)
 
-`pet` (set once), `pet_parent` (fetched from pet), `record_type` (Vaccination, Deworming, Vet Visit, Weight, Medication, Allergy / Condition, Other), `title` (vaccine/medicine/condition/reason), `record_date` (not in future), `weight_kg` (Weight only, 0–200), `clinic_or_vet`, `next_due_date` (after record date), `notes`, `attachment` (private file).
+`pet` (set once), `pet_parent` (fetched from pet), `record_type` (Vaccination, Deworming, Vet Visit, Weight, Medication, Allergy / Condition, Other), `title` (vaccine/medicine/condition/reason), `record_date` (not in future), `weight_kg` (Weight only, 0–200), `clinic_or_vet`, `next_due_date` (after record date), `remind_on_due` (creates a Pet Reminder on insert), `notes`, `attachment` (private file).
 
 ### Pet Reminder (Pets)
 
@@ -110,12 +117,12 @@ Owner: `pet_parent` (Link Pet Parent, set once). Fields: `pet_name` (1–40), `s
 
 ### Service Provider (+ child tables)
 
-Owner: `user` (set once; gets the Service Provider role). Business: `business_name`, `category` (locked after submission), `phone`, `email`, `area`, `areas_served`, `address`, `city`, `pincode`, `description`, `photo`, `accepting_enquiries`. Tables: `services` (name, duration, price from/to, active), `hours` (day, opens/closes, closed), `evidence` (item, private file, review status, reviewer note), `verification_history` (status, reason code, note, by, on; read-only).
+Owner: `user` (set to the logged-in user on insert). Business: `business_name`, `category` (locked after submission), `phone`, `email`, `area`, `areas_served`, `address`, `city`, `state`, `pincode`, `description`, `photo`, `accepting_enquiries`. Tables: `services` (Service Provider Service: `service` Link Service, duration, price from/to, active), `rates` (**Service Provider Rate**: `service` Link Service, `breed` Link Breed or empty for all breeds, `amount`; each service+breed once and only for offered services), `hours` (day, opens/closes, closed), `evidence` (item, private file, review status, reviewer note, `is_mandatory`), `verification_history` (status, reason code, note, by, on; read-only).
 Status (system-set only): Draft → Submitted → Under Review → Approved / More Info Needed / Rejected; Approved ↔ Suspended. Decisions are made in Desk by a Verifier or System Manager (`record_decision`, buttons on the form) and always need a written reason (≥ 5 characters) and, except for approvals, a reason code. Only **Approved** providers are listed publicly.
 
 ### Service Enquiry (Providers)
 
-`service_provider` and `pet` (set once), `pet_parent` and `provider_user` (fetched), `service_name`, `message` (5–1000), `preferred_time`, share switches (`share_age`, `share_vaccinations`, `share_allergies`, `share_phone`; set once), `status`, `provider_reply`, `appointment_on` (system-set through `apply_action`), `internal_note` (provider only, never sent to the parent). Status rules live in `utils/enquiry.py` (unit-tested).
+`service_provider` and `pet` (set once), `pet_parent`, `provider_user`, `provider_name`, `pet_name` (fetched), `service` (Link Service, must be offered by the provider), `message` (5–1000, set once), `preferred_time` (set once), share switches (`share_age`, `share_vaccinations`, `share_allergies`, `share_phone`; set once), `status`, `provider_reply`, `appointment_on` (system-set through `apply_action`), `internal_note` (permlevel 1: only the provider and System Manager can read or write it, so REST never returns it to the parent). Status rules live in `utils/enquiry.py` (unit-tested).
 
 ## 6. DocType Entry Template
 

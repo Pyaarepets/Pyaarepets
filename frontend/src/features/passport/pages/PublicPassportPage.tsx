@@ -11,7 +11,7 @@ import { formatMobileForDisplay } from "@/lib/validation";
 const ageText = (days: number) =>
   days >= 365 ? `${Math.floor(days / 365)} year${days >= 730 ? "s" : ""}` : `${Math.max(1, Math.floor(days / 30))} months`;
 
-/** PUB-07 public passport (QR scan): read-only, only owner-chosen fields, never indexed. */
+/** public passport (QR scan): read-only, only owner-chosen fields, never indexed. */
 export default function PublicPassportPage() {
   usePageTitle("Pet passport");
   const { token } = useParams();
