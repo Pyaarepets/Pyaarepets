@@ -63,13 +63,9 @@ class Pet(Document):
 		self.set_summary()
 
 	def on_trash(self):
-		if frappe.db.exists("Service Enquiry", {"pet": self.name}):
-			frappe.throw(
-				_("{0} has enquiries with providers, so it can't be deleted. Archive it instead.").format(
-					self.pet_name
-				),
-				frappe.LinkExistsError,
-			)
+		"""Delete everything that belongs to the pet; enquiries stay with providers, without the pet."""
+		for name in frappe.get_all("Service Enquiry", filters={"pet": self.name}, pluck="name"):
+			frappe.get_doc("Service Enquiry", name).detach_deleted_pet()
 		for doctype in DEPENDENT_DOCTYPES:
 			for name in frappe.get_all(doctype, filters={"pet": self.name}, pluck="name"):
 				doc = frappe.get_doc(doctype, name)

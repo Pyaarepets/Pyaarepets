@@ -26,12 +26,12 @@ export function AppShell({
   account,
   children,
 }: {
-  account: { is_pet_parent: boolean };
+  account: { is_pet_parent: boolean; is_provider: boolean };
   children: ReactNode;
 }) {
   const { pathname } = useLocation();
   const nav =
-    pathname.startsWith("/business") || !account.is_pet_parent
+    (account.is_provider && pathname.startsWith("/business")) || !account.is_pet_parent
       ? BUSINESS_NAV
       : PARENT_NAV;
   const link = (item: NavItem, compact: boolean) => (
@@ -91,15 +91,13 @@ export function TopBar({
   return (
     <header
       className={
-        band
-          ? "bg-gradient-to-b from-brand-tint via-brand-tint/60 to-page"
-          : "border-b border-line"
+        band ? "bg-gradient-to-b from-brand-tint via-brand-tint/60 to-page" : undefined
       }
     >
       <div
         className={cx(
           "mx-auto flex max-w-4xl items-start gap-3 px-4 pt-6 sm:px-6",
-          band ? "pb-12" : "pb-4",
+          band ? "pb-12" : "pb-2",
         )}
       >
         {back && (

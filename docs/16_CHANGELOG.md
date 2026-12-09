@@ -27,6 +27,12 @@ No application has been released. Versioning starts at the first release (TBD).
 - **Sign up:** Google, or email + 6-digit code, then "Almost done": I am a (Pet Parent / Pet-care business), Full name, Password, Terms. Google sign-ups get the same step without a password. No mobile number anywhere.
 - **Forgot password:** enter your email, get a 6-digit code, set a new password, and you're logged in.
 - **Home:** a soft teal header with today's date and "Good evening, <name>"; "Due soon" shows only when something is due.
+- **Look and feel:** smaller corners and controls, no divider under page titles, required fields marked with a red *, Enquiries tabs fill the width.
+- **Add pet:** "Pet name" is required; age in years and months instead of date of birth; optional weight (saved as the first weight record).
+- **Pet profile:** Edit, Archive and Delete moved to a ⋯ menu. Deleting shows what goes with the pet (records, reminders, passport links, files) and removes it all; enquiries stay with providers as "Deleted pet" and open ones are cancelled.
+- **Account:** profile header with pets, records and joined date; grouped links including Terms & privacy; Log out asks to confirm.
+- **Businesses:** Pet Parent accounts no longer see "List your business"; businesses sign up with their own email.
+- **Desk:** the Pet Parent form has a Connections tab with the parent's pets and enquiries.
 - **Pets:** add a photo when adding a pet; tap the photo to upload a new one or remove it; "Profile N% complete" with a bar and "Add:" links; attach a file when adding a record (shown on the timeline); the separate Documents screen is gone.
 - **Find care:** "Find pet care" with clearer wording, "N providers found", cards with area and categories, "From ₹X" and "Verified" (no date). Provider pages show the rate card and hours.
 - **Businesses:** choose several categories; required documents follow them; no renewal date; listing has the rate card only (no Services section).

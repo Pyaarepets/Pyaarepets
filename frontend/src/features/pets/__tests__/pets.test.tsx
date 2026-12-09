@@ -25,6 +25,7 @@ describe("Your pets", () => {
       "GET Pet": () => data([]),
       "GET Breed": () => data(BREEDS),
       "POST Pet": () => data(PET),
+      "POST Pet Health Record": () => data({ name: "HR-9" }),
       [`GET ${PET_URL}`]: () => data(PET),
       upload_file: () => ok({ name: "F-1", file_url: "/files/milo.jpg" }),
       [`PUT ${PET_URL}`]: () => data({ ...PET, photo: "/files/milo.jpg" }),
@@ -34,13 +35,23 @@ describe("Your pets", () => {
     expect(screen.getByText("Photo (optional)")).toBeInTheDocument();
     await user.upload(screen.getByLabelText("Upload photo"), new File(["x"], "milo.jpg", { type: "image/jpeg" }));
     expect(screen.getByLabelText("Change photo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Pet name")).toBeRequired();
+    expect(screen.queryByLabelText(/Date of birth/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Microchip ID (optional)"), "12-34");
+    await user.type(screen.getByLabelText("Months"), "12");
+    await user.type(screen.getByLabelText("Weight in kg (optional)"), "250");
     await user.click(screen.getByRole("button", { name: "Add pet" }));
-    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription("Add your pet's name (1–40 characters)");
+    expect(screen.getByLabelText("Pet name")).toHaveAccessibleDescription("Add your pet's name (1–40 characters)");
+    expect(screen.getByRole("group", { name: "Age (optional)" })).toHaveAccessibleDescription("Enter 0–40 years and 0–11 months");
+    expect(screen.getByLabelText("Weight in kg (optional)")).toHaveAccessibleDescription("Enter a weight between 0.01 and 200 kg");
     expect(api.callsTo("POST Pet")).toHaveLength(0);
 
-    await user.type(screen.getByLabelText("Name"), " Milo ");
+    await user.type(screen.getByLabelText("Pet name"), " Milo ");
     await user.clear(screen.getByLabelText("Microchip ID (optional)"));
+    await user.type(screen.getByLabelText("Years"), "3");
+    await user.clear(screen.getByLabelText("Months"));
+    await user.clear(screen.getByLabelText("Weight in kg (optional)"));
+    await user.type(screen.getByLabelText("Weight in kg (optional)"), "29.6");
     await user.selectOptions(await screen.findByLabelText("Breed (optional)"), "Golden Retriever");
     await user.selectOptions(screen.getByLabelText("Sex"), "Male");
     await user.click(screen.getByRole("button", { name: "Add pet" }));
@@ -52,6 +63,11 @@ describe("Your pets", () => {
       sex: "Male",
       microchip_id: null,
     });
+    const born = new Date(String(api.callsTo("POST Pet")[0].data.date_of_birth));
+    expect(new Date().getFullYear() - born.getFullYear()).toBe(3);
+    await waitFor(() =>
+      expect(api.callsTo("POST Pet Health Record")[0]?.data).toMatchObject({ pet: PET.name, record_type: "Weight", weight_kg: 29.6 }),
+    );
     expect(await screen.findByText("Profile 62% complete")).toBeInTheDocument();
     expect(api.callsTo("upload_file")).toHaveLength(1);
     expect(api.callsTo(`PUT ${PET_URL}`)[0].data).toEqual({ photo: "/files/milo.jpg" });
@@ -65,7 +81,7 @@ describe("Your pets", () => {
       "POST Pet": () => frappeError(417, "Only Pet Parents can add pets."),
     });
     renderWithProviders(<AppRoutes />, { route: "/pets?add=1" });
-    await user.type(await screen.findByLabelText("Name"), "Milo");
+    await user.type(await screen.findByLabelText("Pet name"), "Milo");
     await user.click(screen.getByRole("button", { name: "Add pet" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Only Pet Parents can add pets.");
   });
@@ -104,22 +120,56 @@ describe("Pet profile", () => {
     await waitFor(() => expect(api.callsTo(`PUT ${PET_URL}`)[0]?.data).toEqual({ photo: null }));
   });
 
-  it("archives over REST, and deletes only after confirmation", async () => {
+  it("archives from the ⋯ menu, and deletes after showing everything that goes with the pet", async () => {
     const user = userEvent.setup();
     const api = signedInParent({
       [`GET ${PET_URL}`]: () => data(PET),
       [`PUT ${PET_URL}`]: () => data({ ...PET, status: "Archived" }),
       [`DELETE ${PET_URL}`]: () => data("ok"),
+      "pyaarepets.api.pets.get_delete_summary": () =>
+        ok({ records: 4, reminders: 1, passport_links: 0, files: 3, enquiries: 1 }),
       "GET Pet": () => data([]),
     });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
-    await user.click(await screen.findByRole("button", { name: "Archive" }));
+    expect(await screen.findByText("Profile 62% complete")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Manage" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Archive" }));
     await waitFor(() => expect(api.callsTo(`PUT ${PET_URL}`)[0]?.data).toEqual({ status: "Archived" }));
-    await user.click(screen.getByRole("button", { name: /Delete pet/ }));
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete pet" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Milo?" });
+    for (const item of ["4 health records", "1 reminder", "3 files"]) {
+      expect(await within(dialog).findByText(item)).toBeInTheDocument();
+    }
+    expect(within(dialog).queryByText(/passport link/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/1 enquiry with providers: open ones are cancelled/)).toBeInTheDocument();
+    expect(api.callsTo("pyaarepets.api.pets.get_delete_summary")[0].data).toEqual({ pet: PET.name });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.callsTo(`DELETE ${PET_URL}`)).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Yes, delete Milo and all records" }));
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete pet" }));
+    await user.click(await screen.findByRole("button", { name: "Delete Milo" }));
     await waitFor(() => expect(api.callsTo(`DELETE ${PET_URL}`)).toHaveLength(1));
     expect(await screen.findByRole("heading", { name: "Your pets" })).toBeInTheDocument();
+  });
+});
+
+describe("Deleting a pet with nothing linked", () => {
+  it("says nothing else goes with it", async () => {
+    const user = userEvent.setup();
+    signedInParent({
+      [`GET ${PET_URL}`]: () => data(PET),
+      "pyaarepets.api.pets.get_delete_summary": () =>
+        ok({ records: 0, reminders: 0, passport_links: 0, files: 0, enquiries: 0 }),
+    });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete pet" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Milo?" });
+    expect(await within(dialog).findByText("This can't be undone. Nothing else is linked to Milo.")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/enquir/)).not.toBeInTheDocument();
   });
 });
 

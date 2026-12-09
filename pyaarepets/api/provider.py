@@ -30,13 +30,6 @@ SHARED_RECORD_TYPES = {"share_vaccinations": "Vaccination", "share_allergies": "
 
 
 @frappe.whitelist(methods=["POST"])
-def enable_business():
-	"""Add the Service Provider role so a Pet Parent can list a business."""
-	accounts.add_role(accounts.require_login(), accounts.ROLE_SERVICE_PROVIDER)
-	return {"ok": True}
-
-
-@frappe.whitelist(methods=["POST"])
 def submit_application(name: str):
 	doc = frappe.get_doc("Service Provider", name)
 	doc.check_permission("write")
@@ -56,7 +49,7 @@ def list_business_enquiries():
 	)
 	if not enquiries:
 		return []
-	pets = _by_name("Pet", {e.pet for e in enquiries}, ["name", "species", "breed", "date_of_birth"])
+	pets = _by_name("Pet", {e.pet for e in enquiries if e.pet}, ["name", "species", "breed", "date_of_birth"])
 	parents = _by_name("Pet Parent", {e.pet_parent for e in enquiries}, ["name", "full_name", "mobile_no"])
 	records = frappe.get_all(
 		"Pet Health Record",
@@ -65,7 +58,7 @@ def list_business_enquiries():
 		order_by="record_date desc",
 	)
 	for e in enquiries:
-		pet, parent = pets[e.pet], parents[e.pet_parent]
+		pet, parent = pets.get(e.pet) or frappe._dict(), parents[e.pet_parent]
 		types = {t for flag, t in SHARED_RECORD_TYPES.items() if e[flag]}
 		e.shared = {
 			"species": pet.species,

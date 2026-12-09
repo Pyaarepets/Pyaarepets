@@ -27,6 +27,19 @@ export default function BusinessPage() {
 
   if (error) return <ErrorAlert error={error} />;
   if (!account) return <Loading />;
+  if (!account.is_provider) {
+    return (
+      <>
+        <TopBar title="Pet-care businesses" back="/account" />
+        <PageBody>
+          <Alert tone="info">
+            This is a Pet Parent account, so it can't list a business. To list one, sign up again with a different
+            email and choose "Pet-care business".
+          </Alert>
+        </PageBody>
+      </>
+    );
+  }
   if (!account.business) {
     return (
       <>

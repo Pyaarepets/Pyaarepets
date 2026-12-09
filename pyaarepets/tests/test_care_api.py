@@ -7,7 +7,16 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
 from pyaarepets.api import care, provider, support
-from pyaarepets.tests.utils import make_master, make_pet, make_pet_parent, make_provider, make_record
+from pyaarepets.services import accounts
+from pyaarepets.tests.utils import (
+	PASSWORD,
+	make_master,
+	make_pet,
+	make_pet_parent,
+	make_provider,
+	make_record,
+	random_email,
+)
 
 
 class TestFindCare(IntegrationTestCase):
@@ -94,6 +103,16 @@ class TestEnquiries(IntegrationTestCase):
 		self.assertIsNone(enquiry["shared"]["phone"])
 		self.assertIsNone(enquiry["shared"]["date_of_birth"])
 
+	def test_enquiry_stays_in_inbox_after_pet_is_deleted(self):
+		self.send(share_vaccinations=1)
+		frappe.set_user(self.parent)
+		frappe.delete_doc("Pet", self.pet)
+		frappe.set_user(self.provider_user)
+		[enquiry] = provider.list_business_enquiries()
+		self.assertEqual((enquiry["pet_name"], enquiry["status"]), ("Deleted pet", "Cancelled"))
+		self.assertEqual(enquiry["shared"]["parent_name"], "Asha Patel")
+		self.assertEqual(enquiry["shared"]["records"], [])
+
 	def test_full_appointment_flow(self):
 		name = self.send()["name"]
 		frappe.set_user(self.provider_user)
@@ -123,8 +142,9 @@ class TestProviderApplication(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_pet_parent_lists_a_business_through_rest_and_submits(self):
-		user = make_pet_parent(login=True)
+	def test_pet_parent_cannot_list_a_business(self):
+		make_pet_parent(login=True)
+		self.assertFalse(hasattr(provider, "enable_business"))
 		with self.assertRaises(frappe.PermissionError):
 			rest_insert(
 				{
@@ -135,8 +155,12 @@ class TestProviderApplication(IntegrationTestCase):
 					"area": "Piplod",
 				}
 			)
-		provider.enable_business()
-		self.assertIn("Service Provider", frappe.get_roles(user))
+
+	def test_business_lists_through_rest_and_submits(self):
+		user = accounts.create_account(
+			random_email("sp"), "Kunal Desai", accounts.ROLE_SERVICE_PROVIDER, PASSWORD
+		)
+		frappe.set_user(user)
 		doc = rest_insert(
 			{
 				"doctype": "Service Provider",

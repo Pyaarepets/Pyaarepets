@@ -8,7 +8,7 @@ from frappe.utils import get_datetime, now_datetime
 
 from pyaarepets.services.guards import ensure_unchanged, system_update
 from pyaarepets.services.notifications import notify
-from pyaarepets.utils.enquiry import PARENT, PROVIDER, InvalidTransition, next_status
+from pyaarepets.utils.enquiry import FINAL_STATUSES, PARENT, PROVIDER, InvalidTransition, next_status
 
 # Set through act() only.
 SYSTEM_FIELDS = ("status", "appointment_on", "provider_reply")
@@ -29,7 +29,7 @@ class ServiceEnquiry(Document):
 		internal_note: DF.SmallText | None
 		message: DF.SmallText
 		naming_series: DF.Literal["ENQ-.YYYY.-"]
-		pet: DF.Link
+		pet: DF.Link | None
 		pet_name: DF.Data | None
 		pet_parent: DF.Link | None
 		preferred_time: DF.Data | None
@@ -98,6 +98,15 @@ class ServiceEnquiry(Document):
 			self.save()
 		other = PROVIDER if actor == PARENT else PARENT
 		notify(self.user_of(other), _("Enquiry update: {0}").format(_(self.status)), self, LINKS[other])
+
+	def detach_deleted_pet(self):
+		"""The pet is being deleted: cancel the enquiry if still open and keep it without the pet."""
+		was_open = self.status not in FINAL_STATUSES
+		self.db_set(
+			{"pet": None, "pet_name": _("Deleted pet"), "status": "Cancelled" if was_open else self.status}
+		)
+		if was_open:
+			notify(self.provider_user, _("Enquiry update: {0}").format(_(self.status)), self, LINKS[PROVIDER])
 
 	def actor(self, user: str) -> str:
 		if user == self.provider_user:

@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { PageBody, TopBar } from "@/components/AppShell";
+import { PageBody } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon, type IconName } from "@/components/Icon";
+import { Sheet } from "@/components/Sheet";
 import { Button, Card, Loading, Switch } from "@/components/ui";
-import { useAccount, useMyProfile, useUpdateProfile } from "@/features/profile/api";
+import { useAccount, useMyProfile, useUpdateProfile, type Account } from "@/features/profile/api";
+import { formatDate } from "@/lib/format";
 import { useFrappeAuthApi } from "@/lib/frappe";
 import { hardNavigate } from "@/lib/navigation";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -18,43 +21,55 @@ const PREFERENCES: [Preference, string, string][] = [
 export default function AccountPage() {
   usePageTitle("Account");
   const { data: account } = useAccount();
-  const auth = useFrappeAuthApi();
-
-  async function logout() {
-    try {
-      await auth.logout();
-    } finally {
-      hardNavigate("/sign-in");
-    }
-  }
+  const { data: profile } = useMyProfile(!!account?.is_pet_parent);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   if (!account) return <Loading />;
   return (
     <>
-      <TopBar title="Account" subtitle={`${account.full_name} · ${account.user}`} />
       <PageBody>
+        <header className="flex flex-col items-center pt-4 text-center">
+          <span className="grid h-20 w-20 place-items-center rounded-full bg-brand text-2xl font-bold text-brand-on">
+            {initials(account.full_name)}
+          </span>
+          <h1 className="mt-3 text-xl font-bold">{account.full_name}</h1>
+          <p className="text-sm text-ink-muted">{account.user}</p>
+          {account.is_pet_parent && (
+            <Link
+              to="/my-profile"
+              className="mt-3 rounded-full border border-line bg-card px-4 py-1.5 text-sm font-semibold hover:bg-sunken"
+            >
+              Edit profile
+            </Link>
+          )}
+        </header>
+
+        {profile && (
+          <dl className="grid grid-cols-3 divide-x divide-line rounded-lg border border-line bg-card text-center shadow-card">
+            <Stat term="Pets" value={profile.pets} />
+            <Stat term="Records" value={profile.records} />
+            <Stat term="Joined" value={formatDate(profile.joined, { day: undefined })} />
+          </dl>
+        )}
+
         {account.is_pet_parent && <Preferences />}
 
-        <nav aria-label="Account links" className="overflow-hidden rounded-lg border border-line bg-card">
-          {account.is_pet_parent && (
-            <Row to="/my-profile" icon="user" title="Profile" sub="Name, address, password" />
-          )}
-          <Row to="/notifications" icon="bell" title="Notifications" sub="Reminders and enquiry updates" />
-          <Row to="/help" icon="info" title="Help & support" sub="FAQ, contact us, your cases" />
-          <Row
-            to="/business"
-            icon="store"
-            title={account.business ? "Your business" : "List your pet-care business"}
-            sub={account.business ? "Listing, enquiries and verification" : "Free pilot listing for Surat providers"}
-          />
-          {account.is_pet_parent && account.is_provider && (
-            <Row to="/home" icon="paw" title="Pet parent home" sub="Your pets and reminders" />
-          )}
+        <nav aria-label="Account links" className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
+          {account.is_pet_parent && <Row to="/my-profile" icon="lock" title="Profile and password" />}
+          <Row to="/notifications" icon="bell" title="Notifications" />
+          <Row to="/help" icon="info" title="Help & support" />
+          <Row to="/terms" icon="file" title="Terms & privacy" />
+          {account.is_provider && <Row to="/business" icon="store" title="Your business" />}
+          {account.is_pet_parent && account.is_provider && <Row to="/home" icon="paw" title="Pet parent home" />}
         </nav>
 
-        <Button variant="secondary" full onClick={logout}>
-          Log out
-        </Button>
+        <button
+          type="button"
+          onClick={() => setConfirmLogout(true)}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card font-semibold shadow-card hover:bg-sunken"
+        >
+          <Icon name="logout" className="h-5 w-5 text-ink-muted" /> Log out
+        </button>
         <p className="text-center text-sm text-ink-muted">
           To delete your account and data,{" "}
           <Link to="/help" className="font-semibold text-brand-text">
@@ -63,7 +78,54 @@ export default function AccountPage() {
           .
         </p>
       </PageBody>
+      <LogoutSheet account={account} open={confirmLogout} onClose={() => setConfirmLogout(false)} />
     </>
+  );
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+
+function Stat({ term, value }: { term: string; value: string | number }) {
+  return (
+    <div className="flex flex-col-reverse px-2 py-3">
+      <dt className="text-xs text-ink-muted">{term}</dt>
+      <dd className="text-lg font-bold">{value}</dd>
+    </div>
+  );
+}
+
+/** "Log out?" panel naming the account being left. */
+function LogoutSheet({ account, open, onClose }: { account: Account; open: boolean; onClose: () => void }) {
+  const auth = useFrappeAuthApi();
+  const [busy, setBusy] = useState(false);
+
+  async function logout() {
+    setBusy(true);
+    try {
+      await auth.logout();
+    } finally {
+      hardNavigate("/sign-in");
+    }
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Log out?">
+      <p className="text-sm text-ink-muted">You're logged in as {account.user}. You can log back in any time.</p>
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
+        <Button className="bg-ink hover:bg-ink/90 sm:flex-1" loading={busy} onClick={logout}>
+          Log out
+        </Button>
+        <Button variant="secondary" className="sm:flex-1" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -83,7 +145,7 @@ function Preferences() {
   if (!profile) return null;
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Preferences</h2>
+      <h2 className="text-lg font-semibold">Email me about</h2>
       <div className="divide-y divide-line">
         {PREFERENCES.map(([field, label, description]) => (
           <Switch
@@ -101,14 +163,11 @@ function Preferences() {
   );
 }
 
-function Row({ to, icon, title, sub }: { to: string; icon: IconName; title: string; sub: string }) {
+function Row({ to, icon, title }: { to: string; icon: IconName; title: string }) {
   return (
     <Link to={to} className="flex items-center gap-3 border-b border-line px-4 py-3.5 last:border-0 hover:bg-sunken">
-      <Icon name={icon} className="h-5 w-5 text-brand-text" />
-      <span className="flex-1">
-        <span className="block font-semibold">{title}</span>
-        <span className="block text-sm text-ink-muted">{sub}</span>
-      </span>
+      <Icon name={icon} className="h-5 w-5 text-ink-muted" />
+      <span className="flex-1 font-medium">{title}</span>
       <Icon name="chevron" className="h-4 w-4 text-ink-muted" />
     </Link>
   );

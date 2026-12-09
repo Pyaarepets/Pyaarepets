@@ -184,6 +184,7 @@ async function shot(page, name) {
     await check("log out ends the session; home shows Log in / Sign up again", async () => {
       await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
+      await page.getByRole("dialog", { name: "Log out?" }).getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
       await page.goto(`${BASE}/my-profile`);
       await page.waitForURL(/\/sign-in/);
@@ -207,6 +208,7 @@ async function shot(page, name) {
     await check("forgot password: email code, new password, logged in", async () => {
       await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
+      await page.getByRole("dialog", { name: "Log out?" }).getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
       await page.getByRole("link", { name: "Forgot password?" }).click();
       await page.getByRole("heading", { name: "Forgot your password?" }).waitFor();
@@ -230,6 +232,7 @@ async function shot(page, name) {
     await check("the reset password works for the next login", async () => {
       await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
+      await page.getByRole("dialog", { name: "Log out?" }).getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
       await page.getByLabel("Email", { exact: true }).fill(email);
       await page.getByLabel("Password", { exact: true }).fill(reset);

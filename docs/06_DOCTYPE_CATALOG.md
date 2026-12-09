@@ -85,6 +85,8 @@ Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet doc
 | state | Select | Indian states and UTs (India Compliance list, without the GST-only entries); default Gujarat. Also on Service Provider. |
 | notify_reminders, notify_enquiries | Check | Default on. Reminder emails respect `notify_reminders`. |
 
+**Connections (FEAT-015):** the Desk form has a Connections tab listing the parent's Pets and Service Enquiries (DocType links on `pet_parent`).
+
 Consent is **not stored** (D-032): the Terms checkbox is checked on the sign-up page only. The FEAT-013 consent fields were removed. Pet Parents may create only their own record (sign-up runs as the new user); the mobile number is unique across Pet Parents and business accounts.
 
 ### Breed (Pets)
@@ -122,7 +124,7 @@ Status (system-set only): Draft → Submitted → Under Review → Approved / Mo
 
 ### Service Enquiry (Providers)
 
-`service_provider` and `pet` (set once), `pet_parent`, `provider_user`, `provider_name`, `pet_name` (fetched), `service` (Link Service, must be offered by the provider), `message` (5–1000, set once), `preferred_time` (set once), share switches (`share_age`, `share_vaccinations`, `share_allergies`, `share_phone`; set once), `status`, `provider_reply`, `appointment_on` (system-set through `apply_action`), `internal_note` (permlevel 1: only the provider and System Manager can read or write it, so REST never returns it to the parent). Status rules live in `utils/enquiry.py` (unit-tested).
+`service_provider` and `pet` (set once; optional since FEAT-015: when a pet is deleted, its enquiries are kept for the provider with `pet` empty and `pet_name` "Deleted pet", and open ones are cancelled, D-044), `pet_parent`, `provider_user`, `provider_name`, `pet_name` (fetched), `service` (Link Service, must be offered by the provider), `message` (5–1000, set once), `preferred_time` (set once), share switches (`share_age`, `share_vaccinations`, `share_allergies`, `share_phone`; set once), `status`, `provider_reply`, `appointment_on` (system-set through `apply_action`), `internal_note` (permlevel 1: only the provider and System Manager can read or write it, so REST never returns it to the parent). Status rules live in `utils/enquiry.py` (unit-tested).
 
 ## 6. DocType Entry Template
 

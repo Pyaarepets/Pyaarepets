@@ -25,7 +25,7 @@ export default {
       fontFamily: {
         sans: ["Figtree", "Noto Sans Gujarati", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
       },
-      borderRadius: { sm: "8px", md: "12px", lg: "18px", xl: "26px" },
+      borderRadius: { sm: "6px", md: "8px", lg: "12px", xl: "10px" },
       boxShadow: {
         card: "0 1px 2px rgb(22 35 58 / 0.06), 0 2px 6px rgb(22 35 58 / 0.06)",
         lift: "0 18px 48px rgb(22 35 58 / 0.18)",

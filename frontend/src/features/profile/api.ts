@@ -34,6 +34,10 @@ export type Profile = {
   has_password: boolean;
   notify_reminders: boolean;
   notify_enquiries: boolean;
+  /** Active pets, their health records, and the sign-up date (for the Account page). */
+  pets: number;
+  records: number;
+  joined: string;
 };
 
 export type ProfileChanges = Partial<

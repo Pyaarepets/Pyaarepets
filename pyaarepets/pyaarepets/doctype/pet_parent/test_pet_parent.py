@@ -42,6 +42,10 @@ class IntegrationTestPetParent(IntegrationTestCase):
 	def test_mobile_is_optional(self):
 		self.assertIsNone(self.make(mobile=None).mobile_no)
 
+	def test_desk_connections_show_pets_and_enquiries(self):
+		links = {(l.link_doctype, l.link_fieldname) for l in frappe.get_meta("Pet Parent").links}
+		self.assertEqual(links, {("Pet", "pet_parent"), ("Service Enquiry", "pet_parent")})
+
 	def test_naming_series(self):
 		doc = self.make()
 		self.assertEqual(doc.naming_series, "PP-.YYYY.-")

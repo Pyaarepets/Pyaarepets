@@ -2,6 +2,7 @@
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import today
 from frappe.utils.password import check_password
 
 from pyaarepets.api import profile
@@ -39,6 +40,7 @@ class TestProfile(IntegrationTestCase):
 		self.assertRegex(data["name"], r"^PP-\d{4}-\d{5}$")
 		self.assertTrue(data["has_password"])  # set at sign-up
 		self.assertEqual(data["state"], "Gujarat")
+		self.assertEqual((data["pets"], data["records"], data["joined"]), (0, 0, today()))
 		self.assertNotIn("user", data)
 
 	def test_update_profile(self):

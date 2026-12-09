@@ -5,6 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
+from pyaarepets.api.pets import get_delete_summary
 from pyaarepets.tests.utils import make_pet, make_pet_parent, make_provider, make_record, pet_parent_name
 
 # On IntegrationTestCase, the doctype test records and all
@@ -78,15 +79,59 @@ class IntegrationTestPet(IntegrationTestCase):
 		for doctype in ("Pet Health Record", "Pet Reminder", "Pet Passport Share"):
 			self.assertFalse(frappe.db.exists(doctype, {"pet": pet}), doctype)
 
-	def test_delete_blocked_by_enquiries(self):
-		pet = make_pet(make_pet_parent())
-		frappe.get_doc(
+	def test_owner_deletes_pet_with_files_and_enquiries(self):
+		user = make_pet_parent()
+		pet = make_pet(user)
+		record = make_record(pet)
+		file = frappe.get_doc(
 			{
-				"doctype": "Service Enquiry",
-				"service_provider": make_provider(),
-				"pet": pet,
-				"message": "Full groom please",
+				"doctype": "File",
+				"file_name": "report.txt",
+				"content": b"lab report",
+				"is_private": 1,
+				"attached_to_doctype": "Pet Health Record",
+				"attached_to_name": record,
 			}
 		).insert()
-		with self.assertRaises(frappe.LinkExistsError):
-			frappe.delete_doc("Pet", pet)
+		provider = make_provider()
+		open_enquiry, done_enquiry = (
+			frappe.get_doc(
+				{
+					"doctype": "Service Enquiry",
+					"service_provider": provider,
+					"pet": pet,
+					"message": "Full groom please",
+				}
+			).insert()
+			for _ in range(2)
+		)
+		frappe.db.set_value("Service Enquiry", done_enquiry.name, "status", "Completed")
+		frappe.set_user(user)
+		self.addCleanup(frappe.set_user, "Administrator")
+		self.assertEqual(
+			get_delete_summary(pet),
+			{"records": 1, "reminders": 0, "passport_links": 0, "files": 1, "enquiries": 2},
+		)
+		frappe.delete_doc("Pet", pet)
+		self.assertFalse(frappe.db.exists("Pet Health Record", record))
+		self.assertFalse(frappe.db.exists("File", file.name))
+		for name, status in ((open_enquiry.name, "Cancelled"), (done_enquiry.name, "Completed")):
+			enquiry = frappe.db.get_value(
+				"Service Enquiry", name, ["pet", "pet_name", "pet_parent", "status"], as_dict=True
+			)
+			self.assertEqual(
+				enquiry,
+				{
+					"pet": None,
+					"pet_name": "Deleted pet",
+					"pet_parent": pet_parent_name(user),
+					"status": status,
+				},
+			)
+
+	def test_delete_summary_needs_delete_permission(self):
+		pet = make_pet(make_pet_parent())
+		frappe.set_user(make_pet_parent())
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			get_delete_summary(pet)

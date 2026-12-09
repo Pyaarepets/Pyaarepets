@@ -1,17 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, ChipMultiGroup, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
-import { EDITABLE, categoryNames, useBusinessActions, useEnableBusiness, type Business, type BusinessDetails } from "@/features/business/api";
+import { EDITABLE, categoryNames, useBusinessActions, type Business, type BusinessDetails } from "@/features/business/api";
 import { useCategories } from "@/features/care/api";
-import { useAccount } from "@/features/profile/api";
 import { INDIAN_STATES } from "@/lib/states";
 import { isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validation";
 
 /** Start an application (no `business`) or edit the business details. */
 export function BusinessForm({ business, onSaved }: { business: Business | null; onSaved?: () => void }) {
   const { create, update, loading, error } = useBusinessActions();
-  const enable = useEnableBusiness();
-  const { data: account } = useAccount();
   const { data: categories } = useCategories();
   const [v, setV] = useState<BusinessDetails>({
     business_name: business?.business_name ?? "",
@@ -49,7 +46,6 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
       if (business) {
         await update(business.name, locked ? { ...doc, categories: business.categories } : doc);
       } else {
-        if (!account?.is_provider) await enable.call({});
         await create(doc);
       }
       onSaved?.();
@@ -91,8 +87,8 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
           onChange={(on) => setV((x) => ({ ...x, accepting_enquiries: on ? 1 : 0 }))}
         />
       )}
-      <ErrorAlert error={error || enable.error} />
-      <Button type="submit" loading={loading || enable.loading}>
+      <ErrorAlert error={error} />
+      <Button type="submit" loading={loading}>
         {business ? "Save" : "Start application"}
       </Button>
     </form>

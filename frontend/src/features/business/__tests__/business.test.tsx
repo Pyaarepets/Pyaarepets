@@ -50,9 +50,21 @@ const enquiry = (status: string) => ({
 });
 
 describe("Business application", () => {
-  it("a Pet Parent lists a business: role first, then the Service Provider over REST", async () => {
+  it("a Pet Parent account can't list a business and is told what to do", async () => {
+    signedInParent(CATEGORIES);
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    expect(
+      await screen.findByText(
+        'This is a Pet Parent account, so it can\'t list a business. To list one, sign up again with a different email and choose "Pet-care business".',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start application" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Listing" })).not.toBeInTheDocument();
+  });
+
+  it("a business account starts its application over REST", async () => {
     const user = userEvent.setup();
-    const api = signedInParent({ ...CATEGORIES, [`${B}enable_business`]: () => ok({ ok: true }), "POST Service Provider": () => data(business()) });
+    const api = signedInProvider({ ...CATEGORIES, "POST Service Provider": () => data(business()) }, null as unknown as string);
     renderWithProviders(<AppRoutes />, { route: "/business" });
     await user.click(await screen.findByRole("button", { name: "Start application" }));
     expect(screen.getByLabelText("Business name")).toHaveAccessibleDescription("Add your business name");
@@ -65,7 +77,6 @@ describe("Business application", () => {
     await user.type(screen.getByLabelText("Area"), "Piplod");
     await user.click(screen.getByRole("button", { name: "Start application" }));
     await waitFor(() => expect(api.callsTo("POST Service Provider")).toHaveLength(1));
-    expect(api.callsTo(`${B}enable_business`)).toHaveLength(1);
     expect(api.callsTo("POST Service Provider")[0].data).toMatchObject({
       business_name: "Tails Up Pet Spa",
       categories: [{ service_category: "Grooming" }, { service_category: "Boarding" }],

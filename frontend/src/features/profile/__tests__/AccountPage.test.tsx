@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
@@ -52,13 +52,24 @@ describe("account", () => {
     expect(screen.queryByText(/Product news/)).not.toBeInTheDocument();
   });
 
-  it("logs out, with no sessions card", async () => {
+  it("shows the profile, stats and links, and logs out after confirming", async () => {
     const user = userEvent.setup();
     const api = signedInParent({ logout: () => ok(null) });
     renderWithProviders(<AppRoutes />, { route: "/account" });
-    expect(await screen.findByRole("link", { name: /Profile/ })).toHaveAttribute("href", "/my-profile");
+    expect(await screen.findByRole("heading", { name: "Asha Patel" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit profile" })).toHaveAttribute("href", "/my-profile");
+    const stats = within((await screen.findByText("Records")).closest("dl")!);
+    expect(stats.getByText("Pets").parentElement).toHaveTextContent("2");
+    expect(stats.getByText("Records").parentElement).toHaveTextContent("5");
+    expect(stats.getByText("Joined").parentElement).toHaveTextContent("Dec 2026");
+    expect(screen.getByRole("link", { name: "Terms & privacy" })).toHaveAttribute("href", "/terms");
+    expect(screen.queryByRole("link", { name: /business/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Sign out everywhere/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Log out" }));
+    const dialog = screen.getByRole("dialog", { name: "Log out?" });
+    expect(dialog).toHaveTextContent("You're logged in as asha@example.com");
+    expect(api.callsTo("logout")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Log out" }));
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/sign-in"));
     expect(api.callsTo("logout")[0].httpMethod).toBe("POST");
   });
@@ -68,7 +79,7 @@ describe("account", () => {
     renderWithProviders(<AppRoutes />, { route: "/account" });
     expect(await screen.findByRole("link", { name: /Your business/ })).toHaveAttribute("href", "/business");
     expect(screen.queryByRole("switch", { name: "Reminder emails" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Name, address, password/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Profile and password" })).not.toBeInTheDocument();
   });
 });
 

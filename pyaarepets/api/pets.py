@@ -47,3 +47,24 @@ def get_home():
 		"enquiry_update": enquiry[0] if enquiry else None,
 		"unread_notifications": frappe.db.count("Notification Log", {"for_user": parent.user, "read": 0}),
 	}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_delete_summary(pet: str):
+	"""What deleting ``pet`` removes, so the app can show it before the owner confirms."""
+	doc = frappe.get_doc("Pet", pet)
+	doc.check_permission("delete")
+	records = frappe.get_all("Pet Health Record", filters={"pet": pet}, pluck="name")
+	return {
+		"records": len(records),
+		"reminders": frappe.db.count("Pet Reminder", {"pet": pet}),
+		"passport_links": frappe.db.count("Pet Passport Share", {"pet": pet}),
+		"files": frappe.db.count(
+			"File",
+			{
+				"attached_to_doctype": ("in", ["Pet", "Pet Health Record"]),
+				"attached_to_name": ("in", [pet, *records]),
+			},
+		),
+		"enquiries": frappe.db.count("Service Enquiry", {"pet": pet}),
+	}

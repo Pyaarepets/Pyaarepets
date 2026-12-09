@@ -69,7 +69,6 @@ export const missingEvidence = (b: Business) => b.evidence.filter((e) => e.is_ma
 const M = "pyaarepets.api.provider.";
 export const useBusiness = (name?: string | null) => useDoc<Business>("Service Provider", name);
 export const useBusinessActions = () => useDocActions<Business>("Service Provider");
-export const useEnableBusiness = () => usePostMethod<{ ok: true }>(`${M}enable_business`);
 export const useSubmitApplication = () => usePostMethod<Business>(`${M}submit_application`);
 export const useBusinessEnquiries = () => useGetMethod<InboxEnquiry[]>(`${M}list_business_enquiries`);
 export const categoryNames = (b: Pick<Business, "categories">) => b.categories.map((c) => c.service_category);
