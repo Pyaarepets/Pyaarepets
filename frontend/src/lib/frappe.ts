@@ -86,19 +86,26 @@ export function useDocActions<T>(doctype: string) {
   };
 }
 
-/** Frappe's standard upload_file, attached to a document; cached data refreshes after each upload. */
+/**
+ * Frappe's standard upload_file, attached to a document. With a `fieldname`, the field is then set
+ * through REST (as Frappe Desk does), so the document's controller runs. Cached data refreshes after.
+ */
 export function useUpload() {
   const { upload: rawUpload, loading, error } = useFrappeFileUpload();
+  const { updateDoc, loading: saving, error: saveError } = useFrappeUpdateDoc();
   const revalidate = useRevalidate();
   const upload = useCallback(
     async (file: File, args: FileArgs<unknown>) => {
       const result = await rawUpload(file, args);
+      if (args.fieldname && args.doctype && args.docname) {
+        await updateDoc(args.doctype, args.docname, { [args.fieldname]: result.file_url });
+      }
       revalidate();
       return result;
     },
-    [rawUpload, revalidate],
+    [rawUpload, updateDoc, revalidate],
   );
-  return { upload, loading, error };
+  return { upload, loading: loading || saving, error: error || saveError };
 }
 
 /** Frappe's built-in auth (email/password login, logout) from the FrappeProvider. */

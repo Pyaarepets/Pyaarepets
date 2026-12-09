@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Register of open bugs, limitations, risks, and documentation gaps |
 | **Current status** | Active |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -54,7 +54,10 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-029 | Limitation | Low | Checklist wording is a draft and consent is no longer stored (D-032); Terms/Privacy text and the grievance officer still need legal review. Previously: consent and checklist wording are drafts (legal review pending); grievance officer not named. | Not a compliance claim | Counsel review (handover FD-10, FD-17) | Open | 2026-12-02 |
 | KI-030 | Risk | Low | A local Redis snapshot (`dump.rdb`) had been committed at the repo root before this work and one more in `pyaarepets/`. Both are now untracked and ignored, but they remain in git history. | Possible cache data (e.g. OTP state) in history | Purge from history if the repo becomes public | Open | 2026-12-02 |
 | KI-031 | Limitation | Low | Enquiries are created through Frappe REST, which has no per-DocType rate limit (the old custom method allowed 20 an hour). | A user could send many enquiries | Add a rate check in Service Enquiry `before_insert` if abuse shows up | Open | 2026-12-03 |
-| KI-032 | Gap | Low | Google sign-up creates a Frappe User but not yet a Pet Parent record, and needs the founder's Google keys (FEAT-003). | Google sign-up incomplete | Add a User hook when the keys are set up | Open | 2026-12-03 |
+| KI-032 | Gap | Low | Google sign-up needs the founder's Google keys (FEAT-003). New Google users finish on "Almost done" (account type, name, Terms). With sign-ups disabled in Website Settings, the Social Login Key must have **Sign ups: Allow**. | Google sign-up unavailable until keys are set | Set up the Social Login Key (Deployment Guide §5) | Open (partly fixed 2026-12-09) | 2026-12-03 |
+| KI-033 | Limitation | Low | Mobile numbers are no longer collected (founder, 2026-12-09). The passport and enquiry "share phone" switches only share a number if one was stored earlier. | Providers usually can't see a parent's phone | Re-add mobile with SMS verification (D-015) | Open | 2026-12-09 |
+| KI-034 | Limitation | Low | Existing Service Provider records keep their old single category as the only entry in Categories (patch); their old Services list is dropped (the rate card replaces it). | Old demo/test listings may need their rate card filled | None needed before launch (nothing deployed) | Open | 2026-12-09 |
+| KI-035 | Limitation | Low | Email links and the logo use the site URL (`get_url`). The site's `host_name` must be the public domain, or links in emails point to the server's internal address. Emails from a local site link to localhost. | Wrong links in emails | Set `host_name` when deploying (Deployment Guide §5) | Open | 2026-12-09 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions

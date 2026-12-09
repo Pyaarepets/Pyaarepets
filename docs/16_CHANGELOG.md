@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,24 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Changed (FEAT-015, founder review round 2)
+- **Log in:** Google, or email and password, with "Forgot password?" and "New here? Create an account". No email-code login.
+- **Sign up:** Google, or email + 6-digit code, then "Almost done": I am a (Pet Parent / Pet-care business), Full name, Password, Terms. Google sign-ups get the same step without a password. No mobile number anywhere.
+- **Forgot password:** enter your email, get a 6-digit code, set a new password, and you're logged in.
+- **Pets:** add a photo when adding a pet; tap the photo to upload a new one or remove it; "Profile N% complete" with a bar and "Add:" links; attach a file when adding a record (shown on the timeline); the separate Documents screen is gone.
+- **Find care:** "Find pet care" with clearer wording, "N providers found", cards with area and categories, "From ₹X" and "Verified" (no date). Provider pages show the rate card and hours.
+- **Businesses:** choose several categories; required documents follow them; no renewal date; listing has the rate card only (no Services section).
+- **Profile and account:** no ID, mobile or sign-in methods on My profile (just change password); Account has a simple Log out (no sessions card).
+
+#### Added (FEAT-015)
+- **Welcome email** after sign-up, with different wording for pet parents ("Add your first pet") and businesses ("Start your application").
+- **Branded emails:** the verification code and welcome emails share a teal PyaarePets layout. Their wording is in Desk → Email Template, so it can be changed on the site without an update; the company logo appears once it is set in Website Settings → App Logo.
+
+#### Fixed (FEAT-015)
+- Installing PyaarePets on a site without ERPNext let migrate fail with a confusing "Issue Type" error; ERPNext is now a declared required app, so Frappe installs it first.
+- Uploaded pet photos and record files were stored but never attached to the pet or record; uploads now set the field.
+- The password reset limit (10/hour) was not enforced by Frappe 16; reset codes now honour it.
 
 #### Added
 - **Sign-up for businesses:** choose "Pet Parent" or "Pet-care business" at sign-up; Pet Parents can still list a business later. One login for both.
@@ -40,6 +58,8 @@ No application has been released. Versioning starts at the first release (TBD).
 - After sign-in, people land on Home (`/home`) instead of `/my-profile`; new accounts go through `/onboarding` first. The landing page's logged-in button is now "Open PyaarePets".
 
 #### Fixed
+- **Sign-in side panel:** "Launching first in Surat, Gujarat." was unreadable on the green panel; it is now light text.
+- **Password reset limit:** Frappe allowed only 3 reset links per hour; now 10 (set on install and by a patch on existing sites).
 - Lists could show data from before a change for up to 2 seconds (SWR dedupe); every successful update now refreshes cached data.
 - Emails no longer say "Sent via ERPNext": the app turns on Frappe's System Settings > Disable Standard Email Footer on install and migrate; the sign-in email ends with "Sent via PyaarePets".
 - When logged in, the home page shows **My profile** instead of Log in / Sign up, and `/sign-in` and `/signup` go straight to `/my-profile`. The home page's "Create free account" and "I already have an account" buttons are removed.

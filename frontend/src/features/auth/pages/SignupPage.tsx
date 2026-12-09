@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell } from "@/components/AuthShell";
 import { OtpForm, type OtpStep } from "@/features/auth/components/OtpForm";
 import { SignupDetailsForm } from "@/features/auth/components/SignupDetailsForm";
+import { SocialLogin } from "@/features/auth/components/SocialLogin";
 import { hardNavigate } from "@/lib/navigation";
 import { clearSignupTicket, loadSignupTicket, saveSignupTicket, type SignupTicket } from "@/features/auth/signup-ticket";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -21,6 +22,7 @@ export default function SignupPage() {
         title={otpStep === "code" ? "Check your email" : "Create your account"}
         subtitle={otpStep === "code" ? undefined : "For pet parents and pet-care businesses."}
       >
+        {otpStep === "email" && <SocialLogin redirectTo={next} />}
         <OtpForm
           purpose="signup"
           onStepChange={setOtpStep}
@@ -49,7 +51,7 @@ export default function SignupPage() {
   }
 
   return (
-    <AuthShell title="Create your account">
+    <AuthShell title="Almost done">
       <SignupDetailsForm
         ticket={ticket}
         onRestart={() => {

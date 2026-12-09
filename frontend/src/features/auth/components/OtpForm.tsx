@@ -13,12 +13,14 @@ type Props = {
   onStepChange?: (step: OtpStep) => void;
   /** Shown under an error on the email step, e.g. a "Create an account" link. */
   footer?: ReactNode;
+  /** Button text on the email step (default "Continue"); the code step says "Verify". */
+  submitLabel?: string;
 };
 
 const countdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-/** Email → emailed sign-in code. Used by /login (purpose=login) and /signup (purpose=signup). */
-export function OtpForm({ purpose, onVerified, onStepChange, footer }: Props) {
+/** Email → emailed 6-digit code. Used by /signup (purpose=signup) and /forgot-password (purpose=reset). */
+export function OtpForm({ purpose, onVerified, onStepChange, footer, submitLabel = "Continue" }: Props) {
   const [step, setStep] = useState<OtpStep>("email");
   const [emailInput, setEmailInput] = useState("");
   const [email, setEmail] = useState("");
@@ -116,7 +118,7 @@ export function OtpForm({ purpose, onVerified, onStepChange, footer }: Props) {
         <ErrorAlert error={apiError} />
         {apiError ? footer : null}
         <Button type="submit" full loading={busy}>
-          Continue
+          {submitLabel}
         </Button>
       </form>
     );
@@ -125,7 +127,7 @@ export function OtpForm({ purpose, onVerified, onStepChange, footer }: Props) {
   return (
     <form onSubmit={onSubmitCode} noValidate className="space-y-5">
       <p className="text-[15px] text-ink">
-        We sent a sign-in code to <span className="break-all font-semibold text-ink">{email}</span>.{" "}
+        Enter the 6-digit code we sent to <span className="break-all font-semibold text-ink">{email}</span>.{" "}
         <button
           type="button"
           className="font-medium text-brand-text underline-offset-2 hover:underline"
@@ -156,7 +158,7 @@ export function OtpForm({ purpose, onVerified, onStepChange, footer }: Props) {
       />
       <ErrorAlert error={apiError} />
       <Button type="submit" full loading={busy}>
-        Continue
+        Verify
       </Button>
       <p className="text-center text-sm text-ink-muted">
         Didn&apos;t get it?{" "}

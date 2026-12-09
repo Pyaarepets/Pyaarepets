@@ -8,7 +8,10 @@ import { LISTING } from "@/test/fixtures";
 
 const B = "pyaarepets.api.provider.";
 const SP = `Service Provider/${LISTING.name}`;
-const CATEGORIES = { "pyaarepets.api.care.list_categories": () => ok([{ name: "Grooming", category_name_gu: null }]) };
+const CATEGORIES = {
+  "pyaarepets.api.care.list_categories": () =>
+    ok([{ name: "Grooming", category_name_gu: null }, { name: "Boarding", category_name_gu: null }]),
+};
 const evidence = (file: string | null) =>
   ["Owner identity", "Address proof"].map((evidence_name, i) => ({
     name: `ev${i}`,
@@ -20,13 +23,13 @@ const evidence = (file: string | null) =>
   }));
 const business = (overrides = {}) => ({
   ...LISTING,
+  categories: [{ service_category: "Grooming" }],
   status: "Draft",
   email: null,
   address: null,
   state: "Gujarat",
   pincode: null,
   submitted_on: null,
-  renewal_due_on: null,
   decision_note: null,
   evidence: evidence(null),
   verification_history: [],
@@ -54,7 +57,10 @@ describe("Business application", () => {
     await user.click(await screen.findByRole("button", { name: "Start application" }));
     expect(screen.getByLabelText("Business name")).toHaveAccessibleDescription("Add your business name");
     await user.type(screen.getByLabelText("Business name"), "Tails Up Pet Spa");
-    await user.selectOptions(screen.getByLabelText("Category"), "Grooming");
+    expect(screen.getByRole("group", { name: "Categories" })).toHaveAccessibleDescription("Choose at least one category");
+    await user.click(screen.getByRole("button", { name: "Grooming" }));
+    await user.click(screen.getByRole("button", { name: "Boarding" }));
+    expect(screen.getByRole("button", { name: "Boarding" })).toHaveAttribute("aria-pressed", "true");
     await user.type(screen.getByLabelText("Phone"), "98250 00001");
     await user.type(screen.getByLabelText("Area"), "Piplod");
     await user.click(screen.getByRole("button", { name: "Start application" }));
@@ -62,7 +68,7 @@ describe("Business application", () => {
     expect(api.callsTo(`${B}enable_business`)).toHaveLength(1);
     expect(api.callsTo("POST Service Provider")[0].data).toMatchObject({
       business_name: "Tails Up Pet Spa",
-      category: "Grooming",
+      categories: [{ service_category: "Grooming" }, { service_category: "Boarding" }],
       phone: "+919825000001",
       area: "Piplod",
       state: "Gujarat",
@@ -73,6 +79,7 @@ describe("Business application", () => {
     signedInProvider({ ...CATEGORIES, [`GET ${SP}`]: () => data(business()) }, LISTING.name);
     renderWithProviders(<AppRoutes />, { route: "/business" });
     expect(await screen.findByRole("button", { name: "Submit for review" })).toBeDisabled();
+    expect(screen.getByRole("heading", { name: "Documents to upload" })).toBeInTheDocument();
     expect(screen.getByText("Upload these first: Owner identity, Address proof.")).toBeInTheDocument();
     expect(screen.getByLabelText("Upload Owner identity")).toBeInTheDocument();
   });
@@ -112,17 +119,18 @@ describe("Business application", () => {
 });
 
 describe("Approved business", () => {
-  it("dashboard shows the badge, counters and upcoming appointments", async () => {
+  it("dashboard shows the badge (no date or renewal), counters and upcoming appointments", async () => {
     signedInProvider(
       {
-        [`GET ${SP}`]: () => data(business({ status: "Approved", renewal_due_on: "2027-11-12" })),
+        [`GET ${SP}`]: () => data(business({ status: "Approved" })),
         [`${B}list_business_enquiries`]: () => ok([enquiry("Submitted"), enquiry("Confirmed")]),
       },
       LISTING.name,
     );
     renderWithProviders(<AppRoutes />, { route: "/business" });
-    expect(await screen.findByText(/Verified · reviewed 12 Nov 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/renewal due 12 Nov 2027/)).toBeInTheDocument();
+    expect(await screen.findByText("Listing live")).toBeInTheDocument();
+    expect(screen.getByText("Verified")).toBeInTheDocument();
+    expect(screen.queryByText(/renewal|reviewed \d/i)).not.toBeInTheDocument();
     expect(await screen.findByText("Milo · Full groom")).toBeInTheDocument();
   });
 
@@ -169,31 +177,30 @@ describe("Approved business", () => {
     await waitFor(() => expect(api.callsTo("pyaarepets.api.care.update_enquiry")[0]?.data).toMatchObject({ action: "complete" }));
   });
 
-  it("listing saves services, the rate card and opening hours over REST", async () => {
+  it("listing saves the rate card (services from the business's categories) and opening hours over REST", async () => {
     const user = userEvent.setup();
-    const approved = business({ status: "Approved" });
+    const approved = business({ status: "Approved", categories: [{ service_category: "Grooming" }, { service_category: "Boarding" }] });
     const api = signedInProvider(
       {
         ...CATEGORIES,
         [`GET ${SP}`]: () => data(approved),
-        "GET Service": () => data([{ name: "Full groom" }, { name: "Nail trim" }]),
+        "GET Service": () => data([{ name: "Full groom" }, { name: "Night stay" }]),
         "GET Breed": () => data([{ name: "Golden Retriever", species: "Dog" }, { name: "Indie", species: "Dog" }]),
         [`PUT ${SP}`]: () => data(approved),
       },
       LISTING.name,
     );
     renderWithProviders(<AppRoutes />, { route: "/business/listing" });
-    expect(await screen.findByLabelText("Category")).toBeDisabled();
-
-    const services = screen.getByRole("heading", { name: "Services" }).closest("div")!;
-    await user.click(within(services).getByRole("button", { name: "Add service" }));
-    await user.click(within(services).getByRole("button", { name: "Save services" }));
-    expect(within(services).getByText("Each service needs a name and a valid price range.")).toBeInTheDocument();
-    await user.selectOptions(within(services).getAllByLabelText("Service")[1], "Nail trim");
-    await user.click(within(services).getByRole("button", { name: "Save services" }));
+    expect(await screen.findByRole("button", { name: "Grooming" })).toBeDisabled();
+    expect(screen.getByText("Categories can't change after you apply.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Services" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(JSON.parse(api.callsTo("GET Service")[0].data.filters as string)).toContainEqual(["category", "in", ["Grooming", "Boarding"]]),
+    );
 
     const rates = screen.getByRole("heading", { name: "Rate card" }).closest("div")!;
-    await user.click(within(rates).getByRole("button", { name: "Add row" }));
+    await user.click(await within(rates).findByRole("button", { name: "Add row" }));
+    await user.selectOptions(within(rates).getAllByLabelText("Service")[2], "Night stay");
     await user.selectOptions(within(rates).getAllByLabelText("Breed")[2], "Indie");
     await user.type(within(rates).getAllByLabelText("Price")[2], "400");
     await user.click(within(rates).getByRole("button", { name: "Save rate card" }));
@@ -201,10 +208,9 @@ describe("Approved business", () => {
     await user.click(screen.getAllByRole("checkbox", { name: "Closed" })[6]);
     await user.click(screen.getByRole("button", { name: "Save opening hours" }));
 
-    await waitFor(() => expect(api.callsTo(`PUT ${SP}`)).toHaveLength(3));
-    const [svc, rate, hours] = api.callsTo(`PUT ${SP}`).map((c) => c.data);
-    expect((svc.services as { service: string }[]).map((s) => s.service)).toEqual(["Full groom", "Nail trim"]);
-    expect((rate.rates as { breed: string | null; amount: number }[]).at(-1)).toMatchObject({ breed: "Indie", amount: 400 });
+    await waitFor(() => expect(api.callsTo(`PUT ${SP}`)).toHaveLength(2));
+    const [rate, hours] = api.callsTo(`PUT ${SP}`).map((c) => c.data);
+    expect((rate.rates as { service: string; breed: string | null; amount: number }[]).at(-1)).toMatchObject({ service: "Night stay", breed: "Indie", amount: 400 });
     expect((hours.hours as { day: string; is_closed: number }[])[6]).toMatchObject({ day: "Sunday", is_closed: 1 });
   });
 });

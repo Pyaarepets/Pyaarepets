@@ -4,7 +4,10 @@ import frappe
 from frappe import _
 from frappe.utils import validate_email_address
 
+from pyaarepets.services import emails
 from pyaarepets.utils.phone import InvalidMobileNumber, normalize_indian_mobile
+
+MIN_PASSWORD_LENGTH = 8
 
 PET_PARENT_DOCTYPE = "Pet Parent"
 ROLE_PET_PARENT = "Pet Parent"
@@ -34,6 +37,21 @@ def clean_full_name(full_name: object) -> str:
 	if not 2 <= len(full_name) <= 80:
 		frappe.throw(_("Full name must be between 2 and 80 characters."))
 	return full_name
+
+
+def clean_password(password: object, user: str | None = None) -> str:
+	"""At least 8 characters, plus Frappe's password policy when it is enabled in System Settings."""
+	if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH:
+		frappe.throw(_("Password must be at least {0} characters.").format(MIN_PASSWORD_LENGTH))
+	if frappe.db.get_single_value("System Settings", "enable_password_policy"):
+		from frappe.core.doctype.user.user import test_password_strength
+
+		feedback = (test_password_strength(password, user_data=(user,) if user else None) or {}).get(
+			"feedback"
+		) or {}
+		if not feedback.get("password_policy_validation_passed", True):
+			frappe.throw(_("Please choose a stronger password."))
+	return password
 
 
 def require_login() -> str:
@@ -82,17 +100,16 @@ def ensure_mobile_available(mobile_no: str, user: str | None = None) -> None:
 		)
 
 
-def create_account(email: str, full_name: str, mobile_no: str, account_type: str, login=None) -> str:
-	"""Create the User for an email verified by OTP, then their Pet Parent record if they own pets.
+def create_account(email: str, full_name: str, account_type: str, password: str, login=None) -> str:
+	"""Create the User for an email verified by code, then set up their account.
 
 	``login(user)`` starts the new user's session first, so the Pet Parent is created with their own
 	permissions (sign-up). Without it the current user's permissions apply (staff, tests).
 	"""
-	if account_type not in ACCOUNT_TYPES:
-		frappe.throw(_("Choose Pet Parent or Business."))
-	email, full_name, mobile_no = clean_email(email), clean_full_name(full_name), clean_mobile(mobile_no)
+	ensure_account_type(account_type)
+	email, full_name = clean_email(email), clean_full_name(full_name)
+	password = clean_password(password, email)
 	ensure_email_available(email)
-	ensure_mobile_available(mobile_no)
 
 	first_name, _sep, last_name = full_name.partition(" ")
 	user = frappe.get_doc(
@@ -101,10 +118,9 @@ def create_account(email: str, full_name: str, mobile_no: str, account_type: str
 			"email": email,
 			"first_name": first_name,
 			"last_name": last_name or None,
-			"mobile_no": mobile_no,
 			"user_type": "Website User",
 			"send_welcome_email": 0,
-			"roles": [{"role": account_type}],
+			"new_password": password,
 		}
 	)
 	# A visitor has no permissions yet; Frappe's own sign-up creates the User the same way.
@@ -113,28 +129,42 @@ def create_account(email: str, full_name: str, mobile_no: str, account_type: str
 	user.insert()
 	if login:
 		login(user.name)
+	setup_account(user.name, full_name, account_type)
+	return user.name
 
+
+def setup_account(user: str, full_name: str, account_type: str) -> None:
+	"""Give a new user their account type: the role, plus a Pet Parent record if they own pets."""
+	ensure_account_type(account_type)
+	if set(END_USER_ROLES) & set(frappe.get_roles(user)):
+		frappe.throw(_("Your account is already set up."))
+	full_name = clean_full_name(full_name)
+	add_role(user, account_type)
 	if account_type == ROLE_PET_PARENT:
 		frappe.get_doc(
 			{
 				"doctype": PET_PARENT_DOCTYPE,
-				"user": user.name,
+				"user": user,
 				"full_name": full_name,
-				"email": email,
+				"email": user,
 				"email_verified": 1,
-				"mobile_no": mobile_no,
 			}
 		).insert()
-	return user.name
+	emails.send_welcome(user, full_name, account_type)
 
 
-def add_business_role(user: str) -> None:
-	"""Let an existing Pet Parent list a business; users can't edit their own roles, so this is privileged."""
-	if ROLE_SERVICE_PROVIDER in frappe.get_roles(user):
+def ensure_account_type(account_type: str) -> None:
+	if account_type not in ACCOUNT_TYPES:
+		frappe.throw(_("Choose Pet Parent or Business."))
+
+
+def add_role(user: str, role: str) -> None:
+	"""Grant a Pet Parent or Service Provider role; users can't edit their own roles, so this is privileged."""
+	if role not in END_USER_ROLES or role in frappe.get_roles(user):
 		return
 	doc = frappe.get_doc("User", user)
 	doc.flags.ignore_permissions = True
-	doc.add_roles(ROLE_SERVICE_PROVIDER)
+	doc.add_roles(role)
 
 
 def has_password(user: str) -> bool:

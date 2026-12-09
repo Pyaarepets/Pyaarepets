@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_years, flt, now_datetime, today
+from frappe.utils import flt, now_datetime, today
 
 from pyaarepets.services.guards import ensure_unchanged, system_update
 from pyaarepets.services.notifications import notify
@@ -17,7 +17,6 @@ SYSTEM_FIELDS = (
 	"verified_scope",
 	"verified_on",
 	"verified_by",
-	"renewal_due_on",
 	"decision_reason_code",
 	"decision_note",
 )
@@ -53,6 +52,9 @@ class ServiceProvider(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from pyaarepets.providers.doctype.service_provider_category.service_provider_category import (
+			ServiceProviderCategory,
+		)
 		from pyaarepets.providers.doctype.service_provider_evidence.service_provider_evidence import (
 			ServiceProviderEvidence,
 		)
@@ -61,9 +63,6 @@ class ServiceProvider(Document):
 		)
 		from pyaarepets.providers.doctype.service_provider_rate.service_provider_rate import (
 			ServiceProviderRate,
-		)
-		from pyaarepets.providers.doctype.service_provider_service.service_provider_service import (
-			ServiceProviderService,
 		)
 		from pyaarepets.providers.doctype.service_provider_verification_log.service_provider_verification_log import (
 			ServiceProviderVerificationLog,
@@ -75,7 +74,7 @@ class ServiceProvider(Document):
 		areas_served: DF.Data | None
 		assigned_verifier: DF.Link | None
 		business_name: DF.Data
-		category: DF.Link
+		categories: DF.TableMultiSelect[ServiceProviderCategory]
 		city: DF.Data | None
 		decision_note: DF.SmallText | None
 		decision_reason_code: DF.Data | None
@@ -88,8 +87,6 @@ class ServiceProvider(Document):
 		photo: DF.AttachImage | None
 		pincode: DF.Data | None
 		rates: DF.Table[ServiceProviderRate]
-		renewal_due_on: DF.Date | None
-		services: DF.Table[ServiceProviderService]
 		state: DF.Literal[
 			"Andaman and Nicobar Islands",
 			"Andhra Pradesh",
@@ -142,8 +139,6 @@ class ServiceProvider(Document):
 	def before_insert(self):
 		self.user = self.user or frappe.session.user
 		self.status = "Draft"
-		if not self.evidence:
-			self.load_evidence_checklist()
 
 	def validate(self):
 		self.business_name = clean_text(self.business_name)
@@ -153,24 +148,45 @@ class ServiceProvider(Document):
 		self.pincode = (self.pincode or "").strip() or None
 		if self.pincode and not is_valid_pincode(self.pincode):
 			frappe.throw(_("Enter a valid 6-digit pincode."), title=_("Invalid Pincode"))
-		if self.has_value_changed("category") and self.status not in EDITABLE_STATUSES:
-			frappe.throw(_("The category can't change after the application is submitted."))
+		self.validate_categories()
 		ensure_unchanged(self, SYSTEM_FIELDS)
 		self.validate_evidence_review()
-		self.validate_services()
 		self.validate_rates()
 		self.validate_hours()
 
-	def load_evidence_checklist(self):
-		for row in frappe.get_doc("Service Category", self.category).evidence:
-			self.append(
-				"evidence",
-				{
-					"evidence_name": row.evidence_name,
-					"is_mandatory": row.is_mandatory,
-					"review_status": "Pending",
-				},
-			)
+	def category_names(self) -> list[str]:
+		return sorted({row.service_category for row in self.categories})
+
+	def validate_categories(self):
+		if not self.categories:
+			frappe.throw(_("Choose at least one category."))
+		before = self.get_doc_before_save()
+		if before and before.category_names() != self.category_names():
+			if self.status not in EDITABLE_STATUSES:
+				frappe.throw(_("Categories can't change after the application is submitted."))
+		if self.status in EDITABLE_STATUSES:
+			self.sync_evidence_checklist()
+
+	def sync_evidence_checklist(self):
+		"""Add every document the chosen categories require; uploaded documents are kept."""
+		have = {row.evidence_name: row for row in self.evidence}
+		for row in frappe.get_all(
+			"Service Category Evidence",
+			filters={"parent": ("in", self.category_names()), "parenttype": "Service Category"},
+			fields=["evidence_name", "is_mandatory"],
+			order_by="parent asc, idx asc",
+		):
+			if row.evidence_name in have:
+				have[row.evidence_name].is_mandatory |= row.is_mandatory
+			else:
+				have[row.evidence_name] = self.append(
+					"evidence",
+					{
+						"evidence_name": row.evidence_name,
+						"is_mandatory": row.is_mandatory,
+						"review_status": "Pending",
+					},
+				)
 
 	def validate_evidence_review(self):
 		"""Only reviewers mark evidence; a newly uploaded file goes back to Pending."""
@@ -184,21 +200,26 @@ class ServiceProvider(Document):
 			elif not is_reviewer and _review(row) != (_review(previous) if previous else ("Pending", None)):
 				frappe.throw(_("Only the verification team can review evidence."))
 
-	def validate_services(self):
-		services = [row.service for row in self.services]
-		if len(services) != len(set(services)):
-			frappe.throw(_("Each service can be listed only once."))
-		for row in self.services:
-			if flt(row.price_from) < 0 or (row.price_to and flt(row.price_to) < flt(row.price_from)):
-				frappe.throw(_("Check the price range for {0}.").format(row.service))
-
 	def validate_rates(self):
-		offered = {row.service for row in self.services}
+		offered = (
+			set(
+				frappe.get_all(
+					"Service",
+					filters={
+						"name": ("in", {row.service for row in self.rates}),
+						"category": ("in", self.category_names()),
+					},
+					pluck="name",
+				)
+			)
+			if self.rates
+			else set()
+		)
 		seen = set()
 		for row in self.rates:
 			key = (row.service, row.breed or "")
 			if row.service not in offered:
-				frappe.throw(_("Add {0} to your services before pricing it.").format(row.service))
+				frappe.throw(_("{0} isn't a service in your categories.").format(row.service))
 			if key in seen:
 				frappe.throw(
 					_("{0} for {1} is already on the rate card.").format(
@@ -252,7 +273,6 @@ class ServiceProvider(Document):
 			self.verified_scope = note
 			self.verified_on = today()
 			self.verified_by = frappe.session.user
-			self.renewal_due_on = add_years(today(), 1)
 		if decision in ("start_review", "approve"):
 			self.assigned_verifier = self.assigned_verifier or frappe.session.user
 		self.decision_reason_code = reason_code if decision != "approve" else None

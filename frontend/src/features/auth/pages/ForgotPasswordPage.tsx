@@ -1,55 +1,61 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AuthShell } from "@/components/AuthShell";
-import { ErrorAlert } from "@/components/ErrorAlert";
-import { Alert, Button, TextField } from "@/components/ui";
-import { useResetPassword } from "@/features/auth/api";
+import { Alert, Button } from "@/components/ui";
+import { NewPasswordForm } from "@/features/auth/components/NewPasswordForm";
+import { OtpForm, type OtpStep } from "@/features/auth/components/OtpForm";
+import { hardNavigate } from "@/lib/navigation";
 import { usePageTitle } from "@/lib/usePageTitle";
-import { isValidEmail } from "@/lib/validation";
 
-/** Request a reset link (Frappe's reset_password; the answer never says whether the email exists). */
+const TITLES: Record<OtpStep | "password" | "done", [string, string?]> = {
+  email: ["Forgot your password?", "Enter the email you signed up with. We'll send you a 6-digit code."],
+  code: ["Check your email"],
+  password: ["Set a new password"],
+  done: ["Password changed"],
+};
+
+/** Forgot password: email → 6-digit code → new password (Frappe's update_password), then logged in. */
 export default function ForgotPasswordPage() {
-  usePageTitle("Reset password");
-  const reset = useResetPassword();
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
-  const [sent, setSent] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!isValidEmail(email)) return setError("Enter a valid email address.");
-    try {
-      await reset.call({ user: email.trim().toLowerCase() });
-      setSent(true);
-    } catch {
-      // shown by ErrorAlert
-    }
-  }
+  usePageTitle("Forgot password");
+  const [step, setStep] = useState<OtpStep | "password" | "done">("email");
+  const [resetKey, setResetKey] = useState("");
+  const [next, setNext] = useState("/home");
+  const [title, subtitle] = TITLES[step];
 
   return (
-    <AuthShell title={sent ? "Check your inbox" : "Reset your password"}>
-      {sent ? (
-        <Alert tone="success">If an account exists for {email}, a reset link is on its way.</Alert>
+    <AuthShell title={title} subtitle={subtitle}>
+      {step === "email" || step === "code" ? (
+        <OtpForm
+          purpose="reset"
+          onStepChange={setStep}
+          onVerified={(result) => {
+            if (result.status !== "reset_allowed") return;
+            setResetKey(result.reset_key);
+            setStep("password");
+          }}
+          submitLabel="Send code"
+        />
+      ) : step === "password" ? (
+        <NewPasswordForm
+          resetKey={resetKey}
+          onDone={(url) => {
+            setNext(url);
+            setStep("done");
+          }}
+        />
       ) : (
-        <form noValidate onSubmit={submit} className="space-y-5">
-          <p className="text-ink-muted">Enter your account email and we'll send a reset link.</p>
-          <TextField
-            label="Email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => (setEmail(e.target.value), setError(""))}
-            error={error}
-          />
-          <ErrorAlert error={reset.error} />
-          <Button type="submit" full loading={reset.loading}>
-            Send reset link
+        <div className="space-y-5">
+          <Alert tone="success">Password changed. You're now logged in.</Alert>
+          <Button full onClick={() => hardNavigate(next)}>
+            Continue
           </Button>
-        </form>
+        </div>
       )}
-      <Link to="/sign-in" className="mt-6 inline-block font-semibold text-brand-text">
-        Back to log in
-      </Link>
+      {step !== "done" && (
+        <Link to="/sign-in" className="mt-6 inline-block font-semibold text-brand-text">
+          Back to log in
+        </Link>
+      )}
     </AuthShell>
   );
 }

@@ -4,13 +4,12 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { QuickLink } from "@/components/QuickLink";
-import { Button, Card, FileButton, Loading, Pill } from "@/components/ui";
+import { Button, Card, Loading, Pill } from "@/components/ui";
 import { usePet, usePetActions } from "@/features/pets/api";
-import { PetAvatar } from "@/features/pets/components/PetAvatar";
 import { PetForm } from "@/features/pets/components/PetForm";
+import { PetPhoto } from "@/features/pets/components/PetPhoto";
 import { petSummary } from "@/features/pets/summary";
 import { formatAge, formatDate } from "@/lib/format";
-import { useUpload } from "@/lib/frappe";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 export default function PetProfilePage() {
@@ -18,44 +17,63 @@ export default function PetProfilePage() {
   const navigate = useNavigate();
   const { data: pet, error } = usePet(id);
   const { update, remove, loading, error: actionError } = usePetActions();
-  const upload = useUpload();
   const [editing, setEditing] = useState(false);
+  const [photoMenu, setPhotoMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   usePageTitle(pet?.pet_name ?? "Pet");
 
   if (error) return <ErrorAlert error={error} />;
   if (!pet) return <Loading />;
 
-  async function onPhoto(file: File) {
-    if (!pet) return;
-    // Public so a passport link can show it (D-030); everything else about the pet stays private.
-    await upload.upload(file, { doctype: "Pet", docname: pet.name, fieldname: "photo", isPrivate: false });
-  }
+  const missing = pet.missing_details?.split(", ").filter(Boolean) ?? [];
+  const fix = (item: string) =>
+    item === "a photo"
+      ? () => setPhotoMenu(true)
+      : item.endsWith("record")
+        ? () => navigate(`/pets/${pet.name}/records/new`)
+        : () => setEditing(true);
 
   return (
     <>
       <TopBar title={pet.pet_name} subtitle={petSummary(pet)} back="/pets" />
       <PageBody>
-        <Card className="flex flex-wrap items-center gap-5">
-          <PetAvatar name={pet.pet_name} photo={pet.photo} size="lg" />
-          <div className="min-w-0 flex-1">
-            <p className="text-3xl font-bold text-brand-text">{pet.completeness}%</p>
-            <p className="text-sm font-semibold">records complete</p>
-            <p className="text-sm text-ink-muted">
-              Record completeness, not a health score.
-              {pet.missing_details && ` Still to add: ${pet.missing_details}.`}
-            </p>
+        <Card className="flex items-start gap-5">
+          <PetPhoto pet={pet} open={photoMenu} onOpenChange={setPhotoMenu} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-semibold">Profile {pet.completeness}% complete</p>
+              {pet.status === "Archived" && <Pill>Archived</Pill>}
+            </div>
+            <div
+              role="progressbar"
+              aria-label="Profile complete"
+              aria-valuenow={pet.completeness}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2 overflow-hidden rounded-full bg-sunken"
+            >
+              <div className="h-full rounded-full bg-brand" style={{ width: `${pet.completeness}%` }} />
+            </div>
+            {missing.length > 0 && (
+              <p className="text-sm text-ink-muted">
+                Add:{" "}
+                {missing.map((item, i) => (
+                  <span key={item}>
+                    {i > 0 && " · "}
+                    <button type="button" onClick={fix(item)} className="font-semibold text-brand-text hover:underline">
+                      {item.replace(/^(a|the) /, "")}
+                    </button>
+                  </span>
+                ))}
+              </p>
+            )}
           </div>
-          {pet.status === "Archived" && <Pill>Archived</Pill>}
-          <FileButton label="Change photo" accept="image/jpeg,image/png,image/webp" onFile={onPhoto} />
         </Card>
-        <ErrorAlert error={upload.error} />
 
-        <nav aria-label="Pet sections" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <nav aria-label="Pet sections" className="grid gap-3 sm:grid-cols-3">
           <QuickLink to={`/pets/${pet.name}/timeline`} icon="pulse" label="Health timeline" />
           <QuickLink to="/reminders" icon="bell" label="Reminders" />
           <QuickLink to={`/pets/${pet.name}/passport`} icon="qr" label="Digital passport" />
-          <QuickLink to={`/pets/${pet.name}/documents`} icon="file" label="Documents" />
         </nav>
 
         <Card>

@@ -3,6 +3,7 @@
 import frappe
 
 from pyaarepets.api.support import ISSUE_TYPES
+from pyaarepets.services import emails
 from pyaarepets.services.accounts import END_USER_ROLES, STAFF_ROLES
 
 _IDENTITY = ("Owner identity", "PAN, passport, driving licence or masked Aadhaar", "Until printed expiry")
@@ -108,6 +109,7 @@ def ensure_records() -> None:
 	ensure_issue_types()
 	ensure_issue_permissions()
 	ensure_service_categories()
+	emails.ensure_email_templates()
 
 
 def set_password_reset_limit() -> None:

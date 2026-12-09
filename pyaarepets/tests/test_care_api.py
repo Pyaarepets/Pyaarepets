@@ -24,12 +24,28 @@ class TestFindCare(IntegrationTestCase):
 		found = {p["name"]: p for p in care.search_providers(area="Vesu")["providers"]}
 		self.assertIn(approved, found)
 		self.assertNotIn(pending, found)
-		self.assertEqual((found[approved]["price_from"], found[approved]["price_to"]), (450, 900))
+		self.assertEqual((found[approved]["price_from"], found[approved]["categories"]), (900, ["Grooming"]))
+		self.assertNotIn("verified_on", found[approved])  # the badge shows "Verified" only
 		listing = care.get_provider(approved)
 		self.assertEqual(listing["rates"], [{"service": "Full groom", "breed": breed, "amount": 900}])
 		self.assertNotIn("user", listing)
 		with self.assertRaises(frappe.DoesNotExistError):
 			care.get_provider(pending)
+
+	def test_search_by_any_of_several_categories(self):
+		both = make_provider(
+			area="Pal",
+			categories=[{"service_category": "Grooming"}, {"service_category": "Boarding & day-care"}],
+		)
+		frappe.set_user("Guest")
+		for category in ("Grooming", "Boarding & day-care"):
+			with self.subTest(category=category):
+				names = [p["name"] for p in care.search_providers(category=category, area="Pal")["providers"]]
+				self.assertEqual(names.count(both), 1)
+		self.assertNotIn(
+			both, [p["name"] for p in care.search_providers(category="Training", area="Pal")["providers"]]
+		)
+		self.assertEqual(care.get_provider(both)["categories"], ["Boarding & day-care", "Grooming"])
 
 
 class TestEnquiries(IntegrationTestCase):
@@ -114,7 +130,7 @@ class TestProviderApplication(IntegrationTestCase):
 				{
 					"doctype": "Service Provider",
 					"business_name": "Tails Up",
-					"category": "Grooming",
+					"categories": [{"service_category": "Grooming"}],
 					"phone": "+919825000001",
 					"area": "Piplod",
 				}
@@ -125,7 +141,7 @@ class TestProviderApplication(IntegrationTestCase):
 			{
 				"doctype": "Service Provider",
 				"business_name": "Tails Up",
-				"category": "Grooming",
+				"categories": [{"service_category": "Grooming"}],
 				"phone": "+919825000001",
 				"area": "Piplod",
 			}

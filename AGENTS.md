@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Canonical operating rules for every AI coding agent (Codex, Copilot, Cursor, Claude, and others) |
 | **Current status** | Active |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | [README.md](README.md), [Project Handbook](docs/00_PROJECT_HANDBOOK.md) |
 | **Related** | [CLAUDE.md](CLAUDE.md) mirrors these rules for Claude Code |
 
@@ -17,7 +17,7 @@
 | Phase | Early development: FEAT-001 (auth/profile) implemented and tested locally, awaiting founder review; nothing deployed; DIS-003 paused | [VERIFIED] |
 | Product | Two-sided pet-care platform (B2C pet parents, B2B providers); pilot in Surat, Gujarat | [STATED by founder] |
 | Application code | Frappe app at the repo root (`pyproject.toml`, `pyaarepets/`); React app in `frontend/` (Doppio, `frappe-react-sdk`), built by `bench build` and served by Frappe. No mobile app yet. | [VERIFIED] |
-| Auth | Pet Parent signup = email + OTP (Default Outgoing Email Account); login via Email OTP, Frappe email/password (password on Frappe User), Frappe Google; Mobile OTP "coming soon" (D-020) | Accepted |
+| Auth | Sign-up = Google, or email + 6-digit code (Default Outgoing Email Account) then account type, name and password; login = Google or Frappe email/password; forgot password = emailed code then Frappe reset key; no mobile for now (D-020, D-037 to D-039) | Accepted |
 | Pet Parent | `Pet Parent` DocType linked 1:1 to Frappe User, Pet Parents only; Service Provider gets its own DocType later; login shows a Pet Parent / Service Provider switch with Service Provider "coming soon" (D-019, D-021) | Accepted |
 | Backend | Frappe Framework **16** + ERPNext **16** (D-003, D-006, D-018); Python 3.14, Node 24 | Accepted |
 | Web frontend | React + TypeScript SPA in `frontend/`, served by Frappe at the site's main URLs (`/`, `/sign-in`, `/signup`, `/onboarding`, `/home`, `/pets`, `/care`, `/business`, … see `hooks.py`); Desk at `/app` for staff (D-022, D-027) | Accepted |

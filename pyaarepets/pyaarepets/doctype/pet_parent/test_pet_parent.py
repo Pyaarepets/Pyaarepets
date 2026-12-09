@@ -5,7 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from pyaarepets.services import accounts
-from pyaarepets.tests.utils import random_email, random_mobile
+from pyaarepets.tests.utils import PASSWORD, random_email, random_mobile
 
 # On IntegrationTestCase, the doctype test records and all
 # link-field test record dependencies are recursively loaded
@@ -27,13 +27,20 @@ class IntegrationTestPetParent(IntegrationTestCase):
 		user = accounts.create_account(
 			kw.get("email") or random_email(),
 			kw.get("full_name", "Asha Patel"),
-			kw.get("mobile") or random_mobile(),
 			accounts.ROLE_PET_PARENT,
+			PASSWORD,
 		)
-		return frappe.get_doc("Pet Parent", {"user": user})
+		doc = frappe.get_doc("Pet Parent", {"user": user})
+		if mobile := kw.get("mobile", random_mobile()):
+			doc.mobile_no = mobile
+			doc.save()
+		return doc
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
+
+	def test_mobile_is_optional(self):
+		self.assertIsNone(self.make(mobile=None).mobile_no)
 
 	def test_naming_series(self):
 		doc = self.make()

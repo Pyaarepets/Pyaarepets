@@ -1,4 +1,4 @@
-// Pets: Frappe REST for Pet, Pet Health Record, Pet Reminder, File and Breed. See docs/08_API_DOCUMENTATION.md.
+// Pets: Frappe REST for Pet, Pet Health Record, Pet Reminder and Breed. See docs/08_API_DOCUMENTATION.md.
 import { useDoc, useDocActions, useDocList } from "@/lib/frappe";
 
 export const SPECIES = ["Dog", "Cat", "Bird", "Rabbit", "Fish", "Other"] as const;
@@ -41,6 +41,7 @@ export type HealthRecord = {
   clinic_or_vet: string | null;
   next_due_date: string | null;
   remind_on_due: 0 | 1;
+  attachment: string | null;
 };
 
 export type ReminderStatus = "Upcoming" | "Snoozed" | "Done";
@@ -52,14 +53,6 @@ export type Reminder = {
   status: ReminderStatus;
   completed_on: string | null;
   health_record: string | null;
-};
-
-export type PetFile = {
-  name: string;
-  file_name: string;
-  file_url: string;
-  creation: string;
-  attached_to_doctype: "Pet" | "Pet Health Record";
 };
 
 export type Breed = { name: string; species: Species };
@@ -75,7 +68,6 @@ const PET_FIELDS: (keyof Pet)[] = [
   "status",
   "completeness",
 ];
-const FILE_FIELDS: (keyof PetFile)[] = ["name", "file_name", "file_url", "creation", "attached_to_doctype"];
 const ALL = 500;
 
 export const usePets = (includeArchived = false) =>
@@ -90,7 +82,7 @@ export const usePetActions = () => useDocActions<Pet>("Pet");
 
 export const useRecords = (pet: string, recordType?: RecordType) =>
   useDocList<HealthRecord>("Pet Health Record", {
-    fields: ["name", "record_type", "title", "record_date", "weight_kg", "clinic_or_vet", "next_due_date"],
+    fields: ["name", "record_type", "title", "record_date", "weight_kg", "clinic_or_vet", "next_due_date", "attachment"],
     filters: [["pet", "=", pet], ...(recordType ? [["record_type", "=", recordType] as ["record_type", "=", string]] : [])],
     orderBy: { field: "record_date", order: "desc" },
     limit: ALL,
@@ -106,34 +98,13 @@ export const useReminders = (status: ReminderStatus) =>
   });
 export const useReminderActions = () => useDocActions<Reminder>("Pet Reminder");
 
-/** Private files on the pet and on its health records. */
-export function useDocuments(pet: string) {
-  const records = useDocList<{ name: string }>("Pet Health Record", { fields: ["name"], filters: [["pet", "=", pet]], limit: ALL });
-  const names = records.data?.map((r) => r.name) ?? [];
-  const onPet = useDocList<PetFile>("File", {
-    fields: FILE_FIELDS,
-    filters: [["attached_to_doctype", "=", "Pet"], ["attached_to_name", "=", pet]],
-    limit: ALL,
-  });
-  const onRecords = useDocList<PetFile>(
-    "File",
-    {
-      fields: FILE_FIELDS,
-      filters: [["attached_to_doctype", "=", "Pet Health Record"], ["attached_to_name", "in", names]],
-      limit: ALL,
-    },
-    names.length > 0,
-  );
-  const ready = onPet.data && records.data && (names.length === 0 || onRecords.data);
-  return {
-    data: ready ? [...(onPet.data ?? []), ...(onRecords.data ?? [])].sort((a, b) => b.creation.localeCompare(a.creation)) : undefined,
-    error: onPet.error || onRecords.error || records.error,
-  };
-}
-export const useFileActions = () => useDocActions<PetFile>("File");
-
 export const useBreeds = (species?: string) =>
   useDocList<Breed>(
     "Breed",
     { fields: ["name", "species"], filters: species ? [["species", "=", species]] : [], orderBy: { field: "name", order: "asc" }, limit: ALL },
   );
+
+export const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
+
+/** Public so a passport link can show it; everything else about the pet stays private. */
+export const photoUpload = (docname: string) => ({ doctype: "Pet", docname, fieldname: "photo", isPrivate: false });

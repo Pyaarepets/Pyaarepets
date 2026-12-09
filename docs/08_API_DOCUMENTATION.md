@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -34,9 +34,9 @@ Web, mobile and integrations use this document to find endpoints without reading
 
 | Endpoint | HTTP | Auth | Rate limit | Purpose |
 |---|---|---|---|---|
-| `pyaarepets.api.auth.send_otp` | POST | Guest | 10 / 10 min / IP; 30 s cooldown and 5 / hour per email | Email a 6-digit code (signup or login) |
-| `pyaarepets.api.auth.verify_otp` | POST | Guest | 20 / 10 min / IP; 5 wrong attempts per code | Log in, or start signup |
-| `pyaarepets.api.auth.complete_signup` | POST | Guest + signup token | 10 / 10 min / IP | Create User + Pet Parent, log in |
+| `pyaarepets.api.auth.send_otp` | POST | Guest | 10 / 10 min / IP; 30 s cooldown and 5 / hour per email | Email a 6-digit code (signup or password reset) |
+| `pyaarepets.api.auth.verify_otp` | POST | Guest | 20 / 10 min / IP; 5 wrong attempts per code | Start signup, or allow a password reset |
+| `pyaarepets.api.auth.complete_signup` | POST | Guest + signup token | 10 / 10 min / IP | Create the User (with password) and account, log in |
 | `pyaarepets.api.auth.get_social_login_providers` | GET | Guest | 60 / 10 min / IP | Google authorize URL(s) |
 | `pyaarepets.api.profile.get_my_profile` | GET | Logged-in Pet Parent | — | Read own Pet Parent record |
 | `pyaarepets.api.profile.update_my_profile` | POST/PUT | Logged-in Pet Parent | — | Update own editable fields |
@@ -48,27 +48,27 @@ Web, mobile and integrations use this document to find endpoints without reading
 ## 5. Endpoint Details
 
 ### POST `pyaarepets.api.auth.send_otp`
-- **Params:** `email`; `purpose` = `signup` or `login` (default `login`)
+- **Params:** `email`; `purpose` = `signup` (default) or `reset`
 - **signup:** refused (417) if any User already has this email.
-- **login:** refused (404) if no Pet Parent has this email. Disabled accounts get 401.
+- **reset:** refused (404) if no account has this email; disabled accounts get 401. Limited to System Settings' password reset limit (10/hour) per email.
 - **Delivery:** `frappe.sendmail` queues the email (Email Queue) for the site's **Default Outgoing Email Account** (e.g. Gmail). A background job on the `short` queue sends it within seconds. SMTP errors never fail the request: Frappe marks the email "Not Sent" and retries. The message body is redacted from Email Queue after sending. In developer mode the code is also printed to the server console.
 - **Response:** `{"sent": true, "email": "asha@example.com", "purpose": "signup", "expires_in": 300, "resend_after": 30}`. The code is **never** returned.
 - **Errors:** 417 invalid email or purpose; 429 cooldown or hourly limit; 417 "We could not send the verification email right now" if no outgoing account exists outside developer mode.
 
 ### POST `pyaarepets.api.auth.verify_otp`
 - **Params:** `email`, `otp` (6 digits)
-- **login code:** `{"status": "logged_in", "user": "<email>"}` plus a `Set-Cookie: sid=…` header.
+- **reset code:** `{"status": "reset_allowed", "reset_key": "…"}`: Frappe's own reset key; the app then calls `frappe.core.doctype.user.user.update_password(key, new_password, logout_all_sessions=1)`, which sets the password and logs in.
 - **signup code:** `{"status": "signup_required", "signup_token": "…", "expires_in": 600, "email": "…"}`
-- **Errors:** 401 incorrect or expired code. Codes are single-use, invalidated after 5 wrong attempts, and bound to their purpose (a signup code can't be used to log in).
+- **Errors:** 401 incorrect or expired code. Codes are single-use, invalidated after 5 wrong attempts, and bound to their purpose (a signup code can't reset a password).
 
 ### POST `pyaarepets.api.auth.complete_signup`
 - **Params:**
   - `signup_token`
   - `full_name` (2–80 chars)
-  - `mobile_no` (Indian mobile; stored as not verified)
-  - `accept_terms` (`1`)
+  - `password` (at least 8 characters, plus Frappe's password policy when enabled)
+  - `account_type` (`Pet Parent` or `Service Provider`)
 - **Response:** `{"status": "logged_in", "user": "<email>"}` + session cookie. The token is consumed only on success.
-- **Errors:** 401 expired or invalid token; 417 validation (name, mobile, mobile already used, email taken meanwhile).
+- **Errors:** 401 expired or invalid token; 417 validation (name, password, email taken meanwhile).
 
 ### GET `pyaarepets.api.auth.get_social_login_providers`
 - **Params:** `redirect_to` (relative path only; otherwise `/profile`)
@@ -78,17 +78,16 @@ Web, mobile and integrations use this document to find endpoints without reading
 - **Response:**
   ```json
   {"name": "PP-2026-00001", "full_name": "Asha Patel", "email": "asha@example.com",
-   "email_verified": true, "mobile_no": "+919876543210", "mobile_verified": false,
-   "preferred_language": "en", "address": null, "city": "Surat", "pincode": null,
+   "email_verified": true,    "preferred_language": "en", "address": null, "city": "Surat", "pincode": null,
    "profile_image": null, "has_password": false,
    "login_methods": {"email_otp": true, "email_password": false, "google": true, "mobile_otp": false}}
   ```
 - **Errors:** 403 not logged in; 404 logged-in user is not a Pet Parent.
 
 ### POST `pyaarepets.api.profile.update_my_profile`
-- **Params (all optional):** `full_name`, `mobile_no`, `preferred_language` (Language code, e.g. `en`/`hi`/`gu`), `address`, `city`, `pincode`
-- **Email cannot be changed** (it is the verified login). Changing `mobile_no` resets `mobile_verified` to false.
-- **Errors:** 403; 417 validation or mobile already used.
+- **Params (all optional):** `full_name`, `preferred_language` (Language code, e.g. `en`/`hi`/`gu`), `address`, `city`, `pincode`
+- **Email cannot be changed** (it is the verified login).
+- **Errors:** 403; 417 validation.
 
 ### POST `pyaarepets.api.profile.set_password`
 - **Params:** `new_password` (≥ 8 chars; Frappe password policy applies if enabled), `current_password` (required if a password already exists)
@@ -104,12 +103,12 @@ Custom methods remain only for actions REST can't express:
 
 | Module | Method | Purpose |
 |---|---|---|
-| `pyaarepets.api.auth` | `send_otp`, `verify_otp`, `complete_signup` (`account_type`: Pet Parent / Service Provider), `get_social_login_providers` (guest) | Sign-up and email-code login for both account types |
+| `pyaarepets.api.auth` | `send_otp`, `verify_otp`, `complete_signup` (`account_type`: Pet Parent / Service Provider), `get_social_login_providers` (guest) | Sign-up and code-based password reset for both account types (login itself is Frappe's `login` or Google) |
 | Frappe standard | `frappe.core.doctype.user.user.reset_password` / `update_password` | Forgot and reset password (React pages `/forgot-password`, `/update-password`) |
-| `pyaarepets.api.profile` | `get_account`, `get_my_profile`, `update_my_profile`, `set_password`, `sign_out_everywhere` | Account type for the app shell; profile combines User + Pet Parent |
+| `pyaarepets.api.profile` | `get_account` (includes `needs_setup` for new Google users), `complete_setup(full_name, account_type)`, `get_my_profile`, `update_my_profile`, `set_password` | Account type for the app shell; profile combines User + Pet Parent |
 | `pyaarepets.api.pets` | `get_home` (GET) | Home dashboard in one request |
 | `pyaarepets.api.passport` | `get_passport`, `create_passport_link`, `revoke_passport_link`, `get_public_passport` (guest, 30/min) | Share links, QR SVG, public view |
-| `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search is two queries; detail includes the rate card |
+| `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search returns `categories` and `price_from` (lowest rate) in three queries and matches any category; detail includes the rate card and hours |
 | | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |
 | `pyaarepets.api.provider` | `enable_business`, `submit_application`, `list_business_enquiries` | Role for "List your business", submit for review, inbox with only the details the parent shared |
 | `pyaarepets.api.support` | `create_case`, `report_listing`, `list_my_cases` | ERPNext Issues, created with the user's own permissions |

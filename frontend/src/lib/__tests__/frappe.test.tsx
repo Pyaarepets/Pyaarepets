@@ -3,11 +3,30 @@ import { FrappeProvider } from "frappe-react-sdk";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { FrappeError, toFrappeError } from "@/lib/errors";
-import { useFrappeAuthApi, useGetMethod, usePostMethod } from "@/lib/frappe";
-import { frappeError, mockFrappe, ok } from "@/test/frappe-mock";
+import { useFrappeAuthApi, useGetMethod, usePostMethod, useUpload } from "@/lib/frappe";
+import { data, frappeError, mockFrappe, ok } from "@/test/frappe-mock";
 import { FrappeWrapper as wrapper } from "@/test/hooks";
 
 describe("shared frappe-react-sdk helpers", () => {
+  it("useUpload sets the attached field over REST so the document's controller runs (regression)", async () => {
+    // Frappe's upload_file only creates the File; Desk sets the field in a second request.
+    const m = mockFrappe({
+      upload_file: () => ok({ name: "F-1", file_url: "/files/milo.jpg" }),
+      "PUT Pet/PET-1": () => data({ name: "PET-1", photo: "/files/milo.jpg" }),
+    });
+    const { result } = renderHook(() => useUpload(), { wrapper });
+    await act(async () => {
+      await result.current.upload(new File(["x"], "milo.jpg", { type: "image/jpeg" }), {
+        doctype: "Pet",
+        docname: "PET-1",
+        fieldname: "photo",
+        isPrivate: false,
+      });
+    });
+    expect(m.callsTo("upload_file")).toHaveLength(1);
+    expect(m.callsTo("PUT Pet/PET-1")[0]?.data).toEqual({ photo: "/files/milo.jpg" });
+  });
+
   it("usePostMethod resolves with Frappe's message", async () => {
     mockFrappe({ "x.y": () => ok({ a: 1 }) });
     const { result } = renderHook(() => usePostMethod<{ a: number }>("x.y"), { wrapper });

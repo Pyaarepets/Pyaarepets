@@ -13,12 +13,16 @@ from frappe.tests import IntegrationTestCase
 from pyaarepets import install, permissions
 from pyaarepets.api import auth, profile
 from pyaarepets.patches.v0_2 import migrate_pyaarepets_profile_to_pet_parent as migration
-from pyaarepets.services import accounts, otp_email, otp_service
-from pyaarepets.tests.utils import make_pet_parent, random_email, random_mobile
+from pyaarepets.services import accounts, emails, otp_email, otp_service
+from pyaarepets.tests.utils import PASSWORD, make_pet_parent, random_email, random_mobile
 from pyaarepets.utils.otp import is_valid_otp_format
 
 
 class TestInstall(IntegrationTestCase):
+	def test_erpnext_is_a_required_app(self):
+		# Issue / Issue Type come from ERPNext; without this a Frappe-only site fails on migrate.
+		self.assertIn("frappe/erpnext", frappe.get_hooks("required_apps", app_name="pyaarepets"))
+
 	def test_pet_parent_role_without_desk_access(self):
 		install.ensure_roles()
 		install.ensure_roles()  # idempotent
@@ -83,6 +87,70 @@ class TestPermissionHooks(IntegrationTestCase):
 		self.assertTrue(permissions.pet_parent_has_permission(doc, "write", "Administrator"))
 
 
+class TestEmails(IntegrationTestCase):
+	"""Email Templates editable in Desk, the shared layout and the welcome email."""
+
+	def welcome(self, account_type, problem=None):
+		with (
+			patch.object(otp_email, "outgoing_account_problem", return_value=problem),
+			patch.object(frappe, "sendmail") as sendmail,
+			patch.object(frappe, "log_error") as log_error,
+		):
+			emails.send_welcome("asha@example.com", "Asha Patel", account_type)
+		return sendmail, log_error
+
+	def test_templates_are_created_and_desk_edits_are_kept(self):
+		emails.ensure_email_templates()
+		for name in emails.DEFAULTS:
+			self.assertTrue(frappe.db.exists("Email Template", name))
+		subject = frappe.db.get_value("Email Template", emails.WELCOME_PET_PARENT, "subject")
+		self.addCleanup(frappe.db.set_value, "Email Template", emails.WELCOME_PET_PARENT, "subject", subject)
+		frappe.db.set_value("Email Template", emails.WELCOME_PET_PARENT, "subject", "Edited in Desk")
+		emails.ensure_email_templates()
+		self.assertEqual(
+			frappe.db.get_value("Email Template", emails.WELCOME_PET_PARENT, "subject"), "Edited in Desk"
+		)
+
+	def test_layout_shows_the_app_logo_when_set(self):
+		_subject, html = emails.render(emails.VERIFICATION_CODE, {"otp": "1", "minutes": 5})
+		self.assertIn("🐾 PyaarePets", html)
+		logo = frappe.db.get_single_value("Website Settings", "app_logo")
+		self.addCleanup(frappe.db.set_single_value, "Website Settings", "app_logo", logo)
+		frappe.db.set_single_value("Website Settings", "app_logo", "/files/logo.png")
+		_subject, html = emails.render(emails.VERIFICATION_CODE, {"otp": "1", "minutes": 5})
+		self.assertIn('src="' + frappe.utils.get_url("/files/logo.png"), html)
+		self.assertNotIn("🐾 PyaarePets", html)
+
+	def test_welcome_for_a_pet_parent(self):
+		sendmail, _log = self.welcome("Pet Parent")
+		kwargs = sendmail.call_args.kwargs
+		self.assertEqual(kwargs["recipients"], ["asha@example.com"])
+		self.assertEqual(kwargs["subject"], "Welcome to PyaarePets, Asha!")
+		self.assertIn("Add your first pet", kwargs["message"])
+		self.assertIn(frappe.utils.get_url("/pets?add=1"), kwargs["message"])
+		self.assertNotIn("reply to this email", kwargs["message"])
+
+	def test_welcome_for_a_business(self):
+		sendmail, _log = self.welcome("Service Provider")
+		message = sendmail.call_args.kwargs["message"]
+		self.assertIn("Start your application", message)
+		self.assertIn(frappe.utils.get_url("/business"), message)
+
+	def test_welcome_without_email_account_is_logged_not_raised(self):
+		sendmail, log_error = self.welcome(
+			"Pet Parent", problem="No Email Account is set as Default Outgoing."
+		)
+		sendmail.assert_not_called()
+		log_error.assert_called_once()
+
+	def test_sign_up_sends_one_welcome_email(self):
+		with patch.object(emails, "send_welcome") as send_welcome:
+			user = accounts.create_account(random_email(), "Asha Patel", "Pet Parent", PASSWORD)
+			with self.assertRaises(frappe.ValidationError):
+				accounts.setup_account(user, "Asha Patel", "Pet Parent")
+		send_welcome.assert_called_once_with(user, "Asha Patel", "Pet Parent")
+
+
 class TestOtpEmail(IntegrationTestCase):
 	"""Delivery through the site's Default Outgoing Email Account (e.g. Gmail)."""
 
@@ -101,7 +169,7 @@ class TestOtpEmail(IntegrationTestCase):
 		sendmail, enqueue, _log = self.send()
 		kwargs = sendmail.call_args.kwargs
 		self.assertEqual(kwargs["recipients"], ["asha@example.com"])
-		self.assertEqual(kwargs["subject"], "Your PyaarePets sign-in code")
+		self.assertEqual(kwargs["subject"], "Your PyaarePets verification code")
 		self.assertIn("482913", kwargs["message"])
 		self.assertTrue(kwargs["redact_message_after_send"])
 		self.assertNotIn("now", kwargs)  # never send inside the user's request
@@ -130,7 +198,7 @@ class TestOtpEmail(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				otp_email.send_otp_email("asha@example.com", "482913")
 		sendmail.assert_not_called()
-		log_error.assert_called_once_with(title="PyaarePets: cannot send sign-in codes", message=problem)
+		log_error.assert_called_once_with(title="PyaarePets: cannot send verification codes", message=problem)
 
 	def test_dev_mode_prints_masked_email_and_tolerates_unusable_account(self):
 		with patch("builtins.print") as printed:
@@ -144,13 +212,15 @@ class TestOtpEmail(IntegrationTestCase):
 		sendmail.assert_not_called()
 
 	def test_message_content(self):
-		html = otp_email.render_message("123456")
-		self.assertIn("Your sign-in code is", html)
+		subject, html = emails.render(emails.VERIFICATION_CODE, {"otp": "123456", "minutes": 5})
+		self.assertEqual(subject, "Your PyaarePets verification code")
+		self.assertIn("Here's your verification code:", html)
 		self.assertIn("123456", html)
 		self.assertIn("It expires in 5 minutes.", html)
-		self.assertIn("If you didn't request it, ignore this email.", html)
-		self.assertIn("Sent via PyaarePets", html)
+		self.assertIn("Didn't ask for this? You can ignore this email.", html)
 		self.assertNotIn("ERPNext", html)
+		self.assertNotIn("Surat", html)
+		self.assertNotIn("&lt;p", html)  # the template's HTML is not escaped by the layout
 
 	def test_outgoing_account_problem(self):
 		from frappe.email.doctype.email_account.email_account import EmailAccount
@@ -258,7 +328,7 @@ class TestDevFixedOtp(IntegrationTestCase):
 
 	def test_invalid_purpose_rejected(self):
 		with self.assertRaises(frappe.ValidationError):
-			otp_service.issue_otp(random_email(), "reset", lambda e, o: None)
+			otp_service.issue_otp(random_email(), "login", lambda e, o: None)
 
 	def test_generated_otps_are_valid(self):
 		self.assertTrue(is_valid_otp_format(otp_service.generate_otp()))
@@ -327,8 +397,8 @@ class TestPasswordPolicy(IntegrationTestCase):
 		frappe.clear_cache()
 		try:
 			with self.assertRaises(frappe.ValidationError):
-				profile.set_password("password123")  # long enough but weak
-			profile.set_password("Correct-Horse-Battery-Staple-91!")
+				profile.set_password("password123", current_password=PASSWORD)  # long enough but weak
+			profile.set_password("Correct-Horse-Battery-Staple-91!", current_password=PASSWORD)
 		finally:
 			frappe.db.set_single_value("System Settings", old)
 			frappe.clear_cache()

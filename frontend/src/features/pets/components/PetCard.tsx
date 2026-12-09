@@ -15,7 +15,7 @@ export function PetCard({ pet }: { pet: Pet }) {
         <span className="block truncate text-sm text-ink-muted">{petSummary(pet)}</span>
       </span>
       <span className="text-right text-xs font-semibold text-brand-text">
-        {pet.completeness}%<span className="block font-normal text-ink-muted">records complete</span>
+        {pet.completeness}%<span className="block font-normal text-ink-muted">complete</span>
       </span>
     </Link>
   );

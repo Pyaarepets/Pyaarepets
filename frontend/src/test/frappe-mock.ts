@@ -62,8 +62,6 @@ export const PROFILE = {
   full_name: "Asha Patel",
   email: "asha@example.com",
   email_verified: true,
-  mobile_no: "+919876543210",
-  mobile_verified: false,
   preferred_language: "en",
   address: null,
   city: "Surat",
@@ -81,6 +79,7 @@ export const ACCOUNT = {
   is_pet_parent: true,
   is_provider: false,
   business: null as string | null,
+  needs_setup: false,
 };
 
 /** A signed-in Pet Parent (session, account and profile), plus any extra handlers. */

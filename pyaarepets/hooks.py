@@ -8,8 +8,8 @@ app_license = "custom"  # all rights reserved until a licence is chosen (FND-004
 # Apps
 # ------------------
 
-# ERPNext is installed on every site (D-006) but this app does not import ERPNext code yet.
-# required_apps = []
+# ERPNext's Issue and Issue Type back Help & support and listing reports (D-006, D-028).
+required_apps = ["frappe/erpnext"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [

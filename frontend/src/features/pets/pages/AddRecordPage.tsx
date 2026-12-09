@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Disclaimer } from "@/components/Disclaimer";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Alert, Button, Card, ChipGroup, Switch, TextField } from "@/components/ui";
+import { Alert, Button, Card, ChipGroup, FileButton, Switch, TextField } from "@/components/ui";
 import { RECORD_TYPES, usePet, useRecordActions, type RecordType } from "@/features/pets/api";
 import { todayISO } from "@/lib/format";
 import { useUpload } from "@/lib/frappe";
@@ -103,10 +103,12 @@ export default function AddRecordPage() {
               </div>
             )}
             <div>
-              <label htmlFor="record-file" className="mb-1.5 block text-sm font-medium">
-                Attachment (PDF, JPG or PNG, up to {MAX_FILE_MB} MB)
-              </label>
-              <input id="record-file" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
+              <p className="mb-1.5 text-sm font-medium">Attach file (optional)</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <FileButton label={file ? "Change file" : "Attach file"} onFile={setFile} />
+                {file && <span className="min-w-0 truncate text-sm">{file.name}</span>}
+              </div>
+              <p className="mt-1.5 text-sm text-ink-muted">PDF, JPG or PNG up to {MAX_FILE_MB} MB. Only you can open it.</p>
               {errors.file && <p className="mt-1.5 text-sm text-danger">{errors.file}</p>}
             </div>
             <Disclaimer />

@@ -15,7 +15,7 @@ import {
 import { RateCard } from "@/features/care/components/RateCard";
 import { VerifiedBadge } from "@/features/care/components/VerifiedBadge";
 import { usePets } from "@/features/pets/api";
-import { formatPrice, formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { formatMobileForDisplay } from "@/lib/validation";
 
@@ -30,38 +30,21 @@ export default function ProviderPage() {
   if (!p) return <Loading />;
   return (
     <>
-      <TopBar title={p.business_name} subtitle={`${p.area}, Surat · ${p.category}`} back="/care" />
+      <TopBar title={p.business_name} subtitle={`${p.area}, Surat · ${p.categories.join(", ")}`} back="/care" />
       <PageBody>
         <Card>
-          <VerifiedBadge reviewedOn={p.verified_on} scope={p.verified_scope} />
+          <VerifiedBadge scope={p.verified_scope} />
           <p className="mt-2 text-xs text-ink-muted">
-            Verified means our team reviewed the documents above on that date. It isn't a guarantee of outcomes or conduct.
+            Verified means our team reviewed this business's documents. It isn't a guarantee of outcomes or conduct.
           </p>
           {p.description && <p className="mt-4">{p.description}</p>}
         </Card>
-
-        {p.services.length > 0 && (
-          <Card>
-            <h2 className="text-lg font-semibold">Services</h2>
-            <ul className="mt-2 divide-y divide-line">
-              {p.services.map((s) => (
-                <li key={s.service} className="flex justify-between gap-3 py-2.5">
-                  <span>
-                    <span className="font-medium">{s.service}</span>
-                    {s.duration && <span className="block text-sm text-ink-muted">{s.duration}</span>}
-                  </span>
-                  <span className="font-semibold">{formatPrice(s.price_from, s.price_to)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-ink-muted">Prices are indicative. Confirm with the provider.</p>
-          </Card>
-        )}
 
         {p.rates.length > 0 && (
           <Card>
             <h2 className="mb-2 text-lg font-semibold">Rate card</h2>
             <RateCard rates={p.rates} />
+            <p className="mt-2 text-xs text-ink-muted">Prices are indicative. Confirm with the provider.</p>
           </Card>
         )}
 
@@ -108,7 +91,8 @@ function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => 
   const { data: pets } = usePets();
   const { create, loading, error } = useEnquiryActions();
   const [pet, setPet] = useState("");
-  const [service, setService] = useState(provider.services[0]?.service ?? "");
+  const services = [...new Set(provider.rates.map((r) => r.service))];
+  const [service, setService] = useState(services[0] ?? "");
   const [message, setMessage] = useState("");
   const [when, setWhen] = useState("");
   const [sharing, setSharing] = useState<Record<string, boolean>>({ share_age: true });
@@ -159,12 +143,12 @@ function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => 
           options={(pets ?? []).map((x) => ({ value: x.name, label: x.pet_name }))}
           error={errors.pet}
         />
-        {provider.services.length > 0 && (
+        {services.length > 0 && (
           <SelectField
             label="Service"
             value={service}
             onChange={(e) => setService(e.target.value)}
-            options={provider.services.map((s) => s.service)}
+            options={services}
           />
         )}
         <TextAreaField label="Message" value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} error={errors.message} />

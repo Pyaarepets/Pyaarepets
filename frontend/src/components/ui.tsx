@@ -442,6 +442,55 @@ export function ChipGroup<T extends string>({
   );
 }
 
+/** Pick any number of options from a row of chips (role="group", aria-pressed). */
+export function ChipMultiGroup({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+  error,
+  hint,
+}: {
+  label: string;
+  options: readonly string[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  disabled?: boolean;
+  error?: string;
+  hint?: string;
+}) {
+  const noteId = useId();
+  const toggle = (o: string) => onChange(value.includes(o) ? value.filter((v) => v !== o) : [...value, o]);
+  return (
+    <div>
+      <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
+      <div role="group" aria-label={label} aria-describedby={error || hint ? noteId : undefined} className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            aria-pressed={value.includes(o)}
+            disabled={disabled}
+            onClick={() => toggle(o)}
+            className={cx(
+              "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition disabled:opacity-60",
+              value.includes(o) ? "border-brand bg-brand-tint text-brand-text" : "border-line bg-card text-ink-muted hover:text-ink",
+            )}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+      {(error || hint) && (
+        <p id={noteId} className={cx("mt-1.5 text-sm", error ? "text-danger" : "text-ink-muted")}>
+          {error || hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** A button that opens the file picker. */
 export function FileButton({
   label,

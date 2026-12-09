@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useFrappeAuthApi } from "@/lib/frappe";
 import { toFrappeError } from "@/lib/errors";
 import { isValidEmail } from "@/lib/validation";
@@ -55,8 +56,12 @@ export function PasswordLoginForm({ onSuccess }: { onSuccess: (result: PasswordL
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         error={fieldError}
-        hint="Set a password from your profile after signing up with email OTP."
       />
+      <div className="-mt-2 text-right">
+        <Link to="/forgot-password" className="text-sm font-semibold text-brand-text hover:underline">
+          Forgot password?
+        </Link>
+      </div>
       <ErrorAlert error={apiError} />
       <Button type="submit" full loading={busy}>
         Log in

@@ -8,7 +8,14 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from pyaarepets.api import passport, pets
-from pyaarepets.tests.utils import make_master, make_pet, make_pet_parent, make_provider, make_record
+from pyaarepets.tests.utils import (
+	make_master,
+	make_pet,
+	make_pet_parent,
+	make_provider,
+	make_record,
+	random_mobile,
+)
 
 
 class TestPetsRest(IntegrationTestCase):
@@ -136,6 +143,8 @@ class TestPassportApi(IntegrationTestCase):
 			self.assertEqual(passport.get_public_passport(token), {"available": False})
 
 	def test_replace_link_turns_off_old_one(self):
+		# Mobile is optional since sign-up stopped asking for it; this parent has one.
+		frappe.db.set_value("Pet Parent", {"user": frappe.session.user}, "mobile_no", random_mobile())
 		old = passport.create_passport_link(self.pet, "24h")
 		new = passport.create_passport_link(self.pet, "30d", share_phone=1)
 		frappe.set_user("Guest")

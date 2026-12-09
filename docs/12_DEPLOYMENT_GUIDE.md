@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Describes environments, local setup, and the release and rollback process |
 | **Current status** | Draft. Local development setup has been validated (2026-11-29). **Nothing has been deployed. No staging or production exists.** |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | D-003, D-005 (hosting, pending), D-012, D-015, D-022, [Security](10_SECURITY_GUIDELINES.md) |
 | **Owner** | TBD (DevOps) |
 
@@ -46,6 +46,8 @@ echo pyaarepets >> sites/apps.txt
 
 # 3. Dev site
 bench new-site dev.localhost --install-app erpnext --install-app pyaarepets
+# ERPNext is required (hooks.py required_apps): a site with only Frappe cannot run PyaarePets.
+# Existing site without it: bench --site <site> install-app erpnext && bench --site <site> migrate
 bench --site dev.localhost set-config developer_mode 1   # OTPs printed to console, not sent
 bench --site dev.localhost set-config allow_tests true   # only if you run tests here
 bench use dev.localhost
@@ -86,7 +88,8 @@ Notes:
 | SMS provider (mobile OTP, coming soon) | Choose and integrate (D-015). Store credentials in `site_config.json` or a secrets manager. Set `pyaarepets_sms_provider`. |
 | developer_mode | **Must be off** on live sites. In developer mode the OTP is also printed to the server log. |
 | `pyaarepets_dev_fixed_otp` | **Must not be set** |
-| Google login | Desk → Social Login Key → Google: client ID and secret, enable. Redirect URI: `https://<web-domain>/api/method/frappe.integrations.oauth2_logins.login_via_google`. Set site `host_name` to the web domain. |
+| Email wording and logo | Desk → Email Template: "PyaarePets Verification Code", "PyaarePets Welcome Pet Parent", "PyaarePets Welcome Business" (HTML, Jinja: `{{ first_name }}`, `{{ otp }}`, `{{ minutes }}`, `{{ app_url }}`). Edits are kept across updates. Logo: Website Settings → App Logo. |
+| Google login | Desk → Social Login Key → Google: client ID and secret, enable. Redirect URI: `https://<web-domain>/api/method/frappe.integrations.oauth2_logins.login_via_google`. Set site `host_name` to the web domain. Set **Sign ups: Allow** so new people can sign up with Google (Website Settings keeps sign-ups disabled for Frappe's own page). |
 | Website Settings | "Disable Signup" stays checked (set on install) |
 | Rate limiting | Frappe's limiter keys on the client IP. Make sure the real client IP is forwarded through any load balancer. |
 

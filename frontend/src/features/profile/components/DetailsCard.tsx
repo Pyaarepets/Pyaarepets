@@ -3,12 +3,11 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, SelectField, TextField } from "@/components/ui";
 import { INDIAN_STATES } from "@/lib/states";
 import { LANGUAGES, useUpdateProfile, type LanguageCode, type Profile, type ProfileChanges } from "@/features/profile/api";
-import { cleanFullName, isValidFullName, isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validation";
+import { cleanFullName, isValidFullName, isValidPincode, withoutKey } from "@/lib/validation";
 
 export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const [form, setForm] = useState({
     full_name: profile.full_name,
-    mobile_no: profile.mobile_no.replace(/^\+91/, ""),
     preferred_language: (profile.preferred_language ?? "en") as LanguageCode,
     address: profile.address ?? "",
     city: profile.city ?? "",
@@ -31,17 +30,14 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    const mobile = normalizeIndianMobile(form.mobile_no);
     if (!isValidFullName(form.full_name)) errs.full_name = "Enter your full name (2–80 characters).";
-    if (!mobile) errs.mobile_no = "Enter a valid 10-digit Indian mobile number.";
     if (form.pincode && !isValidPincode(form.pincode)) errs.pincode = "Enter a valid 6-digit pincode.";
     setErrors(errs);
-    if (Object.keys(errs).length || !mobile) return;
+    if (Object.keys(errs).length) return;
 
     const changes: ProfileChanges = {};
     const fullName = cleanFullName(form.full_name);
     if (fullName !== profile.full_name) changes.full_name = fullName;
-    if (mobile !== profile.mobile_no) changes.mobile_no = mobile;
     if (form.preferred_language !== (profile.preferred_language ?? "en")) changes.preferred_language = form.preferred_language;
     if (form.address.trim() !== (profile.address ?? "")) changes.address = form.address.trim();
     if (form.city.trim() !== (profile.city ?? "")) changes.city = form.city.trim();
@@ -85,18 +81,6 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
           readOnly
           disabled
           hint="Your verified login email. It can't be changed here."
-        />
-        <TextField
-          label="Mobile number"
-          name="mobile_no"
-          prefix="+91"
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel-national"
-          maxLength={14}
-          value={form.mobile_no}
-          onChange={(e) => set("mobile_no")(e.target.value)}
-          error={errors.mobile_no}
         />
         <div>
           <label htmlFor="preferred_language" className="mb-1.5 block text-sm font-medium text-ink">

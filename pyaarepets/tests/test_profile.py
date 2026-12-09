@@ -6,7 +6,7 @@ from frappe.utils.password import check_password
 
 from pyaarepets.api import profile
 from pyaarepets.services import accounts
-from pyaarepets.tests.utils import make_pet_parent, make_provider, random_mobile
+from pyaarepets.tests.utils import PASSWORD, make_pet_parent, make_provider, random_email, random_mobile
 
 
 class TestProfile(IntegrationTestCase):
@@ -34,29 +34,26 @@ class TestProfile(IntegrationTestCase):
 		self.assertEqual(data["full_name"], "Asha Patel")
 		self.assertEqual(data["email"], user)
 		self.assertTrue(data["email_verified"])
-		self.assertFalse(data["mobile_verified"])
+		self.assertNotIn("mobile_no", data)
 		self.assertEqual(data["preferred_language"], "en")
 		self.assertRegex(data["name"], r"^PP-\d{4}-\d{5}$")
-		self.assertFalse(data["has_password"])
+		self.assertTrue(data["has_password"])  # set at sign-up
 		self.assertEqual(data["state"], "Gujarat")
 		self.assertNotIn("user", data)
 
 	def test_update_profile(self):
 		user = make_pet_parent(login=True)
-		mobile = random_mobile()
 		data = profile.update_my_profile(
 			full_name="Asha R Patel",
-			mobile_no=mobile[3:],
 			preferred_language="gu",
 			address="Adajan",
 			city="Surat",
 			pincode="395007",
 		)
 		self.assertEqual(
-			(data["full_name"], data["mobile_no"], data["preferred_language"], data["pincode"]),
-			("Asha R Patel", mobile, "gu", "395007"),
+			(data["full_name"], data["preferred_language"], data["pincode"]),
+			("Asha R Patel", "gu", "395007"),
 		)
-		self.assertFalse(data["mobile_verified"])
 		self.assertEqual(frappe.db.get_value("User", user, ["first_name", "last_name"]), ("Asha", "R Patel"))
 
 	def test_invalid_updates_rejected(self):
@@ -65,7 +62,6 @@ class TestProfile(IntegrationTestCase):
 			{"pincode": "12345"},
 			{"full_name": "A"},
 			{"preferred_language": "klingon"},
-			{"mobile_no": "123"},
 		):
 			with self.subTest(**kwargs):
 				with self.assertRaises(frappe.ValidationError):
@@ -108,16 +104,12 @@ class TestProfile(IntegrationTestCase):
 		user = make_pet_parent(login=True)
 		with self.assertRaises(frappe.ValidationError):
 			profile.set_password("short")
-		profile.set_password("Pyaare-Test-Pass-91")
-		check_password(user, "Pyaare-Test-Pass-91")  # stored on the standard User
-		self.assertTrue(profile.get_my_profile()["has_password"])
-
 		with self.assertRaises(frappe.ValidationError):
-			profile.set_password("Another-Pass-92")  # current password required now
+			profile.set_password("Another-Pass-92")  # current password required
 		with self.assertRaises(frappe.AuthenticationError):
 			profile.set_password("Another-Pass-92", current_password="wrong-password")
-		profile.set_password("Another-Pass-92", current_password="Pyaare-Test-Pass-91")
-		check_password(user, "Another-Pass-92")
+		profile.set_password("Another-Pass-92", current_password=PASSWORD)
+		check_password(user, "Another-Pass-92")  # stored on the standard User
 
 
 class TestAccountAndPreferences(IntegrationTestCase):
@@ -133,6 +125,7 @@ class TestAccountAndPreferences(IntegrationTestCase):
 				"full_name": "Asha Patel",
 				"is_pet_parent": True,
 				"is_provider": False,
+				"needs_setup": False,
 				"business": None,
 			},
 		)
@@ -147,18 +140,35 @@ class TestAccountAndPreferences(IntegrationTestCase):
 		data = profile.update_my_profile(notify_reminders=False)
 		self.assertEqual((data["notify_reminders"], data["notify_enquiries"]), (False, True))
 
-	def test_sign_out_everywhere(self):
-		make_pet_parent(login=True)
-		self.assertEqual(profile.sign_out_everywhere(), {"ok": True})
-
 	def test_state_defaults_to_gujarat_and_is_validated(self):
 		make_pet_parent(login=True)
 		self.assertEqual(profile.update_my_profile(state="Maharashtra")["state"], "Maharashtra")
 		with self.assertRaises(frappe.ValidationError):
 			profile.update_my_profile(state="Atlantis")
 
-	def test_duplicate_mobile_has_a_clear_message(self):
-		taken = frappe.db.get_value("Pet Parent", {"user": make_pet_parent()}, "mobile_no")
-		make_pet_parent(login=True)
-		with self.assertRaisesRegex(frappe.ValidationError, "already registered with another account"):
-			profile.update_my_profile(mobile_no=taken)
+	def test_google_sign_up_finishes_with_account_type(self):
+		"""A new Google user has no account type yet; complete_setup gives them one, once."""
+		for account_type, has_pet_parent in (("Pet Parent", True), ("Service Provider", False)):
+			with self.subTest(account_type=account_type):
+				frappe.set_user("Administrator")
+				user = (
+					frappe.get_doc(
+						{
+							"doctype": "User",
+							"email": random_email("g"),
+							"first_name": "Gita",
+							"user_type": "Website User",
+							"send_welcome_email": 0,
+						}
+					)
+					.insert()
+					.name
+				)
+				frappe.set_user(user)
+				self.assertTrue(profile.get_account()["needs_setup"])
+				account = profile.complete_setup("Gita Shah", account_type)
+				self.assertFalse(account["needs_setup"])
+				self.assertIn(account_type, frappe.get_roles(user))
+				self.assertEqual(bool(frappe.db.exists("Pet Parent", {"user": user})), has_pet_parent)
+				with self.assertRaisesRegex(frappe.ValidationError, "already set up"):
+					profile.complete_setup("Gita Shah", "Pet Parent")

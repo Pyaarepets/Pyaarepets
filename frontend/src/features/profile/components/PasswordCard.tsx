@@ -2,29 +2,11 @@ import { useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, TextField } from "@/components/ui";
 import { useSetPassword, type Profile } from "@/features/profile/api";
-import { cx } from "@/lib/cx";
 import { toFrappeError } from "@/lib/errors";
+import { MIN_PASSWORD_LENGTH, passwordError } from "@/lib/validation";
 
-function MethodRow({ title, on, detail }: { title: string; on: boolean; detail: string }) {
-  return (
-    <li className="flex items-start justify-between gap-4 py-4">
-      <div className="min-w-0">
-        <p className="font-semibold">{title}</p>
-        <p className="break-all text-sm text-ink-muted">{detail}</p>
-      </div>
-      <span
-        className={cx(
-          "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
-          on ? "bg-success-tint text-success" : "bg-sunken text-ink-muted",
-        )}
-      >
-        {on ? "On" : "Off"}
-      </span>
-    </li>
-  );
-}
-
-export function SignInMethods({ profile, onChanged }: { profile: Profile; onChanged: () => void }) {
+/** Change the password (or set one, for Google sign-ups) on the Frappe User. */
+export function PasswordCard({ profile, onChanged }: { profile: Profile; onChanged: () => void }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -36,7 +18,8 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setSaved(null);
-    if (next.length < 8) return setError("Use at least 8 characters.");
+    const weak = passwordError(next);
+    if (weak) return setError(weak);
     if (next !== confirm) return setError("Passwords don't match.");
     setError(null);
     setBusy(true);
@@ -56,19 +39,8 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
 
   return (
     <Card>
-      <h2 className="text-lg font-bold">Sign-in methods</h2>
-      <ul className="mt-2 divide-y divide-line">
-        <MethodRow title="Email code" on detail={profile.email} />
-        <MethodRow title="Google" on detail={`Use the Google account for ${profile.email}`} />
-        <MethodRow
-          title="Email & password"
-          on={profile.has_password}
-          detail={profile.has_password ? profile.email : "Set a password below"}
-        />
-      </ul>
-
-      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
-        <h3 className="font-semibold sm:col-span-2">{profile.has_password ? "Change password" : "Set a password"}</h3>
+      <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+        <h2 className="text-lg font-bold sm:col-span-2">{profile.has_password ? "Change password" : "Set a password"}</h2>
         {profile.has_password && (
           <TextField
             className="sm:col-span-2"
@@ -87,7 +59,7 @@ export function SignInMethods({ profile, onChanged }: { profile: Profile; onChan
           autoComplete="new-password"
           value={next}
           onChange={(e) => setNext(e.target.value)}
-          hint="At least 8 characters."
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
         />
         <TextField
           label="Confirm new password"

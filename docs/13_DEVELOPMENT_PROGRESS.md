@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | The authoritative development tracker: status of every task, its testing, and its commits and PRs |
 | **Current status** | Active |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | [Roadmap](02_PRODUCT_ROADMAP.md), [Requirements](03_REQUIREMENTS.md), [Testing Strategy](11_TESTING_STRATEGY.md) |
 | **Owner** | Product Owner / Tech Lead (TBD) |
 
@@ -21,7 +21,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | Features implemented (awaiting founder review) | 2: FEAT-001 login, signup, profile; FEAT-013 design v3.1 screens + backend |
 | Features live in any environment | **0** (nothing deployed) |
 | Tasks Done | 3 (ARC-001, FND-003, DOC-002) |
-| Tasks In Review | 6 (DOC-001, FEAT-001, FEAT-007, FEAT-009, FEAT-013, FEAT-014) |
+| Tasks In Review | 7 (DOC-001, FEAT-001, FEAT-007, FEAT-009, FEAT-013, FEAT-014, FEAT-015) |
 | Tasks In Progress / Paused | 1 (DIS-003, paused) |
 | Tasks Backlog | 13 |
 
@@ -50,6 +50,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | FEAT-012 | SEO | Public SEO pages as Frappe server-rendered pages (D-023): move home `/` to Frappe, plus service and provider pages with meta tags and sitemap. Needs founder approval of scope and content | P1 | Backlog | TBD | — | — | Not Started | — |
 | FEAT-013 | Design v3.1 | Build the M1.1 v3.1 design on Frappe 16 + React (D-026): Pets + Providers modules (7 DocTypes + 5 child tables), permission hooks, APIs, daily reminder job, Desk decision buttons; React screens PP-01 to PP-18, PUB-07, PR-01 to PR-10; design tokens. Admin screens via Desk (D-027, provisional) | P0 | In Review | Claude Code | 2026-12-02 | — | **Passed** (local): backend 144/144 (128 + 16 pure), web 147/147, e2e auth flow 14/14, real-app walkthrough 16/16; Desk UI **Not Run** (assets blocked here) | Branch `claude/charming-wright-jmtw95` |
 | FEAT-014 | Platform | Founder review round (D-031 to D-036): REST-first API, no `ignore_permissions` except sign-up/role grant, account type at sign-up + List your business, consent not stored (onboarding removed), forgot/reset password pages, Breed + Service masters, rate card, State = India Compliance list, shared UI components (no duplication), clearer duplicate messages, short comments | P0 | In Review | Claude Code | 2026-12-03 | — | **Passed** (local): backend 152/152 (136 + 16), web 151/151, e2e 14/14, real-app walkthrough 18/18 | Branch `claude/charming-wright-jmtw95` |
+| FEAT-015 | Platform | Founder review round 2 (D-037 to D-042): login = Google or email + password (no email-code login); sign-up asks for a password, no mobile anywhere; forgot password with an emailed 6-digit code; Google sign-ups finish on "Almost done"; pet photo at add and via the photo menu; profile completeness bar with "Add:" links; file attached on the record (Documents screen removed); Find care wording, "From ₹X", verified without date; My profile without ID and sign-in methods; no sessions card; business multi-category, no renewal, rate card only; fixed uploads never setting the document field | P0 | In Review | Claude Code | 2026-12-09 | — | **Passed** (local): backend 158/158 (142 + 16), web 154/154, e2e 14/14 | Branch `claude/charming-wright-jmtw95` |
 | DIS-003 | Discovery | Founder decision session: Topics 1–17, then Founder Decision Summary | P0 | Paused (Topics 1–4 done; Topic 5 started: services = all) | Founder + Claude Code | 2026-11-29 | — | N/A | — |
 | ARC-001 | Architecture | Confirm stack: D-003, D-006, D-007, D-008, D-009 | P0 | Done (decision) | Founder | 2026-11-29 | 2026-11-29 | N/A (decision) | `f1cf60b` |
 | FND-001 | Governance | Assign Product Owner, Tech Lead, team; fill owners in docs | P0 | Backlog | TBD | — | — | N/A | — |
@@ -122,6 +123,13 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-12-03 | FEAT-014 | Real-app walkthrough (Playwright, phone): login, forgot password, home, add pet with breed, add record, summary refresh, documents, reminders, rate card with breed filter, enquiry over REST, account, profile with State, business-only landing, listing rate card, inbox reply + internal note, note hidden from the parent over REST | Local + worker | **18/18 steps, 0 console errors** | Claude Code |
 | 2026-12-03 | FEAT-014 | `pre-commit run --all-files`; Frappe semgrep | Local | Passed; 0 findings | Claude Code |
 | 2026-12-03 | FEAT-014 | Browser e2e `node e2e/auth-flow.e2e.cjs` (updated: no onboarding, one login, "No account found" message, landing page step) | Local Frappe 16 + worker | First runs failed on steps that still expected the removed switch/onboarding and the logo (no logo in the phone app shell); updated. Final **14/14 passed** | Claude Code |
+| 2026-12-09 | FEAT-015 | Baseline before changes | Local Frappe 16 | Backend 137/137 + 16/16, web 152/152 (all passing) | Claude Code |
+| 2026-12-09 | FEAT-015 | Backend after changes (`bench --site dev.localhost run-tests --app pyaarepets` + pure tests) | Local Frappe 16 | Found while testing: Frappe 16's `validate_reset_password` is a no-op, so the reset limit is now enforced on reset-code sends. Tests changed for approved behaviour (no mobile at sign-up, password at sign-up, reset purpose instead of login, multi-category, no renewal, rate card only). Final **142/142 + 16/16** | Claude Code |
+| 2026-12-09 | FEAT-015 | `yarn test`, `typecheck`, `lint`, `build` | Node 24 | **154/154**; typecheck, lint, build OK. Tests rewritten for the approved changes (login, sign-up, forgot password, profile, account, pets, care, business); new tests: Google "Almost done", photo menu, add-pet photo, completeness bar, record attachment, multi-category. Regression test for uploads not setting the field | Claude Code |
+| 2026-12-09 | FEAT-015 | Browser e2e `node e2e/auth-flow.e2e.cjs` (updated: password login only, password at sign-up, no ID/mobile on profile, forgot password with code, login with the reset password) | Local Frappe 16 | First run: OTP not found (server console was buffered; rerun with `PYTHONUNBUFFERED=1`). Final **14/14 passed** | Claude Code |
+| 2026-12-09 | FEAT-015 | `pre-commit run --all-files`; Frappe semgrep | Local | First run reformatted 9 Python files (ruff), then passed; semgrep 0 findings. Backend re-run after formatting: 142/142 + 16/16 | Claude Code |
+| 2026-12-09 | FEAT-015 | Bug: `bench migrate` on a site with Frappe but no ERPNext failed in `after_migrate` ("No module named frappe.core.doctype.issue_type"). Root cause: the app uses ERPNext's Issue / Issue Type but did not declare ERPNext in `required_apps`. Fixed (`required_apps = ["frappe/erpnext"]`, `erpnext` in `[tool.bench.frappe-dependencies]`) with a test | Local Frappe 16 | Backend **143/143 + 16/16** | Claude Code |
+| 2026-12-09 | FEAT-015 | Emails (founder request): verification code and new welcome emails (Pet Parent / business) as Email Templates created once on install/migrate (Desk edits kept), shared branded layout (Website Settings app logo when set), welcome queued once at account set-up, footer without "Pet care in Surat, Gujarat". Baseline 143/143 + 16/16 | Local Frappe 16 | First run: one test leaked its Desk edit into the next (cleanup added). Final backend **149/149 + 16/16**; previews rendered for founder review | Claude Code |
 
 ## 6. Blockers
 

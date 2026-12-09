@@ -4,6 +4,7 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, Loading, StatusPill } from "@/components/ui";
 import {
   EDITABLE,
+  categoryNames,
   missingEvidence,
   useBusiness,
   useBusinessEnquiries,
@@ -55,7 +56,7 @@ function Application({ business }: { business: Business }) {
 
   return (
     <>
-      <TopBar title="Application" subtitle={`${business.business_name} · ${business.category}`} action={<StatusPill status={business.status} />} />
+      <TopBar title="Application" subtitle={`${business.business_name} · ${categoryNames(business).join(", ")}`} action={<StatusPill status={business.status} />} />
       <PageBody>
         {message && (
           <Alert tone={message[1]}>
@@ -69,7 +70,7 @@ function Application({ business }: { business: Business }) {
           </Alert>
         )}
         <section>
-          <h2 className="mb-1 text-lg font-semibold">{business.category} checklist</h2>
+          <h2 className="mb-1 text-lg font-semibold">Documents to upload</h2>
           <p className="mb-3 text-sm text-ink-muted">We check these to show what "Verified" means on your listing.</p>
           <EvidenceChecklist business={business} />
         </section>
@@ -107,7 +108,6 @@ function Dashboard({ business }: { business: Business }) {
     .sort((a, b) => (a.appointment_on ?? "").localeCompare(b.appointment_on ?? ""));
   const todo = [
     !business.description && "Add a description",
-    !business.services.length && "Add your services and prices",
     !business.rates.length && "Add a rate card",
     !business.hours.length && "Add opening hours",
   ].filter(Boolean);
@@ -117,9 +117,9 @@ function Dashboard({ business }: { business: Business }) {
       <TopBar title="Dashboard" subtitle={`${business.business_name} · ${business.area}`} />
       <PageBody>
         <Card>
-          <VerifiedBadge reviewedOn={business.verified_on} scope={business.verified_scope} />
+          <VerifiedBadge scope={business.verified_scope} />
           <p className="mt-2 text-sm text-ink-muted">
-            Listing live{business.renewal_due_on ? ` · renewal due ${formatDate(business.renewal_due_on)}` : ""}
+            Listing live
             {!business.accepting_enquiries && " · not accepting new enquiries"}
           </p>
         </Card>
