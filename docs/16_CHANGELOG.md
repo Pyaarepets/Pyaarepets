@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -40,6 +40,8 @@ No application has been released. Versioning starts at the first release (TBD).
 - After sign-in, people land on Home (`/home`) instead of `/my-profile`; new accounts go through `/onboarding` first. The landing page's logged-in button is now "Open PyaarePets".
 
 #### Fixed
+- **Sign-in side panel:** "Launching first in Surat, Gujarat." was unreadable on the green panel; it is now light text.
+- **Password reset limit:** Frappe allowed only 3 reset links per hour; now 10 (set on install and by a patch on existing sites).
 - Lists could show data from before a change for up to 2 seconds (SWR dedupe); every successful update now refreshes cached data.
 - Emails no longer say "Sent via ERPNext": the app turns on Frappe's System Settings > Disable Standard Email Footer on install and migrate; the sign-in email ends with "Sent via PyaarePets".
 - When logged in, the home page shows **My profile** instead of Log in / Sign up, and `/sign-in` and `/signup` go straight to `/my-profile`. The home page's "Create free account" and "I already have an account" buttons are removed.

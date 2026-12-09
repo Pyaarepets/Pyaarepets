@@ -33,7 +33,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             ))}
           </ul>
         </div>
-        <p className="relative text-sm text-ink-muted">Launching first in Surat, Gujarat.</p>
+        <p className="relative text-sm text-white/70">Launching first in Surat, Gujarat.</p>
       </aside>
 
       <main className="flex min-h-dvh flex-col px-4 py-6 sm:px-6 lg:justify-center lg:py-12">
