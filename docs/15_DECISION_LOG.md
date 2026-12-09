@@ -67,6 +67,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-039 | Google sign-ups choose their account type and name on "Almost done" (`profile.complete_setup`); granting the Pet Parent / Service Provider role there is the same privileged role grant as D-035 | **Accepted** | 2026-12-09 | Founder |
 | D-040 | A business has one or more categories (Table MultiSelect `categories`, locked after submission); required documents are the union of the categories' documents; search matches any category | **Accepted** | 2026-12-09 | Founder |
 | D-041 | No renewal for verified businesses for now (field removed); the listing shows the rate card only (Services table removed); "From ₹X" is the lowest rate; the verified badge shows no date | **Accepted** | 2026-12-09 | Founder |
+| D-043 | Emails use Frappe **Email Templates** ("PyaarePets Verification Code", "PyaarePets Welcome Pet Parent", "PyaarePets Welcome Business"), created once by the app and then edited only in Desk (not fixtures: fixtures overwrite Desk edits on every migrate). Layout (header, footer) is in code; the header shows the Website Settings app logo when set. A welcome email is queued once when an account is set up | **Accepted** | 2026-12-09 | Founder |
 | D-042 | Health record files are attached on the record itself (Documents screen removed); My profile shows no ID, mobile or sign-in methods; Account has no sessions card; reminders keep snooze | **Accepted** | 2026-12-09 | Founder |
 
 ## 5. Decision Records

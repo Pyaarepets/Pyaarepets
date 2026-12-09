@@ -31,7 +31,12 @@ No application has been released. Versioning starts at the first release (TBD).
 - **Businesses:** choose several categories; required documents follow them; no renewal date; listing has the rate card only (no Services section).
 - **Profile and account:** no ID, mobile or sign-in methods on My profile (just change password); Account has a simple Log out (no sessions card).
 
+#### Added (FEAT-015)
+- **Welcome email** after sign-up, with different wording for pet parents ("Add your first pet") and businesses ("Start your application").
+- **Branded emails:** the verification code and welcome emails share a teal PyaarePets layout. Their wording is in Desk → Email Template, so it can be changed on the site without an update; the company logo appears once it is set in Website Settings → App Logo.
+
 #### Fixed (FEAT-015)
+- Installing PyaarePets on a site without ERPNext let migrate fail with a confusing "Issue Type" error; ERPNext is now a declared required app, so Frappe installs it first.
 - Uploaded pet photos and record files were stored but never attached to the pet or record; uploads now set the field.
 - The password reset limit (10/hour) was not enforced by Frappe 16; reset codes now honour it.
 

@@ -15,10 +15,10 @@ Frappe-standard flow:
 import frappe
 from frappe import _
 
+from pyaarepets.services import emails
 from pyaarepets.services.otp_service import OTP_TTL_SECONDS
 from pyaarepets.utils.masking import mask_email
 
-SUBJECT = "Your PyaarePets verification code"
 UNAVAILABLE = "We can't send email right now. Please try again later."
 
 
@@ -48,20 +48,6 @@ def outgoing_account_problem() -> str | None:
 	return None
 
 
-def render_message(otp: str) -> str:
-	minutes = OTP_TTL_SECONDS // 60
-	return f"""
-<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#1d1a26">
-  <h2 style="color:#f05d23;margin-bottom:4px">PyaarePets</h2>
-  <p>Your verification code is</p>
-  <p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:16px 0">{otp}</p>
-  <p>It expires in {minutes} minutes.</p>
-  <p style="color:#6b6678;font-size:13px">If you didn't request it, ignore this email.</p>
-  <p style="color:#6b6678;font-size:12px;margin-top:24px">Sent via PyaarePets</p>
-</div>
-"""
-
-
 def send_otp_email(email: str, otp: str) -> None:
 	if is_dev_mode():
 		message = f"[PyaarePets DEV ONLY] OTP for {mask_email(email)} is {otp}"
@@ -74,10 +60,11 @@ def send_otp_email(email: str, otp: str) -> None:
 		frappe.log_error(title="PyaarePets: cannot send verification codes", message=problem)
 		frappe.throw(_(UNAVAILABLE))
 
+	subject, message = emails.render(emails.VERIFICATION_CODE, {"otp": otp, "minutes": OTP_TTL_SECONDS // 60})
 	queue = frappe.sendmail(
 		recipients=[email],
-		subject=SUBJECT,
-		message=render_message(otp),
+		subject=subject,
+		message=message,
 		retry=3,
 		redact_message_after_send=True,
 	)

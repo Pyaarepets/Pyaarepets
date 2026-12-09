@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import validate_email_address
 
+from pyaarepets.services import emails
 from pyaarepets.utils.phone import InvalidMobileNumber, normalize_indian_mobile
 
 MIN_PASSWORD_LENGTH = 8
@@ -149,6 +150,7 @@ def setup_account(user: str, full_name: str, account_type: str) -> None:
 				"email_verified": 1,
 			}
 		).insert()
+	emails.send_welcome(user, full_name, account_type)
 
 
 def ensure_account_type(account_type: str) -> None:
