@@ -15,6 +15,8 @@ export type Account = {
   full_name: string;
   is_pet_parent: boolean;
   is_provider: boolean;
+  /** Signed up with Google and hasn't chosen Pet Parent or business yet. */
+  needs_setup: boolean;
   business: string | null;
 };
 
@@ -23,8 +25,6 @@ export type Profile = {
   full_name: string;
   email: string;
   email_verified: boolean;
-  mobile_no: string;
-  mobile_verified: boolean;
   preferred_language: LanguageCode | null;
   address: string | null;
   city: string | null;
@@ -37,7 +37,7 @@ export type Profile = {
 };
 
 export type ProfileChanges = Partial<
-  Pick<Profile, "full_name" | "mobile_no" | "address" | "city" | "state" | "pincode" | "notify_reminders" | "notify_enquiries"> & {
+  Pick<Profile, "full_name" | "address" | "city" | "state" | "pincode" | "notify_reminders" | "notify_enquiries"> & {
     preferred_language: LanguageCode;
   }
 >;
@@ -48,11 +48,11 @@ export const PROFILE_METHODS = {
   getProfile: `${M}get_my_profile`,
   updateProfile: `${M}update_my_profile`,
   setPassword: `${M}set_password`,
-  signOutEverywhere: `${M}sign_out_everywhere`,
+  completeSetup: `${M}complete_setup`,
 } as const;
 
 export const useAccount = (enabled = true) => useGetMethod<Account>(PROFILE_METHODS.getAccount, undefined, enabled);
 export const useMyProfile = (enabled = true) => useGetMethod<Profile>(PROFILE_METHODS.getProfile, undefined, enabled);
 export const useUpdateProfile = () => usePostMethod<Profile>(PROFILE_METHODS.updateProfile);
 export const useSetPassword = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.setPassword);
-export const useSignOutEverywhere = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.signOutEverywhere);
+export const useCompleteSetup = () => usePostMethod<Account>(PROFILE_METHODS.completeSetup);

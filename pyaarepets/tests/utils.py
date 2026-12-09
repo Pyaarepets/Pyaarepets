@@ -8,6 +8,8 @@ from frappe.utils import add_days, today
 from pyaarepets.services import accounts
 from pyaarepets.services.guards import system_update
 
+PASSWORD = "Test-pass-2026"
+
 
 def random_mobile() -> str:
 	return "+91" + random.choice("6789") + "".join(random.choices("0123456789", k=9))
@@ -20,7 +22,7 @@ def random_email(prefix: str = "pp") -> str:
 def make_pet_parent(full_name: str = "Asha Patel", login: bool = False) -> str:
 	"""Create a Pet Parent account and return the user; ``login`` switches to them."""
 	frappe.set_user("Administrator")
-	user = accounts.create_account(random_email(), full_name, random_mobile(), accounts.ROLE_PET_PARENT)
+	user = accounts.create_account(random_email(), full_name, accounts.ROLE_PET_PARENT, PASSWORD)
 	if login:
 		frappe.set_user(user)
 	return user
@@ -81,17 +83,17 @@ def make_provider(status: str = "Approved", category: str = "Grooming", **values
 	ensure_records()
 	service = make_master("Service", "Full groom", category="Grooming")
 	user = accounts.create_account(
-		random_email("sp"), "Kunal Desai", random_mobile(), accounts.ROLE_SERVICE_PROVIDER
+		random_email("sp"), "Kunal Desai", accounts.ROLE_SERVICE_PROVIDER, PASSWORD
 	)
 	doc = frappe.get_doc(
 		{
 			"doctype": "Service Provider",
 			"business_name": "Paws & Claws Grooming",
-			"category": category,
+			"categories": [{"service_category": category}],
 			"user": user,
 			"phone": "+919825000000",
 			"area": "Adajan",
-			"services": [{"service": service, "price_from": 450, "price_to": 900}],
+			"rates": [{"service": service, "amount": 450}],
 			**values,
 		}
 	).insert()

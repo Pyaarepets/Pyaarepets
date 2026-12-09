@@ -27,7 +27,7 @@ class PetParent(Document):
 		email: DF.Data
 		email_verified: DF.Check
 		full_name: DF.Data
-		mobile_no: DF.Data
+		mobile_no: DF.Data | None
 		mobile_verified: DF.Check
 		naming_series: DF.Literal["PP-.YYYY.-"]
 		notify_enquiries: DF.Check
@@ -88,6 +88,10 @@ class PetParent(Document):
 		ensure_unchanged(self, [f for f in SYSTEM_FIELDS if f not in skip])
 
 	def validate_mobile_no(self):
+		"""Optional for now; when given it must be a valid, unused Indian mobile number."""
+		if not self.mobile_no:
+			self.mobile_no = None
+			return
 		self.mobile_no = accounts.clean_mobile(self.mobile_no)
 		accounts.ensure_mobile_available(self.mobile_no, self.user)
 		if not self.is_new() and self.has_value_changed("mobile_no"):

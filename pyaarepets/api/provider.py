@@ -1,6 +1,6 @@
 """The provider's own business: becoming a provider, submitting for review and the enquiry inbox.
 
-Business details, services, rates, hours and evidence are saved through the REST API.
+Business details, categories, rates, hours and evidence are saved through the REST API.
 """
 
 import frappe
@@ -32,7 +32,7 @@ SHARED_RECORD_TYPES = {"share_vaccinations": "Vaccination", "share_allergies": "
 @frappe.whitelist(methods=["POST"])
 def enable_business():
 	"""Add the Service Provider role so a Pet Parent can list a business."""
-	accounts.add_business_role(accounts.require_login())
+	accounts.add_role(accounts.require_login(), accounts.ROLE_SERVICE_PROVIDER)
 	return {"ok": True}
 
 

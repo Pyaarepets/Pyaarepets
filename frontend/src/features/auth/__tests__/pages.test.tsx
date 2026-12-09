@@ -16,102 +16,78 @@ const sent = (purpose: string) =>
 const TOKEN = "t".repeat(43);
 const renderLogin = (route = "/sign-in?next=%2Fmy-profile%3Ftab%3D1") => renderWithProviders(<AppRoutes />, { route });
 
-async function enterEmailOtp(submit: string) {
+async function enterEmailOtp() {
   await userEvent.type(screen.getByLabelText("Email"), "asha@example.com");
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
   await userEvent.type(await screen.findByLabelText("Code"), "123456");
-  await userEvent.click(screen.getByRole("button", { name: submit }));
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+}
+
+async function passwordLogin(email: string) {
+  await userEvent.type(screen.getByLabelText("Email"), email);
+  await userEvent.type(screen.getByLabelText("Password"), "pw-123456");
+  await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+}
+
+async function fillDetails(name = "Asha") {
+  await userEvent.type(await screen.findByLabelText("Full name"), name);
+  await userEvent.type(screen.getByLabelText("Password"), "Secret-2026");
+  await userEvent.click(screen.getByRole("checkbox"));
+  await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 }
 
 describe("Login page", () => {
 
-  it("offers email code and password for every account, with no mobile or coming-soon options", () => {
-    mockFrappe({ [PROVIDERS]: () => ok([]) });
+  it("offers Google and email + password only, with links to forgot password and sign up", async () => {
+    mockFrappe({ [PROVIDERS]: () => ok([{ name: "google", label: "Google", auth_url: "https://accounts.google.com/x" }]) });
     renderLogin();
-    expect(screen.getByRole("tab", { name: "Email code" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Password" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Continue with Google" })).toBeInTheDocument();
+    expect(screen.getByText("or")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
-    expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: /Mobile/ })).not.toBeInTheDocument();
-  });
-
-  it("password login links to forgot password", async () => {
-    mockFrappe({ [PROVIDERS]: () => ok([]) });
-    renderLogin();
-    await userEvent.click(screen.getByRole("tab", { name: "Password" }));
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByText(/code/i)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
   });
 
-  it("logs a Pet Parent in with email OTP and goes to `next`", async () => {
-    const api = mockFrappe({
-      [PROVIDERS]: () => ok([]),
-      [SEND]: () => sent("login"),
-      [VERIFY]: () => ok({ status: "logged_in", user: "asha@example.com" }),
-    });
-    renderLogin();
-    await enterEmailOtp("Continue");
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile?tab=1"));
-    expect(api.callsTo(SEND)[0].data).toEqual({ email: "asha@example.com", purpose: "login" });
-  });
-
-  it("ignores an unsafe `next` parameter", async () => {
-    mockFrappe({
-      [PROVIDERS]: () => ok([]),
-      [SEND]: () => sent("login"),
-      [VERIFY]: () => ok({ status: "logged_in", user: "u" }),
-    });
-    renderLogin("/sign-in?next=https%3A%2F%2Fevil.example");
-    await enterEmailOtp("Continue");
-    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
-  });
-
-  it("unknown email shows the error with a sign-up link", async () => {
-    mockFrappe({
-      [PROVIDERS]: () => ok([]),
-      [SEND]: () => frappeError(404, "No Pet Parent account found for this email. Please sign up first.", "DoesNotExistError"),
-    });
-    renderLogin();
-    await userEvent.type(screen.getByLabelText("Email"), "new@example.com");
-    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(await screen.findByText(/No Pet Parent account found/)).toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: "Create an account" })) expect(link).toHaveAttribute("href", "/signup");
-  });
-
-  it("password tab uses Frappe's built-in login", async () => {
+  it("logs in with Frappe's built-in login and goes to `next`", async () => {
     const api = mockFrappe({
       [PROVIDERS]: () => ok([]),
       login: () => ({ status: 200, body: { message: "No App", home_page: "/me" } }),
     });
     renderLogin();
-    await userEvent.click(screen.getByRole("tab", { name: "Password" }));
-    await userEvent.type(screen.getByLabelText("Email"), "a@b.co");
-    await userEvent.type(screen.getByLabelText("Password"), "pw-123456");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await passwordLogin("a@b.co");
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/my-profile?tab=1"));
     expect(api.callsTo("login")[0].data).toMatchObject({ usr: "a@b.co", pwd: "pw-123456" });
   });
 
-  it("staff password login goes to Desk (/app), or to Frappe's redirect-to", async () => {
-    const staff = { status: 200, body: { message: "Logged In", home_page: "/app" } };
-    mockFrappe({ [PROVIDERS]: () => ok([]), login: () => staff });
+  it("ignores an unsafe `next` parameter", async () => {
+    mockFrappe({ [PROVIDERS]: () => ok([]), login: () => ({ status: 200, body: { message: "No App" } }) });
+    renderLogin("/sign-in?next=https%3A%2F%2Fevil.example");
+    await passwordLogin("a@b.co");
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
+  });
+
+  it("shows a clear message for a wrong password", async () => {
+    mockFrappe({ [PROVIDERS]: () => ok([]), login: () => frappeError(401, "Invalid login credentials", "AuthenticationError") });
+    renderLogin();
+    await passwordLogin("a@b.co");
+    expect(await screen.findByText("Incorrect email or password.")).toBeInTheDocument();
+  });
+
+  it("staff password login goes to Desk (/app)", async () => {
+    mockFrappe({ [PROVIDERS]: () => ok([]), login: () => ({ status: 200, body: { message: "Logged In", home_page: "/app" } }) });
     renderLogin("/sign-in");
-    await userEvent.click(screen.getByRole("tab", { name: "Password" }));
-    await userEvent.type(screen.getByLabelText("Email"), "staff@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "pw-123456");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await passwordLogin("staff@example.com");
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/app"));
   });
 
   it("honours Frappe's own redirect-to parameter", async () => {
-    mockFrappe({
-      [PROVIDERS]: () => ok([]),
-      login: () => ({ status: 200, body: { message: "Logged In", home_page: "/app" } }),
-    });
+    mockFrappe({ [PROVIDERS]: () => ok([]), login: () => ({ status: 200, body: { message: "Logged In", home_page: "/app" } }) });
     renderLogin("/sign-in?redirect-to=%2Fapp%2Fpet-parent");
-    await userEvent.click(screen.getByRole("tab", { name: "Password" }));
-    await userEvent.type(screen.getByLabelText("Email"), "staff@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "pw-123456");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await passwordLogin("staff@example.com");
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/app/pet-parent"));
   });
 
@@ -124,12 +100,13 @@ describe("Login page", () => {
 
 describe("Signup page", () => {
 
-  it("starts with email verification", async () => {
-    mockFrappe({});
+  it("starts with Google or email verification", async () => {
+    mockFrappe({ [PROVIDERS]: () => ok([{ name: "google", label: "Google", auth_url: "https://accounts.google.com/x" }]) });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     expect(await screen.findByRole("heading", { name: "Create your account" })).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByText("For pet parents and pet-care businesses.")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Continue with Google" })).toBeInTheDocument();
   });
 
   it("existing email shows the server error with a login link", async () => {
@@ -148,26 +125,27 @@ describe("Signup page", () => {
     });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     await screen.findByLabelText("Email");
-    await enterEmailOtp("Continue");
-    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeInTheDocument();
+    await enterEmailOtp();
+    expect(await screen.findByRole("heading", { name: "Almost done" })).toBeInTheDocument();
     expect(screen.getByText(/asha@example.com verified/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Mobile/)).not.toBeInTheDocument();
     expect(api.callsTo(SEND)[0].data).toEqual({ email: "asha@example.com", purpose: "signup" });
     expect(loadSignupTicket()).toMatchObject({ token: TOKEN, email: "asha@example.com" });
   });
 
-  it("validates name, mobile and terms, clearing errors on edit", async () => {
+  it("validates name, password and terms, clearing errors on edit", async () => {
     saveSignupTicket(TOKEN, "asha@example.com", 600);
     const api = mockFrappe({});
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     await userEvent.click(await screen.findByRole("button", { name: "Create account" }));
     expect(screen.getByText("Enter your full name (2–80 characters).")).toBeInTheDocument();
-    expect(screen.getByText("Enter a valid 10-digit Indian mobile number.")).toBeInTheDocument();
+    expect(screen.getByText("Use at least 8 characters.")).toBeInTheDocument();
     expect(screen.getByText("Please accept to continue.")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Full name"), "Asha");
     expect(screen.queryByText("Enter your full name (2–80 characters).")).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("Mobile number"), "9");
-    expect(screen.queryByText("Enter a valid 10-digit Indian mobile number.")).not.toBeInTheDocument();
-    expect(screen.getByText("Used to reach you about enquiries.")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Password"), "x");
+    expect(screen.queryByText("Use at least 8 characters.")).not.toBeInTheDocument();
     expect(api.calls).toHaveLength(0);
   });
 
@@ -175,15 +153,12 @@ describe("Signup page", () => {
     saveSignupTicket(TOKEN, "asha@example.com", 600);
     const api = mockFrappe({ [SIGNUP]: () => ok({ status: "logged_in", user: "asha@example.com" }) });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
-    await userEvent.type(await screen.findByLabelText("Full name"), "  Asha   Patel ");
-    await userEvent.type(screen.getByLabelText("Mobile number"), "98765 43210");
-    await userEvent.click(screen.getByRole("checkbox"));
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await fillDetails("  Asha   Patel ");
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
     expect(api.callsTo(SIGNUP)[0].data).toEqual({
       signup_token: TOKEN,
       full_name: "Asha Patel",
-      mobile_no: "+919876543210",
+      password: "Secret-2026",
       account_type: "Pet Parent",
     });
     expect(loadSignupTicket()).toBeNull();
@@ -194,33 +169,24 @@ describe("Signup page", () => {
     const api = mockFrappe({ [SIGNUP]: () => ok({ status: "logged_in", user: "kunal@example.com" }) });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     await userEvent.click(await screen.findByRole("radio", { name: "Pet-care business" }));
-    await userEvent.type(screen.getByLabelText("Full name"), "Kunal Desai");
-    await userEvent.type(screen.getByLabelText("Mobile number"), "98250 00001");
-    await userEvent.click(screen.getByRole("checkbox"));
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await fillDetails("Kunal Desai");
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/business"));
     expect(api.callsTo(SIGNUP)[0].data).toMatchObject({ account_type: "Service Provider" });
   });
 
-  it("shows server validation errors (e.g. mobile already used)", async () => {
+  it("shows server validation errors (e.g. weak password)", async () => {
     saveSignupTicket(TOKEN, "asha@example.com", 600);
-    mockFrappe({ [SIGNUP]: () => frappeError(417, "This mobile number is already used by another account.") });
+    mockFrappe({ [SIGNUP]: () => frappeError(417, "This password is too easy to guess.") });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
-    await userEvent.type(await screen.findByLabelText("Full name"), "Asha");
-    await userEvent.type(screen.getByLabelText("Mobile number"), "9876543210");
-    await userEvent.click(screen.getByRole("checkbox"));
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByText("This mobile number is already used by another account.")).toBeInTheDocument();
+    await fillDetails();
+    expect(await screen.findByText("This password is too easy to guess.")).toBeInTheDocument();
   });
 
   it("returns to email verification when the ticket expired on the server", async () => {
     saveSignupTicket(TOKEN, "asha@example.com", 600);
     mockFrappe({ [SIGNUP]: () => frappeError(401, "Your verification has expired.", "AuthenticationError") });
     renderWithProviders(<AppRoutes />, { route: "/signup" });
-    await userEvent.type(await screen.findByLabelText("Full name"), "Asha");
-    await userEvent.type(screen.getByLabelText("Mobile number"), "9876543210");
-    await userEvent.click(screen.getByRole("checkbox"));
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await fillDetails();
     expect(await screen.findByLabelText("Email")).toBeInTheDocument();
     expect(loadSignupTicket()).toBeNull();
   });

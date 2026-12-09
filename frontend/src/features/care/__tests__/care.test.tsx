@@ -7,7 +7,14 @@ import { data, ok, signedInParent } from "@/test/frappe-mock";
 import { LISTING, PET } from "@/test/fixtures";
 
 const C = "pyaarepets.api.care.";
-const CARD = { ...LISTING, services: undefined, rates: undefined, hours: undefined };
+const CARD = {
+  name: LISTING.name,
+  business_name: LISTING.business_name,
+  categories: ["Grooming", "Boarding"],
+  area: "Adajan",
+  accepting_enquiries: 1,
+  price_from: 450,
+};
 
 describe("Find care", () => {
   it("lists verified providers and filters by category and area", async () => {
@@ -17,9 +24,14 @@ describe("Find care", () => {
       [`${C}search_providers`]: () => ok({ providers: [CARD], areas: ["Adajan", "Vesu"] }),
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });
-    expect(await screen.findByText("1 verified result")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Paws & Claws Grooming/ })).toHaveTextContent("Verified · reviewed 12 Nov 2026");
-    expect(screen.getByText("₹450–₹900 indicative")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Find pet care" })).toBeInTheDocument();
+    expect(screen.getByText("Groomers, vets, boarding and more in Surat")).toBeInTheDocument();
+    expect(await screen.findByText("1 provider found")).toBeInTheDocument();
+    const card = screen.getByRole("link", { name: /Paws & Claws Grooming/ });
+    expect(card).toHaveTextContent("Verified");
+    expect(card).not.toHaveTextContent(/reviewed|2026/);
+    expect(card).toHaveTextContent("Adajan · Grooming, Boarding");
+    expect(card).toHaveTextContent("From ₹450");
     await user.click(screen.getByRole("radio", { name: "Grooming" }));
     await user.selectOptions(screen.getByLabelText("Area"), "Vesu");
     await waitFor(() => expect(api.callsTo(`${C}search_providers`).at(-1)?.data).toEqual({ category: "Grooming", area: "Vesu" }));
@@ -31,17 +43,20 @@ describe("Find care", () => {
       [`${C}search_providers`]: () => ok({ providers: [], areas: [] }),
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });
-    expect(await screen.findByRole("heading", { name: "No verified providers here yet" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No providers here yet" })).toBeInTheDocument();
+    expect(screen.getByText("Try another area or category.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show all of Surat" })).toBeInTheDocument();
   });
 });
 
 describe("Provider details", () => {
-  it("shows the badge scope, services, hours and the rate card filtered by breed", async () => {
+  it("shows the badge scope, hours and the rate card filtered by breed (no services list)", async () => {
     const user = userEvent.setup();
     signedInParent({ [`${C}get_provider`]: () => ok(LISTING) });
     renderWithProviders(<AppRoutes />, { route: `/care/${LISTING.name}` });
     expect(await screen.findByText("Business registration and premises reviewed")).toBeInTheDocument();
+    expect(screen.getByText("Adajan, Surat · Grooming")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Services" })).not.toBeInTheDocument();
     expect(screen.getByText("10 am – 8 pm")).toBeInTheDocument();
     const card = screen.getByRole("heading", { name: "Rate card" }).closest("div")!;
     expect(card).toHaveTextContent("All breeds₹450");

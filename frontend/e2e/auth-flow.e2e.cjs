@@ -1,4 +1,4 @@
-/* End-to-end test of Pet Parent signup / login / profile against a REAL local Frappe dev server.
+/* End-to-end test of Pet Parent signup / login / profile / forgot password against a REAL local Frappe dev server.
  *
  * Prerequisites (local development only, never staging/production):
  *   - Frappe 16 dev site with erpnext + pyaarepets and developer_mode = 1
@@ -64,14 +64,15 @@ async function readOtp(email, notBefore) {
 async function shot(page, name) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 }
 
 (async () => {
   const stamp = Date.now();
   const email = `e2e.${stamp}@example.com`;
-  const mobile = "9" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
   const password = "Pyaare-E2E-Pass-2026";
+  const changed = "Pyaare-E2E-Changed-2026";
+  const reset = "Pyaare-E2E-Reset-2026";
   console.log(`E2E against ${BASE} with ${email}`);
 
   const browser = await chromium.launch();
@@ -86,19 +87,13 @@ async function shot(page, name) {
       await shot(page, "01-login");
     });
 
-    await check("one login for every account: email code or password, no mobile or coming-soon options", async () => {
-      await page.getByRole("tab", { name: "Email code" }).waitFor();
-      await page.getByRole("tab", { name: "Password" }).click();
+    await check("one login for every account: Google (if set up) or email + password; no email-code or mobile options", async () => {
+      await page.getByLabel("Email", { exact: true }).waitFor();
+      await page.getByLabel("Password", { exact: true }).waitFor();
       await page.getByRole("link", { name: "Forgot password?" }).waitFor();
-      if (await page.getByText(/coming soon/i).count()) throw new Error("coming-soon text shown");
-      await page.getByRole("tab", { name: "Email code" }).click();
-    });
-
-    await check("login with an unknown email is refused by the server", async () => {
-      await page.getByLabel("Email", { exact: true }).fill(email);
-      await page.getByRole("button", { name: "Continue" }).click();
-      await page.getByText(/No account found for this email/).waitFor();
-      await page.getByRole("link", { name: "Create an account" }).first().click();
+      if (await page.getByRole("tab").count()) throw new Error("login tabs still shown");
+      if (await page.getByText(/coming soon|email code|mobile/i).count()) throw new Error("removed options shown");
+      await page.getByRole("link", { name: "Create an account" }).click();
       await page.waitForURL(/\/signup/);
       // React Router updates the URL before the new page renders: wait for the page itself.
       await page.getByRole("heading", { name: "Create your account" }).waitFor();
@@ -114,15 +109,15 @@ async function shot(page, name) {
       await page.getByRole("heading", { name: "Check your email" }).waitFor();
       await page.getByText("Resend code in 5:00").or(page.getByText("Resend code in 4:5")).first().waitFor();
       await page.getByLabel("Code", { exact: true }).fill("000000");
-      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("button", { name: "Verify" }).click();
       await page.getByText("Incorrect or expired code").waitFor();
       await shot(page, "02-signup-code");
     });
 
     await check("signup: correct code verifies the email and opens the details form", async () => {
       await page.getByLabel("Code", { exact: true }).fill(await readOtp(email, before));
-      await page.getByRole("button", { name: "Continue" }).click();
-      await page.getByRole("heading", { name: "Create your account" }).waitFor();
+      await page.getByRole("button", { name: "Verify" }).click();
+      await page.getByRole("heading", { name: "Almost done" }).waitFor();
       await page.getByText(`${email} verified`).waitFor();
     });
 
@@ -130,7 +125,7 @@ async function shot(page, name) {
       await page.getByRole("button", { name: "Create account" }).click();
       await page.getByText("Enter your full name").waitFor();
       await page.getByLabel("Full name").fill("Asha  Patel");
-      await page.getByLabel("Mobile number").fill(mobile);
+      await page.getByLabel("Password", { exact: true }).fill(password);
       await page.locator('input[name="accept_terms"]').check();
       await shot(page, "03-signup-details");
       await page.getByRole("button", { name: "Create account" }).click();
@@ -138,9 +133,9 @@ async function shot(page, name) {
       await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
       await page.goto(`${BASE}/my-profile`);
       await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
-      await page.getByText(/^ID PP-\d{4}-\d{5}$/).waitFor();
       await page.getByText("· Verified").waitFor();
-      await page.getByText("· Not verified").waitFor();
+      if (await page.getByText(/PP-\d{4}-\d{5}/).count()) throw new Error("ID shown on My profile");
+      if (await page.getByLabel(/Mobile/).count()) throw new Error("mobile shown on My profile");
     });
 
     await check("profile: email read-only; invalid pincode blocked; changes persist", async () => {
@@ -158,11 +153,12 @@ async function shot(page, name) {
       if ((await page.getByLabel("Preferred language").inputValue()) !== "gu") throw new Error("language not persisted");
     });
 
-    await check("set password on the Frappe user", async () => {
-      await page.getByLabel("New password", { exact: true }).fill(password);
-      await page.getByLabel("Confirm new password").fill(password);
-      await page.getByRole("button", { name: "Set password" }).click();
-      await page.getByText("Password set.").waitFor();
+    await check("change password with the current one", async () => {
+      await page.getByLabel("Current password").fill(password);
+      await page.getByLabel("New password", { exact: true }).fill(changed);
+      await page.getByLabel("Confirm new password").fill(changed);
+      await page.getByRole("button", { name: "Change password" }).click();
+      await page.getByText("Password changed.").waitFor();
       await shot(page, "04-profile");
     });
 
@@ -198,31 +194,47 @@ async function shot(page, name) {
 
     await check("wrong password rejected; correct email+password logs in (Frappe built-in)", async () => {
       await page.goto(`${BASE}/sign-in`);
-      await page.getByRole("tab", { name: "Password" }).click();
       await page.getByLabel("Email", { exact: true }).fill(email);
       await page.getByLabel("Password", { exact: true }).fill("wrong-password-123");
       await page.getByRole("button", { name: "Log in" }).click();
       await page.getByText("Incorrect email or password.").waitFor();
-      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByLabel("Password", { exact: true }).fill(changed);
       await page.getByRole("button", { name: "Log in" }).click();
       await page.waitForURL(/\/home$/);
       await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
     });
 
-    await check("existing Pet Parent logs in with email OTP", async () => {
+    await check("forgot password: email code, new password, logged in", async () => {
       await page.goto(`${BASE}/account`);
       await page.getByRole("button", { name: "Log out" }).click();
       await page.waitForURL(/\/sign-in/);
-      await page.getByRole("tab", { name: "Email code" }).click();
+      await page.getByRole("link", { name: "Forgot password?" }).click();
+      await page.getByRole("heading", { name: "Forgot your password?" }).waitFor();
+      await shot(page, "06-forgot-password");
       // Server-side resend cooldown is 5 minutes per email (counted from the signup code).
       await sleep(Math.max(0, signupCodeSentAt + 5 * 60 * 1000 + 2000 - Date.now()));
       await page.getByLabel("Email", { exact: true }).fill(email);
       const mark = logSize();
-      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("button", { name: "Send code" }).click();
       await page.getByLabel("Code", { exact: true }).fill(await readOtp(email, mark));
+      await page.getByRole("button", { name: "Verify" }).click();
+      await page.getByLabel("New password", { exact: true }).fill(reset);
+      await page.getByLabel("Confirm password").fill(reset);
+      await page.getByRole("button", { name: "Save password" }).click();
+      await page.getByText("Password changed. You're now logged in.").waitFor();
       await page.getByRole("button", { name: "Continue" }).click();
       await page.waitForURL(/\/home$/);
       await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+    });
+
+    await check("the reset password works for the next login", async () => {
+      await page.goto(`${BASE}/account`);
+      await page.getByRole("button", { name: "Log out" }).click();
+      await page.waitForURL(/\/sign-in/);
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(reset);
+      await page.getByRole("button", { name: "Log in" }).click();
+      await page.waitForURL(/\/home$/);
     });
 
     await check("guest API call to profile is refused by Frappe", async () => {

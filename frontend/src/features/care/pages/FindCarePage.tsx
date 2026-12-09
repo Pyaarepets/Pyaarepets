@@ -19,13 +19,8 @@ export default function FindCarePage() {
 
   return (
     <>
-      <TopBar title="Find care" subtitle="Verified providers in Surat" />
+      <TopBar title="Find pet care" subtitle="Groomers, vets, boarding and more in Surat" />
       <PageBody>
-        <section className="rounded-lg bg-brand-deep p-5 text-white">
-          <p className="text-sm font-semibold uppercase tracking-wider text-white/80">Care you can check</p>
-          <h2 className="mt-1 text-xl font-bold">Only approved providers appear here.</h2>
-          <p className="mt-1 text-sm text-white/80">Every badge shows the documents we reviewed and when.</p>
-        </section>
         <ChipGroup
           label="Category"
           options={[{ value: "", label: "All" }, ...(categories ?? []).map((c) => ({ value: c.name, label: c.name }))]}
@@ -36,7 +31,7 @@ export default function FindCarePage() {
           label="Area"
           value={area}
           onChange={(e) => setArea(e.target.value)}
-          placeholder="All Surat"
+          placeholder="All of Surat"
           options={data?.areas ?? []}
           className="max-w-xs"
         />
@@ -44,13 +39,13 @@ export default function FindCarePage() {
         {!data && !error && <Loading />}
         {data && (
           <p className="text-sm text-ink-muted" aria-live="polite">
-            {data.providers.length} verified result{data.providers.length === 1 ? "" : "s"}
+            {data.providers.length} provider{data.providers.length === 1 ? "" : "s"} found
           </p>
         )}
         {data && !data.providers.length && (
           <EmptyState
             icon="search"
-            title="No verified providers here yet"
+            title="No providers here yet"
             action={
               <Button
                 variant="secondary"
@@ -63,7 +58,7 @@ export default function FindCarePage() {
               </Button>
             }
           >
-            Try a nearby area or another category. We're verifying new providers every week.
+            Try another area or category.
           </EmptyState>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -73,17 +68,14 @@ export default function FindCarePage() {
               to={`/care/${p.name}`}
               className="rounded-lg border border-line bg-card p-4 shadow-card transition hover:border-brand"
             >
-              <h3 className="text-lg font-semibold">{p.business_name}</h3>
-              <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-ink-muted">
-                <span className="inline-flex items-center gap-1">
-                  <Icon name="pin" className="h-4 w-4" /> {p.area}
-                </span>
-                <span>{p.category}</span>
-                {p.price_from != null && <span>{formatPrice(p.price_from, p.price_to)} indicative</span>}
-              </p>
-              <div className="mt-3">
-                <VerifiedBadge reviewedOn={p.verified_on} />
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-lg font-semibold">{p.business_name}</h3>
+                <VerifiedBadge />
               </div>
+              <p className="mt-1 inline-flex items-center gap-1 text-sm text-ink-muted">
+                <Icon name="pin" className="h-4 w-4" /> {p.area} · {p.categories.join(", ")}
+              </p>
+              {p.price_from != null && <p className="mt-2 font-semibold">From {formatPrice(p.price_from)}</p>}
             </Link>
           ))}
         </div>

@@ -13,12 +13,10 @@ export type Evidence = {
   is_mandatory: 0 | 1;
 };
 
-export type ServiceRow = { service: string; duration: string | null; price_from: number; price_to: number | null; is_active?: 0 | 1 };
-
 export type Business = {
   name: string;
   business_name: string;
-  category: string;
+  categories: { service_category: string }[];
   status: BusinessStatus;
   accepting_enquiries: 0 | 1;
   phone: string;
@@ -29,7 +27,6 @@ export type Business = {
   state: string | null;
   pincode: string | null;
   description: string | null;
-  services: ServiceRow[];
   rates: RateRow[];
   hours: HoursRow[];
   evidence: Evidence[];
@@ -37,13 +34,12 @@ export type Business = {
   submitted_on: string | null;
   verified_scope: string | null;
   verified_on: string | null;
-  renewal_due_on: string | null;
   decision_note: string | null;
 };
 
 export type BusinessDetails = Pick<
   Business,
-  "business_name" | "category" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries"
+  "business_name" | "categories" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries"
 >;
 
 export type InboxEnquiry = {
@@ -76,9 +72,10 @@ export const useBusinessActions = () => useDocActions<Business>("Service Provide
 export const useEnableBusiness = () => usePostMethod<{ ok: true }>(`${M}enable_business`);
 export const useSubmitApplication = () => usePostMethod<Business>(`${M}submit_application`);
 export const useBusinessEnquiries = () => useGetMethod<InboxEnquiry[]>(`${M}list_business_enquiries`);
-export const useServices = (category?: string) =>
+export const categoryNames = (b: Pick<Business, "categories">) => b.categories.map((c) => c.service_category);
+export const useServices = (categories: string[]) =>
   useDocList<{ name: string }>(
     "Service",
-    { fields: ["name"], filters: [["category", "=", category ?? ""], ["is_active", "=", 1]], orderBy: { field: "name", order: "asc" }, limit: 500 },
-    !!category,
+    { fields: ["name"], filters: [["category", "in", categories], ["is_active", "=", 1]], orderBy: { field: "name", order: "asc" }, limit: 500 },
+    categories.length > 0,
   );

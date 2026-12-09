@@ -68,7 +68,7 @@ class ServiceEnquiry(Document):
 			frappe.throw(_("This provider isn't available on PyaarePets."))
 		if not provider.accepting_enquiries:
 			frappe.throw(_("This provider isn't taking new enquiries right now."))
-		if self.service and self.service not in {row.service for row in provider.services if row.is_active}:
+		if self.service and self.service not in {row.service for row in provider.rates}:
 			frappe.throw(_("{0} doesn't offer {1}.").format(provider.business_name, self.service))
 		if frappe.db.get_value("Pet", self.pet, "status") != "Active":
 			frappe.throw(_("Choose an active pet for this enquiry."))

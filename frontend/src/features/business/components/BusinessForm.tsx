@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Button, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
-import { EDITABLE, useBusinessActions, useEnableBusiness, type Business, type BusinessDetails } from "@/features/business/api";
+import { Button, ChipMultiGroup, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
+import { EDITABLE, categoryNames, useBusinessActions, useEnableBusiness, type Business, type BusinessDetails } from "@/features/business/api";
 import { useCategories } from "@/features/care/api";
 import { useAccount } from "@/features/profile/api";
 import { INDIAN_STATES } from "@/lib/states";
@@ -15,7 +15,7 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
   const { data: categories } = useCategories();
   const [v, setV] = useState<BusinessDetails>({
     business_name: business?.business_name ?? "",
-    category: business?.category ?? "",
+    categories: business?.categories ?? [],
     phone: business?.phone ?? "",
     email: business?.email ?? "",
     area: business?.area ?? "",
@@ -38,7 +38,7 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     const phone = normalizeIndianMobile(v.phone) ?? v.phone.trim();
     const found: Record<string, string> = {};
     if (v.business_name.trim().length < 2) found.business_name = "Add your business name";
-    if (!v.category) found.category = "Choose a category";
+    if (!v.categories.length) found.categories = "Choose at least one category";
     if (!v.area.trim()) found.area = "Add your area, e.g. Adajan";
     if (phone.replace(/\D/g, "").length < 10) found.phone = "Add a phone number parents can call";
     if (v.pincode && !isValidPincode(v.pincode)) found.pincode = "Enter a valid 6-digit pincode";
@@ -47,7 +47,7 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     const doc = { ...v, phone };
     try {
       if (business) {
-        await update(business.name, locked ? { ...doc, category: business.category } : doc);
+        await update(business.name, locked ? { ...doc, categories: business.categories } : doc);
       } else {
         if (!account?.is_provider) await enable.call({});
         await create(doc);
@@ -61,15 +61,17 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
   return (
     <form noValidate onSubmit={submit} className="space-y-4">
       <TextField label="Business name" value={v.business_name} maxLength={100} onChange={set("business_name")} error={errors.business_name} />
-      <SelectField
-        label="Category"
-        value={v.category}
-        onChange={set("category")}
-        disabled={locked}
-        placeholder="Choose a category"
+      <ChipMultiGroup
+        label="Categories"
         options={(categories ?? []).map((c) => c.name)}
-        error={errors.category}
-        hint={locked ? "The category can't change after you apply." : undefined}
+        value={categoryNames(v)}
+        onChange={(names) => {
+          setV((x) => ({ ...x, categories: names.map((service_category) => ({ service_category })) }));
+          setErrors((x) => withoutKey(x, "categories"));
+        }}
+        disabled={locked}
+        error={errors.categories}
+        hint={locked ? "Categories can't change after you apply." : "Choose every kind of care you offer."}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Phone" type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} />

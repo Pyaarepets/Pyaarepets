@@ -14,7 +14,7 @@ from pyaarepets import install, permissions
 from pyaarepets.api import auth, profile
 from pyaarepets.patches.v0_2 import migrate_pyaarepets_profile_to_pet_parent as migration
 from pyaarepets.services import accounts, otp_email, otp_service
-from pyaarepets.tests.utils import make_pet_parent, random_email, random_mobile
+from pyaarepets.tests.utils import PASSWORD, make_pet_parent, random_email, random_mobile
 from pyaarepets.utils.otp import is_valid_otp_format
 
 
@@ -101,7 +101,7 @@ class TestOtpEmail(IntegrationTestCase):
 		sendmail, enqueue, _log = self.send()
 		kwargs = sendmail.call_args.kwargs
 		self.assertEqual(kwargs["recipients"], ["asha@example.com"])
-		self.assertEqual(kwargs["subject"], "Your PyaarePets sign-in code")
+		self.assertEqual(kwargs["subject"], "Your PyaarePets verification code")
 		self.assertIn("482913", kwargs["message"])
 		self.assertTrue(kwargs["redact_message_after_send"])
 		self.assertNotIn("now", kwargs)  # never send inside the user's request
@@ -130,7 +130,7 @@ class TestOtpEmail(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				otp_email.send_otp_email("asha@example.com", "482913")
 		sendmail.assert_not_called()
-		log_error.assert_called_once_with(title="PyaarePets: cannot send sign-in codes", message=problem)
+		log_error.assert_called_once_with(title="PyaarePets: cannot send verification codes", message=problem)
 
 	def test_dev_mode_prints_masked_email_and_tolerates_unusable_account(self):
 		with patch("builtins.print") as printed:
@@ -145,7 +145,7 @@ class TestOtpEmail(IntegrationTestCase):
 
 	def test_message_content(self):
 		html = otp_email.render_message("123456")
-		self.assertIn("Your sign-in code is", html)
+		self.assertIn("Your verification code is", html)
 		self.assertIn("123456", html)
 		self.assertIn("It expires in 5 minutes.", html)
 		self.assertIn("If you didn't request it, ignore this email.", html)
@@ -258,7 +258,7 @@ class TestDevFixedOtp(IntegrationTestCase):
 
 	def test_invalid_purpose_rejected(self):
 		with self.assertRaises(frappe.ValidationError):
-			otp_service.issue_otp(random_email(), "reset", lambda e, o: None)
+			otp_service.issue_otp(random_email(), "login", lambda e, o: None)
 
 	def test_generated_otps_are_valid(self):
 		self.assertTrue(is_valid_otp_format(otp_service.generate_otp()))
@@ -327,8 +327,8 @@ class TestPasswordPolicy(IntegrationTestCase):
 		frappe.clear_cache()
 		try:
 			with self.assertRaises(frappe.ValidationError):
-				profile.set_password("password123")  # long enough but weak
-			profile.set_password("Correct-Horse-Battery-Staple-91!")
+				profile.set_password("password123", current_password=PASSWORD)  # long enough but weak
+			profile.set_password("Correct-Horse-Battery-Staple-91!", current_password=PASSWORD)
 		finally:
 			frappe.db.set_single_value("System Settings", old)
 			frappe.clear_cache()

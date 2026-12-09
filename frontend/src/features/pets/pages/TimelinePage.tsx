@@ -75,6 +75,16 @@ export default function TimelinePage() {
                     {r.next_due_date && (
                       <p className="mt-2 text-sm font-medium text-accent-text">Next due {formatDate(r.next_due_date)}</p>
                     )}
+                    {r.attachment && (
+                      <a
+                        href={r.attachment}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text"
+                      >
+                        <Icon name="file" className="h-4 w-4" /> View attachment
+                      </a>
+                    )}
                   </article>
                 </li>
               );

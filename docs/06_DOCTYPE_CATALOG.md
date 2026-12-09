@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Authoritative list of every Frappe DocType in the PyaarePets app: fields, naming, permissions, and controller logic |
 | **Current status** | Active. 13 DocTypes (8 main + 5 child tables) in 3 modules, built and tested on Frappe 16 (FEAT-009, FEAT-013). |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | D-003, D-018 (Frappe 16), D-019 (Pet Parent), [Database Design](05_DATABASE_DESIGN.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md) |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -27,7 +27,7 @@ Agents and developers must register every DocType here **in the same PR** that c
 |---|---|---|---|---|
 | PyaarePets | `pyaarepets/pyaarepets/` | Pet Parent accounts | Pet Parent | Implemented |
 | Pets | `pyaarepets/pets/` | Pet profiles, health records, reminders, passport links (design v3.1 PP-03 to PP-10) | Pet, Pet Health Record, Pet Reminder, Pet Passport Share | Implemented (FEAT-013) |
-| Providers | `pyaarepets/providers/` | Service categories, provider applications and listings, enquiries and appointments (PP-11 to PP-15, PR-01 to PR-10, AD-04/05/10) | Service Category (+ Service Category Evidence), Service Provider (+ Service Provider Service / Hours / Evidence / Verification Log), Service Enquiry | Implemented (FEAT-013) |
+| Providers | `pyaarepets/providers/` | Service categories, provider applications and listings, enquiries and appointments (PP-11 to PP-15, PR-01 to PR-10, AD-04/05/10) | Service Category (+ Service Category Evidence), Service Provider (+ Service Provider Category / Rate / Hours / Evidence / Verification Log), Service Enquiry | Implemented (FEAT-013) |
 
 ## 4. DocType Summary
 
@@ -41,7 +41,7 @@ Agents and developers must register every DocType here **in the same PR** that c
 | Service Category | Providers | Normal | By field `category_name` | Implemented & tested | FEAT-013 |
 | Service Category Evidence | Providers | Child table | — | Implemented | FEAT-013 |
 | Service Provider | Providers | Normal | `SP-.YYYY.-` | Implemented & tested | FEAT-013 |
-| Service Provider Service / Hours / Evidence / Verification Log | Providers | Child tables | — | Implemented | FEAT-013 |
+| Service Provider Category / Rate / Hours / Evidence / Verification Log | Providers | Child tables | — | Implemented | FEAT-013, FEAT-015 |
 | Service Enquiry | Providers | Normal | `ENQ-.YYYY.-` | Implemented & tested | FEAT-013 |
 
 Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet documents, evidence, photos), **Notification Log** (in-app notifications), ERPNext **Issue** + **Issue Type** (support cases and listing reports).
@@ -64,7 +64,7 @@ Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet doc
 | profile_image | Profile Image | Attach Image | | | | Hidden until upload UI exists (FEAT-005) |
 | email | Email | Data | Email | ✓ | ✓ | Login email, **verified by OTP** at signup. Read-only, set once. |
 | email_verified | Email Verified | Check | | | | System-set (1 at signup) |
-| mobile_no | Mobile Number | Data | Phone | ✓ | ✓ | `+91XXXXXXXXXX`. Editable by the Pet Parent. |
+| mobile_no | Mobile Number | Data | Phone | | ✓ | Optional (D-037: not collected in the app for now). `+91XXXXXXXXXX` when set. |
 | mobile_verified | Mobile Verified | Check | | | | System-set. 0 until mobile OTP exists ("coming soon"). Reset to 0 when the number changes. |
 | address | Address | Small Text | | | | Max 500 chars |
 | city | City | Data | | | | Default "Surat" |
@@ -93,7 +93,7 @@ Master list maintained in Desk. `breed_name` (name, unique), `species`. Read-onl
 
 ### Service (Providers)
 
-Master list maintained in Desk. `service_name` (name, unique), `category` (Service Category), `is_active`. Read-only for end users and Verifiers. Used by a provider's services, rate card and enquiries.
+Master list maintained in Desk. `service_name` (name, unique), `category` (Service Category), `is_active`. Read-only for end users and Verifiers. Used by a provider's rate card (only services in the provider's categories) and enquiries.
 
 ### Pet (Pets)
 
@@ -117,7 +117,7 @@ Owner: `pet_parent` (set to the logged-in Pet Parent on insert). Fields: `pet_na
 
 ### Service Provider (+ child tables)
 
-Owner: `user` (set to the logged-in user on insert). Business: `business_name`, `category` (locked after submission), `phone`, `email`, `area`, `areas_served`, `address`, `city`, `state`, `pincode`, `description`, `photo`, `accepting_enquiries`. Tables: `services` (Service Provider Service: `service` Link Service, duration, price from/to, active), `rates` (**Service Provider Rate**: `service` Link Service, `breed` Link Breed or empty for all breeds, `amount`; each service+breed once and only for offered services), `hours` (day, opens/closes, closed), `evidence` (item, private file, review status, reviewer note, `is_mandatory`), `verification_history` (status, reason code, note, by, on; read-only).
+Owner: `user` (set to the logged-in user on insert). Business: `business_name`, `categories` (Table MultiSelect of **Service Provider Category** → Service Category; at least one; locked after submission; required documents = union of their evidence), `phone`, `email`, `area`, `areas_served`, `address`, `city`, `state`, `pincode`, `description`, `photo`, `accepting_enquiries`. Tables: `rates` (**Service Provider Rate**: `service` Link Service, `breed` Link Breed or empty for all breeds, `amount`; each service+breed once; the service must belong to one of the categories), `hours` (day, opens/closes, closed), `evidence` (item, private file, review status, reviewer note, `is_mandatory`), `verification_history` (status, reason code, note, by, on; read-only).
 Status (system-set only): Draft → Submitted → Under Review → Approved / More Info Needed / Rejected; Approved ↔ Suspended. Decisions are made in Desk by a Verifier or System Manager (`record_decision`, buttons on the form) and always need a written reason (≥ 5 characters) and, except for approvals, a reason code. Only **Approved** providers are listed publicly.
 
 ### Service Enquiry (Providers)

@@ -18,7 +18,7 @@ from frappe import _
 from pyaarepets.services.otp_service import OTP_TTL_SECONDS
 from pyaarepets.utils.masking import mask_email
 
-SUBJECT = "Your PyaarePets sign-in code"
+SUBJECT = "Your PyaarePets verification code"
 UNAVAILABLE = "We can't send email right now. Please try again later."
 
 
@@ -53,7 +53,7 @@ def render_message(otp: str) -> str:
 	return f"""
 <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#1d1a26">
   <h2 style="color:#f05d23;margin-bottom:4px">PyaarePets</h2>
-  <p>Your sign-in code is</p>
+  <p>Your verification code is</p>
   <p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:16px 0">{otp}</p>
   <p>It expires in {minutes} minutes.</p>
   <p style="color:#6b6678;font-size:13px">If you didn't request it, ignore this email.</p>
@@ -71,7 +71,7 @@ def send_otp_email(email: str, otp: str) -> None:
 	if problem := outgoing_account_problem():
 		if is_dev_mode():
 			return
-		frappe.log_error(title="PyaarePets: cannot send sign-in codes", message=problem)
+		frappe.log_error(title="PyaarePets: cannot send verification codes", message=problem)
 		frappe.throw(_(UNAVAILABLE))
 
 	queue = frappe.sendmail(

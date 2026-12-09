@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon, type IconName } from "@/components/Icon";
-import { Alert, Button, Card, Loading, Switch } from "@/components/ui";
-import { useAccount, useMyProfile, useSignOutEverywhere, useUpdateProfile } from "@/features/profile/api";
+import { Button, Card, Loading, Switch } from "@/components/ui";
+import { useAccount, useMyProfile, useUpdateProfile } from "@/features/profile/api";
 import { useFrappeAuthApi } from "@/lib/frappe";
 import { hardNavigate } from "@/lib/navigation";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -19,9 +18,7 @@ const PREFERENCES: [Preference, string, string][] = [
 export default function AccountPage() {
   usePageTitle("Account");
   const { data: account } = useAccount();
-  const signOutAll = useSignOutEverywhere();
   const auth = useFrappeAuthApi();
-  const [signedOutOthers, setSignedOutOthers] = useState(false);
 
   async function logout() {
     try {
@@ -40,7 +37,7 @@ export default function AccountPage() {
 
         <nav aria-label="Account links" className="overflow-hidden rounded-lg border border-line bg-card">
           {account.is_pet_parent && (
-            <Row to="/my-profile" icon="user" title="Profile and sign-in" sub="Name, mobile, address, password" />
+            <Row to="/my-profile" icon="user" title="Profile" sub="Name, address, password" />
           )}
           <Row to="/notifications" icon="bell" title="Notifications" sub="Reminders and enquiry updates" />
           <Row to="/help" icon="info" title="Help & support" sub="FAQ, contact us, your cases" />
@@ -55,30 +52,16 @@ export default function AccountPage() {
           )}
         </nav>
 
-        <Card>
-          <h2 className="text-lg font-semibold">Sessions</h2>
-          {signedOutOthers && <Alert tone="success">You're signed out on all other devices.</Alert>}
-          <ErrorAlert error={signOutAll.error} />
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Button
-              variant="secondary"
-              loading={signOutAll.loading}
-              onClick={() => signOutAll.call({}).then(() => setSignedOutOthers(true), () => undefined)}
-            >
-              Sign out everywhere else
-            </Button>
-            <Button variant="secondary" onClick={logout}>
-              Log out
-            </Button>
-          </div>
-          <p className="mt-4 text-sm text-ink-muted">
-            To delete your account and data,{" "}
-            <Link to="/help" className="font-semibold text-brand-text">
-              contact support
-            </Link>
-            .
-          </p>
-        </Card>
+        <Button variant="secondary" full onClick={logout}>
+          Log out
+        </Button>
+        <p className="text-center text-sm text-ink-muted">
+          To delete your account and data,{" "}
+          <Link to="/help" className="font-semibold text-brand-text">
+            contact support
+          </Link>
+          .
+        </p>
       </PageBody>
     </>
   );

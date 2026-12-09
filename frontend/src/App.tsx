@@ -21,7 +21,6 @@ import PassportPage from "@/features/passport/pages/PassportPage";
 import PublicPassportPage from "@/features/passport/pages/PublicPassportPage";
 import SharePage from "@/features/passport/pages/SharePage";
 import AddRecordPage from "@/features/pets/pages/AddRecordPage";
-import DocumentsPage from "@/features/pets/pages/DocumentsPage";
 import PetProfilePage from "@/features/pets/pages/PetProfilePage";
 import PetsPage from "@/features/pets/pages/PetsPage";
 import RemindersPage from "@/features/pets/pages/RemindersPage";
@@ -66,7 +65,6 @@ export function AppRoutes() {
         <Route path="/pets/:pet" element={<PetProfilePage />} />
         <Route path="/pets/:pet/timeline" element={<TimelinePage />} />
         <Route path="/pets/:pet/records/new" element={<AddRecordPage />} />
-        <Route path="/pets/:pet/documents" element={<DocumentsPage />} />
         <Route path="/pets/:pet/share" element={<SharePage />} />
         <Route path="/pets/:pet/passport" element={<PassportPage />} />
         <Route path="/reminders" element={<RemindersPage />} />

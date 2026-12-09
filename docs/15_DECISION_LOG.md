@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Records significant product and technical decisions (ADR-style), including pending ones |
 | **Current status** | Active |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-09 |
 | **Dependencies** | All docs |
 | **Owner** | Technical Architect (TBD) |
 
@@ -62,6 +62,12 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-034 | Breed and Service are master DocTypes (maintained in Desk); pet breed, provider services, enquiries and the provider **rate card** (service × breed or all breeds × amount) link to them | **Accepted** | 2026-12-03 | Founder |
 | D-035 | No `ignore_permissions` except creating the User at sign-up and adding the Service Provider role; every other write runs with the user's permissions | **Accepted** | 2026-12-03 | Founder |
 | D-036 | State is a dropdown using India Compliance's state list (GST-only entries left out); City stays free text. India Compliance itself is not installed | **Accepted** | 2026-12-03 | Founder |
+| D-037 | Login = Google or email + password (Frappe's login); no email-code login. Sign-up = Google, or email + 6-digit code then account type, name, **password** and Terms. Mobile number removed everywhere for now (optional field kept on Pet Parent). Supersedes the login and mobile parts of D-020/D-033 | **Accepted** | 2026-12-09 | Founder |
+| D-038 | Forgot password uses an emailed 6-digit code; after the code is verified the server issues Frappe's own reset key and the app calls Frappe's `update_password` (logs the user in, signs out other sessions). Limit: System Settings "password reset limit" (10/hour) per email | **Accepted** | 2026-12-09 | Founder |
+| D-039 | Google sign-ups choose their account type and name on "Almost done" (`profile.complete_setup`); granting the Pet Parent / Service Provider role there is the same privileged role grant as D-035 | **Accepted** | 2026-12-09 | Founder |
+| D-040 | A business has one or more categories (Table MultiSelect `categories`, locked after submission); required documents are the union of the categories' documents; search matches any category | **Accepted** | 2026-12-09 | Founder |
+| D-041 | No renewal for verified businesses for now (field removed); the listing shows the rate card only (Services table removed); "From ₹X" is the lowest rate; the verified badge shows no date | **Accepted** | 2026-12-09 | Founder |
+| D-042 | Health record files are attached on the record itself (Documents screen removed); My profile shows no ID, mobile or sign-in methods; Account has no sessions card; reminders keep snooze | **Accepted** | 2026-12-09 | Founder |
 
 ## 5. Decision Records
 

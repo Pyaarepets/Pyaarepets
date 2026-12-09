@@ -3,51 +3,50 @@ import { Link } from "react-router-dom";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, ChipGroup, TextField } from "@/components/ui";
 import { ACCOUNT_TYPES, useCompleteSignup, type AccountType } from "@/features/auth/api";
-import { toFrappeError } from "@/lib/errors";
 import type { SignupTicket } from "@/features/auth/signup-ticket";
-import { cleanFullName, isValidFullName, normalizeIndianMobile, withoutKey } from "@/lib/validation";
+import { useCompleteSetup } from "@/features/profile/api";
+import { toFrappeError } from "@/lib/errors";
+import { cleanFullName, isValidFullName, MIN_PASSWORD_LENGTH, passwordError, withoutKey } from "@/lib/validation";
 
-export function SignupDetailsForm({
-  ticket,
-  onRestart,
-  onDone,
-}: {
-  ticket: SignupTicket;
-  onRestart: () => void;
+type Props = {
+  /** Email sign-up: the verified email's ticket; asks for a password. Without it: Google sign-up. */
+  ticket?: SignupTicket;
+  onRestart?: () => void;
   onDone: (accountType: AccountType) => void;
-}) {
+};
+
+/** "Almost done": account type, name, password (email sign-up only) and the Terms checkbox. */
+export function SignupDetailsForm({ ticket, onRestart, onDone }: Props) {
   const [accountType, setAccountType] = useState<AccountType>("Pet Parent");
   const [fullName, setFullName] = useState("");
-  const [mobile, setMobile] = useState("");
+  const [password, setPassword] = useState("");
   const [accept, setAccept] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const { call: completeSignup } = useCompleteSignup();
+  const { call: completeSetup } = useCompleteSetup();
+  const clear = (key: string) => setErrors((errs) => withoutKey(errs, key));
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    const normalizedMobile = normalizeIndianMobile(mobile);
     if (!isValidFullName(fullName)) errs.fullName = "Enter your full name (2–80 characters).";
-    if (!normalizedMobile) errs.mobile = "Enter a valid 10-digit Indian mobile number.";
+    const weak = ticket && passwordError(password);
+    if (weak) errs.password = weak;
     if (!accept) errs.accept = "Please accept to continue.";
     setErrors(errs);
-    if (Object.keys(errs).length || !normalizedMobile) return;
+    if (Object.keys(errs).length) return;
 
     setBusy(true);
     setApiError(null);
+    const values = { full_name: cleanFullName(fullName), account_type: accountType };
     try {
-      await completeSignup({
-        signup_token: ticket.token,
-        full_name: cleanFullName(fullName),
-        mobile_no: normalizedMobile,
-        account_type: accountType,
-      });
+      await (ticket ? completeSignup({ ...values, signup_token: ticket.token, password }) : completeSetup(values));
       onDone(accountType);
     } catch (err) {
-      if (toFrappeError(err).status === 401) {
-        onRestart(); // ticket expired: verify the email again
+      if (ticket && toFrappeError(err).status === 401) {
+        onRestart?.(); // ticket expired: verify the email again
         return;
       }
       setApiError(err);
@@ -58,15 +57,17 @@ export function SignupDetailsForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-success-tint px-4 py-3 text-sm">
-        <span className="min-w-0 break-all text-success">
-          <span aria-hidden="true">✓ </span>
-          {ticket.email} verified
-        </span>
-        <button type="button" onClick={onRestart} className="shrink-0 font-medium text-ink-muted hover:text-ink">
-          Change
-        </button>
-      </div>
+      {ticket && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-success-tint px-4 py-3 text-sm">
+          <span className="min-w-0 break-all text-success">
+            <span aria-hidden="true">✓ </span>
+            {ticket.email} verified
+          </span>
+          <button type="button" onClick={onRestart} className="shrink-0 font-medium text-ink-muted hover:text-ink">
+            Change
+          </button>
+        </div>
+      )}
 
       <div>
         <p className="mb-2 text-sm font-medium">I am a</p>
@@ -78,32 +79,24 @@ export function SignupDetailsForm({
         name="full_name"
         autoComplete="name"
         value={fullName}
-        onChange={(e) => {
-          setFullName(e.target.value);
-          setErrors((errs) => withoutKey(errs, "fullName"));
-        }}
+        onChange={(e) => (setFullName(e.target.value), clear("fullName"))}
         error={errors.fullName}
         placeholder="e.g. Asha Patel"
         autoFocus
       />
 
-      <TextField
-        label="Mobile number"
-        name="mobile_no"
-        prefix="+91"
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel-national"
-        placeholder="98765 43210"
-        maxLength={14}
-        value={mobile}
-        onChange={(e) => {
-          setMobile(e.target.value);
-          setErrors((errs) => withoutKey(errs, "mobile"));
-        }}
-        error={errors.mobile}
-        hint="Used to reach you about enquiries."
-      />
+      {ticket && (
+        <TextField
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => (setPassword(e.target.value), clear("password"))}
+          error={errors.password}
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        />
+      )}
 
       <div>
         <label className="flex items-start gap-3 text-sm text-ink">
@@ -111,10 +104,7 @@ export function SignupDetailsForm({
             type="checkbox"
             name="accept_terms"
             checked={accept}
-            onChange={(e) => {
-              setAccept(e.target.checked);
-              setErrors((errs) => withoutKey(errs, "accept"));
-            }}
+            onChange={(e) => (setAccept(e.target.checked), clear("accept"))}
             className="mt-0.5 h-5 w-5 rounded accent-brand"
           />
           <span>

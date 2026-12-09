@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 import frappe
 from frappe import _
-from frappe.utils.password import get_encryption_key
+from frappe.utils.password import get_encryption_key, get_password_reset_limit
 
 from pyaarepets.utils.otp import generate_otp, hash_otp, is_valid_otp_format, otp_matches
 
@@ -20,7 +20,7 @@ OTP_TTL_SECONDS = 5 * 60
 RESEND_COOLDOWN_SECONDS = 5 * 60
 MAX_SENDS_PER_HOUR = 5
 MAX_VERIFY_ATTEMPTS = 5
-PURPOSES = ("signup", "login")
+PURPOSES = ("signup", "reset")
 
 
 def _key(kind: str, identifier: str) -> str:
@@ -62,7 +62,9 @@ def issue_otp(identifier: str, purpose: str, send: Callable[[str, str], None]) -
 			frappe.RateLimitExceededError,
 		)
 
-	if _incr(_key("otp_sends", identifier), 60 * 60) > MAX_SENDS_PER_HOUR:
+	# Reset codes follow System Settings' "Password Reset Link Generation Limit", like Frappe's reset link.
+	max_sends = get_password_reset_limit() if purpose == "reset" else MAX_SENDS_PER_HOUR
+	if _incr(_key("otp_sends", identifier), 60 * 60) > max_sends:
 		frappe.throw(_("Too many code requests. Please try again later."), frappe.RateLimitExceededError)
 
 	otp = _dev_fixed_otp() or generate_otp()

@@ -5,7 +5,7 @@
 from frappe.model.document import Document
 
 
-class ServiceProviderService(Document):
+class ServiceProviderCategory(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 
@@ -14,14 +14,10 @@ class ServiceProviderService(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		duration: DF.Data | None
-		is_active: DF.Check
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data
-		price_from: DF.Currency
-		price_to: DF.Currency
-		service: DF.Link
+		service_category: DF.Link
 	# end: auto-generated types
 
 	pass

@@ -109,7 +109,7 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		doc.record_decision("approve", "Business registration and premises reviewed")
 		self.assertEqual(doc.status, "Approved")
 		self.assertEqual((doc.verified_by, doc.assigned_verifier), (verifier, verifier))
-		self.assertTrue(doc.verified_on and doc.renewal_due_on)
+		self.assertTrue(doc.verified_on)
 		self.assertEqual(
 			[h.status for h in doc.verification_history],
 			["Submitted", "Under Review", "More Info Needed", "Submitted", "Approved"],
@@ -136,14 +136,41 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		for values in (
 			{"hours": [{"day": "Monday", "opens_at": "20:00", "closes_at": "10:00"}]},
 			{"hours": [{"day": "Monday", "is_closed": 1}, {"day": "Monday", "is_closed": 1}]},
-			{"services": [{"service": "Full groom", "price_from": 900, "price_to": 450}]},
+			{"categories": []},
 			{"rates": [{"service": "Full groom", "amount": 0}]},
-			{"rates": [{"service": "Nail trim", "amount": 150}]},
+			{"rates": [{"service": "Not a service", "amount": 150}]},
 			{"rates": [{"service": "Full groom", "amount": 400}, {"service": "Full groom", "amount": 500}]},
 			{"pincode": "012345"},
 		):
 			with self.subTest(values=values), self.assertRaises(frappe.ValidationError):
 				make_provider(status="Draft", **values)
+
+	def test_several_categories_need_every_document_once(self):
+		doc = frappe.get_doc(
+			"Service Provider",
+			make_provider(
+				status="Draft",
+				categories=[{"service_category": "Grooming"}, {"service_category": "Boarding & day-care"}],
+			),
+		)
+		names = [e.evidence_name for e in doc.evidence]
+		self.assertEqual(len(names), len(set(names)))
+		boarding = frappe.get_all(
+			"Service Category Evidence", filters={"parent": "Boarding & day-care"}, pluck="evidence_name"
+		)
+		self.assertTrue({"Owner identity", "Premises photos", *boarding} <= set(names))
+
+	def test_categories_locked_after_submission(self):
+		doc = self.submitted()
+		frappe.set_user(doc.user)
+		doc.append("categories", {"service_category": "Training"})
+		with self.assertRaisesRegex(frappe.ValidationError, "can't change after"):
+			doc.save()
+
+	def test_rates_only_for_services_in_the_categories(self):
+		make_master("Service", "Boarding night", category="Boarding & day-care")
+		with self.assertRaisesRegex(frappe.ValidationError, "isn't a service in your categories"):
+			make_provider(status="Draft", rates=[{"service": "Boarding night", "amount": 800}])
 
 	def test_rate_card_per_breed_or_all_breeds(self):
 		breed = make_master("Breed", "Golden Retriever", species="Dog")

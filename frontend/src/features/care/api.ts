@@ -4,25 +4,22 @@ import { useDocActions, useDocList, useGetMethod, usePostMethod } from "@/lib/fr
 export type ProviderCard = {
   name: string;
   business_name: string;
-  category: string;
+  categories: string[];
   area: string;
-  verified_on: string | null;
   accepting_enquiries: 0 | 1;
+  /** Lowest price on the rate card. */
   price_from: number | null;
-  price_to: number | null;
 };
 
-export type ServiceRow = { service: string; duration: string | null; price_from: number; price_to: number | null };
 export type RateRow = { service: string; breed: string | null; amount: number };
 export type HoursRow = { day: string; opens_at: string | null; closes_at: string | null; is_closed: 0 | 1 };
 
-export type Listing = ProviderCard & {
+export type Listing = Omit<ProviderCard, "price_from"> & {
   areas_served: string | null;
   phone: string;
   description: string | null;
   photo: string | null;
   verified_scope: string | null;
-  services: ServiceRow[];
   rates: RateRow[];
   hours: HoursRow[];
 };

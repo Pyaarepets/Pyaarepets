@@ -22,6 +22,19 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Changed (FEAT-015, founder review round 2)
+- **Log in:** Google, or email and password, with "Forgot password?" and "New here? Create an account". No email-code login.
+- **Sign up:** Google, or email + 6-digit code, then "Almost done": I am a (Pet Parent / Pet-care business), Full name, Password, Terms. Google sign-ups get the same step without a password. No mobile number anywhere.
+- **Forgot password:** enter your email, get a 6-digit code, set a new password, and you're logged in.
+- **Pets:** add a photo when adding a pet; tap the photo to upload a new one or remove it; "Profile N% complete" with a bar and "Add:" links; attach a file when adding a record (shown on the timeline); the separate Documents screen is gone.
+- **Find care:** "Find pet care" with clearer wording, "N providers found", cards with area and categories, "From ₹X" and "Verified" (no date). Provider pages show the rate card and hours.
+- **Businesses:** choose several categories; required documents follow them; no renewal date; listing has the rate card only (no Services section).
+- **Profile and account:** no ID, mobile or sign-in methods on My profile (just change password); Account has a simple Log out (no sessions card).
+
+#### Fixed (FEAT-015)
+- Uploaded pet photos and record files were stored but never attached to the pet or record; uploads now set the field.
+- The password reset limit (10/hour) was not enforced by Frappe 16; reset codes now honour it.
+
 #### Added
 - **Sign-up for businesses:** choose "Pet Parent" or "Pet-care business" at sign-up; Pet Parents can still list a business later. One login for both.
 - **Forgot / reset password** pages in the app, using Frappe's own reset email.

@@ -107,7 +107,6 @@
    "in_list_view": 1,
    "label": "Mobile Number",
    "options": "Phone",
-   "reqd": 1,
    "unique": 1
   },
   {
@@ -186,7 +185,7 @@
  "image_field": "profile_image",
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 00:40:37.838439",
+ "modified": "2026-12-09 12:21:00.132509",
  "modified_by": "Administrator",
  "module": "PyaarePets",
  "name": "Pet Parent",

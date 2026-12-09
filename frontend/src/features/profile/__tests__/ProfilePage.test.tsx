@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
@@ -13,17 +13,15 @@ const SET_PW = "pyaarepets.api.profile.set_password";
 
 describe("Pet Parent profile page", () => {
 
-  it("shows header, verification status and sign-in methods", async () => {
+  it("shows the header with the verified email, and only a password card (no ID, mobile or sign-in methods)", async () => {
     signedInParent({ [GET]: () => ok(PROFILE) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     expect(await screen.findByRole("heading", { name: "Asha Patel" })).toBeInTheDocument();
     expect(screen.getByText("Pet Parent")).toBeInTheDocument();
-    expect(screen.getByText("ID PP-2026-00001")).toBeInTheDocument();
     expect(screen.getByText("· Verified")).toBeInTheDocument(); // email
-    expect(screen.getByText("· Not verified")).toBeInTheDocument(); // mobile
-    const methods = screen.getByRole("heading", { name: "Sign-in methods" }).closest("div")!;
-    expect(within(methods).queryByText(/Mobile/)).not.toBeInTheDocument();
-    expect(within(methods).getByText("Email & password").closest("li")).toHaveTextContent("Off");
+    expect(screen.queryByText(/PP-2026-00001/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Mobile/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Sign-in methods" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Set a password" })).toBeInTheDocument();
   });
 
@@ -56,29 +54,22 @@ describe("Pet Parent profile page", () => {
     await userEvent.type(pin, "12ab345");
     expect(pin).toHaveValue("12345");
     await userEvent.clear(screen.getByLabelText("Full name"));
-    await userEvent.clear(screen.getByLabelText("Mobile number"));
-    await userEvent.type(screen.getByLabelText("Mobile number"), "123");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByText("Enter a valid 6-digit pincode.")).toBeInTheDocument();
     expect(screen.getByText("Enter your full name (2–80 characters).")).toBeInTheDocument();
-    expect(screen.getByText("Enter a valid 10-digit Indian mobile number.")).toBeInTheDocument();
     expect(api.callsTo(UPDATE)).toHaveLength(0);
   });
 
-  it("sends only changed fields, with language codes and normalised mobile", async () => {
+  it("sends only changed fields, with language codes", async () => {
     const api = signedInParent({ [GET]: () => ok(PROFILE), [UPDATE]: (data) => ok({ ...PROFILE, ...data }) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     await userEvent.type(await screen.findByLabelText("Pincode"), "395007");
     await userEvent.selectOptions(screen.getByLabelText("Preferred language"), "gu");
-    const mobile = screen.getByLabelText("Mobile number");
-    await userEvent.clear(mobile);
-    await userEvent.type(mobile, "91234 56789");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText("Profile saved.")).toBeInTheDocument();
     expect(api.callsTo(UPDATE)[0].data).toEqual({
       pincode: "395007",
       preferred_language: "gu",
-      mobile_no: "+919123456789",
     });
   });
 
@@ -91,13 +82,11 @@ describe("Pet Parent profile page", () => {
   });
 
   it("shows server errors on save", async () => {
-    signedInParent({ [GET]: () => ok(PROFILE), [UPDATE]: () => frappeError(417, "This mobile number is already used by another account.") });
+    signedInParent({ [GET]: () => ok(PROFILE), [UPDATE]: () => frappeError(417, "City is too long.") });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
-    const mobile = await screen.findByLabelText("Mobile number");
-    await userEvent.clear(mobile);
-    await userEvent.type(mobile, "9000000000");
+    await userEvent.type(await screen.findByLabelText("Pincode"), "395007");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await screen.findByText("This mobile number is already used by another account.")).toBeInTheDocument();
+    expect(await screen.findByText("City is too long.")).toBeInTheDocument();
   });
 
   it("sets a first password on the Frappe user", async () => {

@@ -1,9 +1,12 @@
-"""Sign-up and login for Pet Parents and businesses (web and mobile).
+"""Sign-up and password reset for Pet Parents and businesses (web and mobile).
 
-Sign-up: email + 6-digit code, then name, mobile and account type.
-Login: email + code here; email + password, Google and logout use Frappe's own endpoints.
+Sign-up: email + 6-digit code, then account type, name and password.
+Reset: email + 6-digit code, then Frappe's own ``update_password`` with the returned key.
+Login (email + password, Google) and logout use Frappe's own endpoints.
 Guest endpoints are rate limited and reviewed (D-013).
 """
+
+from urllib.parse import parse_qs, urlparse
 
 import frappe
 from frappe import _
@@ -15,8 +18,8 @@ from pyaarepets.services import session as session_service
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=10, seconds=10 * 60)
-def send_otp(email: str, purpose: str = "login"):
-	"""Email a 6-digit code: ``signup`` needs a new email, ``login`` an existing account."""
+def send_otp(email: str, purpose: str = "signup"):
+	"""Email a 6-digit code: ``signup`` needs a new email, ``reset`` an existing account."""
 	email = accounts.clean_email(email)
 	if purpose not in otp_service.PURPOSES:
 		frappe.throw(_("Invalid request."))
@@ -33,18 +36,14 @@ def send_otp(email: str, purpose: str = "login"):
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=20, seconds=10 * 60)
 def verify_otp(email: str, otp: str):
-	"""Check the code: logs in, or returns a ``signup_token`` for ``complete_signup``."""
+	"""Check the code: returns a ``signup_token`` for ``complete_signup`` or a password reset key."""
 	email = accounts.clean_email(email)
 	purpose = otp_service.verify_otp(email, otp)
 	if not purpose:
 		frappe.throw(_("Incorrect or expired code. Please try again."), frappe.AuthenticationError)
 
-	if purpose == "login":
-		user = accounts.get_account_user(email)
-		if not user:
-			frappe.throw(_("No account found for this email."), frappe.AuthenticationError)
-		session_service.start_session(user)
-		return {"status": "logged_in", "user": user}
+	if purpose == "reset":
+		return {"status": "reset_allowed", "reset_key": _reset_key(email)}
 
 	return {
 		"status": "signup_required",
@@ -56,9 +55,7 @@ def verify_otp(email: str, otp: str):
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=10, seconds=10 * 60)
-def complete_signup(
-	signup_token: str, full_name: str, mobile_no: str, account_type: str = accounts.ROLE_PET_PARENT
-):
+def complete_signup(signup_token: str, full_name: str, password: str, account_type: str):
 	"""Create the account for the email verified by ``verify_otp`` and log in."""
 	email = signup_ticket.peek(signup_token)
 	if not email:
@@ -67,10 +64,19 @@ def complete_signup(
 		)
 
 	user = accounts.create_account(
-		email, full_name, mobile_no, account_type, login=session_service.start_session
+		email, full_name, account_type, password, login=session_service.start_session
 	)
 	signup_ticket.consume(signup_token)
 	return {"status": "logged_in", "user": user}
+
+
+def _reset_key(email: str) -> str:
+	"""A Frappe password reset key for the account (same key as Frappe's reset link, never emailed)."""
+	user = accounts.get_account_user(email)
+	if not user:
+		frappe.throw(_("No account found for this email. Please sign up first."), frappe.AuthenticationError)
+	link = frappe.get_doc("User", user)._reset_password(send_email=False)
+	return parse_qs(urlparse(link).query)["key"][0]
 
 
 def _safe_redirect(redirect_to: str | None) -> str:

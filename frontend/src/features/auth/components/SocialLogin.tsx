@@ -13,8 +13,9 @@ function GoogleIcon() {
 }
 
 /**
- * Shows "Continue with Google" when a Google Social Login Key is enabled in Frappe.
- * The whole OAuth flow is Frappe's own; it returns to `redirectTo` after login.
+ * "Continue with Google" (then an "or" divider) when a Google Social Login Key is enabled in Frappe.
+ * The whole OAuth flow is Frappe's own; it returns to `redirectTo` after login. New Google users
+ * finish sign-up on FinishSignup (account type and name).
  */
 export function SocialLogin({ redirectTo }: { redirectTo: string }) {
   const { data, error } = useSocialProviders(redirectTo);
@@ -24,7 +25,6 @@ export function SocialLogin({ redirectTo }: { redirectTo: string }) {
 
   return (
     <>
-      <Divider label="or" />
       <div className="space-y-3">
         {providers.map((p) => (
           <a
@@ -37,6 +37,7 @@ export function SocialLogin({ redirectTo }: { redirectTo: string }) {
           </a>
         ))}
       </div>
+      <Divider label="or" />
     </>
   );
 }

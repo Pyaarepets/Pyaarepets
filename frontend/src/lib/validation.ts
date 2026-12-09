@@ -51,3 +51,7 @@ export function withoutKey<T extends Record<string, unknown>>(errors: T, key: st
   delete copy[key];
   return copy;
 }
+
+export const MIN_PASSWORD_LENGTH = 8;
+export const passwordError = (password: string) =>
+  password.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : null;
