@@ -23,7 +23,7 @@ describe("signed-in routes", () => {
   it("show the pet parent tabs", async () => {
     signedInParent({ [HOME]: () => ok(EMPTY_HOME) });
     renderWithProviders(<AppRoutes />, { route: "/home" });
-    expect(await screen.findByRole("heading", { name: "Hi Asha" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ })).toBeInTheDocument();
     for (const name of ["Home", "Pets", "Find care", "Enquiries", "Account"]) {
       expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     }

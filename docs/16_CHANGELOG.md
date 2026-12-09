@@ -26,6 +26,7 @@ No application has been released. Versioning starts at the first release (TBD).
 - **Log in:** Google, or email and password, with "Forgot password?" and "New here? Create an account". No email-code login.
 - **Sign up:** Google, or email + 6-digit code, then "Almost done": I am a (Pet Parent / Pet-care business), Full name, Password, Terms. Google sign-ups get the same step without a password. No mobile number anywhere.
 - **Forgot password:** enter your email, get a 6-digit code, set a new password, and you're logged in.
+- **Home:** a soft teal header with today's date and "Good evening, <name>"; "Due soon" shows only when something is due.
 - **Pets:** add a photo when adding a pet; tap the photo to upload a new one or remove it; "Profile N% complete" with a bar and "Add:" links; attach a file when adding a record (shown on the timeline); the separate Documents screen is gone.
 - **Find care:** "Find pet care" with clearer wording, "N providers found", cards with area and categories, "From ₹X" and "Verified" (no date). Provider pages show the rate card and hours.
 - **Businesses:** choose several categories; required documents follow them; no renewal date; listing has the rate card only (no Services section).

@@ -130,7 +130,7 @@ async function shot(page, name) {
       await shot(page, "03-signup-details");
       await page.getByRole("button", { name: "Create account" }).click();
       await page.waitForURL(/\/home$/);
-      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+      await page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ }).waitFor();
       await page.goto(`${BASE}/my-profile`);
       await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
       await page.getByText("· Verified").waitFor();
@@ -170,14 +170,14 @@ async function shot(page, name) {
       if (await page.getByText("Create free account").count()) throw new Error("hero sign-up button still shown");
       await shot(page, "05-home-logged-in");
       await page.getByRole("link", { name: "Open PyaarePets" }).click();
-      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+      await page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ }).waitFor();
     });
 
     await check("logged in: /sign-in and /signup go straight to /home", async () => {
       for (const route of ["/sign-in", "/signup"]) {
         await page.goto(`${BASE}${route}`);
         await page.waitForURL(/\/home$/);
-        await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+        await page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ }).waitFor();
       }
     });
 
@@ -201,7 +201,7 @@ async function shot(page, name) {
       await page.getByLabel("Password", { exact: true }).fill(changed);
       await page.getByRole("button", { name: "Log in" }).click();
       await page.waitForURL(/\/home$/);
-      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+      await page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ }).waitFor();
     });
 
     await check("forgot password: email code, new password, logged in", async () => {
@@ -224,7 +224,7 @@ async function shot(page, name) {
       await page.getByText("Password changed. You're now logged in.").waitFor();
       await page.getByRole("button", { name: "Continue" }).click();
       await page.waitForURL(/\/home$/);
-      await page.getByRole("heading", { name: /Hi Asha/ }).waitFor();
+      await page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ }).waitFor();
     });
 
     await check("the reset password works for the next login", async () => {

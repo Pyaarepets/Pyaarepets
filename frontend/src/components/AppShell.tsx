@@ -74,21 +74,34 @@ export function AppShell({
   );
 }
 
-/** Page title bar: optional back link, title, subtitle and an action on the right. */
+/** Page title bar: optional back link, title, subtitle and an action on the right; `band` = Home's tinted header. */
 export function TopBar({
   title,
   subtitle,
   back,
   action,
+  band,
 }: {
   title: string;
   subtitle?: ReactNode;
   back?: string;
   action?: ReactNode;
+  band?: boolean;
 }) {
   return (
-    <header className="border-b border-line">
-      <div className="mx-auto flex max-w-4xl items-start gap-3 px-4 pb-4 pt-6 sm:px-6">
+    <header
+      className={
+        band
+          ? "bg-gradient-to-b from-brand-tint via-brand-tint/60 to-page"
+          : "border-b border-line"
+      }
+    >
+      <div
+        className={cx(
+          "mx-auto flex max-w-4xl items-start gap-3 px-4 pt-6 sm:px-6",
+          band ? "pb-12" : "pb-4",
+        )}
+      >
         {back && (
           <Link
             to={back}
@@ -98,12 +111,14 @@ export function TopBar({
             <Icon name="back" />
           </Link>
         )}
-        <div className="min-w-0 flex-1">
+        <div className={cx("min-w-0 flex-1", band && "flex flex-col-reverse")}>
           <h1 className="truncate text-2xl font-bold tracking-tight text-ink">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>
+            <p className={cx("text-sm text-ink-muted", !band && "mt-0.5")}>
+              {subtitle}
+            </p>
           )}
         </div>
         {action && <div className="shrink-0">{action}</div>}

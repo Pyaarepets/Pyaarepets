@@ -20,7 +20,11 @@ describe("Home dashboard", () => {
   it("shows what's due, quick actions and pets", async () => {
     signedInParent({ [HOME]: () => ok(home()) });
     renderWithProviders(<AppRoutes />, { route: "/home" });
-    expect(await screen.findByRole("heading", { name: "Hi Asha" })).toBeInTheDocument();
+    const title = await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ });
+    const header = title.closest("header")!;
+    expect(header).toHaveClass("bg-gradient-to-b");
+    expect(header).not.toHaveClass("border-b");
+    expect(header).toHaveTextContent(new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }));
     expect(screen.getByText("Milo · Rabies booster")).toBeInTheDocument();
     expect(screen.getByText(/in 6 days/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Notifications, 2 unread" })).toHaveAttribute("href", "/notifications");

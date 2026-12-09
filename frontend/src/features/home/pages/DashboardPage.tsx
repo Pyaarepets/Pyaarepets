@@ -13,6 +13,9 @@ import { usePageTitle } from "@/lib/usePageTitle";
 const greeting = (hour = new Date().getHours()) =>
   hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
+const todayLabel = (day = new Date()) =>
+  day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+
 /** Home: what's due, quick actions, pets, care and the latest enquiry update. */
 export default function DashboardPage() {
   usePageTitle("Home");
@@ -26,12 +29,13 @@ export default function DashboardPage() {
   return (
     <>
       <TopBar
-        title={`Hi ${home.first_name}`}
-        subtitle={`${greeting()}${home.city ? ` · ${home.city}` : ""}`}
+        band
+        title={`${greeting()}, ${home.first_name}`}
+        subtitle={todayLabel()}
         action={
           <Link
             to="/notifications"
-            className="relative grid h-11 w-11 place-items-center rounded-full border border-line bg-card"
+            className="relative grid h-11 w-11 place-items-center rounded-full bg-card shadow-card"
             aria-label={`Notifications${home.unread_notifications ? `, ${home.unread_notifications} unread` : ""}`}
           >
             <Icon name="bell" />
@@ -44,7 +48,7 @@ export default function DashboardPage() {
           </Link>
         }
       />
-      <PageBody>
+      <PageBody className="-mt-8">
         {home.enquiry_update && (
           <Link
             to="/enquiries"
