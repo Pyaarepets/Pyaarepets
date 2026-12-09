@@ -19,7 +19,8 @@ export default function DashboardPage() {
   const { data: home, error } = useHome();
   if (error) return <ErrorAlert error={error} />;
   if (!home) return <Loading />;
-  const petName = (id: string) => home.pets.find((p) => p.name === id)?.pet_name;
+  const petName = (id: string) =>
+    home.pets.find((p) => p.name === id)?.pet_name;
   const firstPet = home.pets[0]?.name;
 
   return (
@@ -35,7 +36,10 @@ export default function DashboardPage() {
           >
             <Icon name="bell" />
             {home.unread_notifications > 0 && (
-              <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
+              <span
+                className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-accent"
+                aria-hidden="true"
+              />
             )}
           </Link>
         }
@@ -51,35 +55,50 @@ export default function DashboardPage() {
               <StatusPill status="Appointment Proposed" />
             </span>
             <span className="mt-1 block text-sm">
-              {home.enquiry_update.service ?? "Appointment"} for {home.enquiry_update.pet_name} ·{" "}
-              {formatDateTime(home.enquiry_update.appointment_on)} · waiting for you to confirm
+              {home.enquiry_update.service ?? "Appointment"} for{" "}
+              {home.enquiry_update.pet_name} ·{" "}
+              {formatDateTime(home.enquiry_update.appointment_on)} · waiting for
+              you to confirm
             </span>
           </Link>
         )}
 
-        <section aria-labelledby="due">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 id="due" className="text-lg font-semibold">
-              Due soon
-            </h2>
-            <Link to="/reminders" className="text-sm font-semibold text-brand-text">
-              See all
-            </Link>
-          </div>
-          {home.due_reminders.length ? (
+        {home.due_reminders.length > 0 && (
+          <section aria-labelledby="due">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 id="due" className="text-lg font-semibold">
+                Due soon
+              </h2>
+              <Link
+                to="/reminders"
+                className="text-sm font-semibold text-brand-text"
+              >
+                See all
+              </Link>
+            </div>
             <ul className="space-y-3">
               {home.due_reminders.map((r) => (
-                <ReminderRow key={r.name} reminder={r} petName={petName(r.pet)} />
+                <ReminderRow
+                  key={r.name}
+                  reminder={r}
+                  petName={petName(r.pet)}
+                />
               ))}
             </ul>
-          ) : (
-            <p className="rounded-lg bg-success-tint px-4 py-3 text-sm font-medium text-success">All caught up.</p>
-          )}
-        </section>
+          </section>
+        )}
 
         <nav aria-label="Quick actions" className="grid gap-3 sm:grid-cols-3">
-          <QuickLink to={firstPet ? `/pets/${firstPet}/records/new` : "/pets"} icon="plus" label="Add record" />
-          <QuickLink to={firstPet ? `/pets/${firstPet}/share` : "/pets"} icon="qr" label="Share passport" />
+          <QuickLink
+            to={firstPet ? `/pets/${firstPet}/records/new` : "/pets"}
+            icon="plus"
+            label="Add record"
+          />
+          <QuickLink
+            to={firstPet ? `/pets/${firstPet}/share` : "/pets"}
+            icon="qr"
+            label="Share passport"
+          />
           <QuickLink to="/care" icon="search" label="Find care" />
         </nav>
 
@@ -102,7 +121,10 @@ export default function DashboardPage() {
             <EmptyState
               title="Add your first pet"
               action={
-                <Link to="/pets?add=1" className="font-semibold text-brand-text">
+                <Link
+                  to="/pets?add=1"
+                  className="font-semibold text-brand-text"
+                >
                   Add a pet
                 </Link>
               }
@@ -112,10 +134,19 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <Link to="/care" className="block rounded-lg bg-brand-deep p-5 text-white">
-          <span className="text-sm font-semibold uppercase tracking-wider text-white/80">Find care you can check</span>
-          <span className="mt-1 block text-xl font-bold">Verified vets and groomers in Surat</span>
-          <span className="mt-1 block text-sm text-white/80">Every badge shows what our team reviewed and when.</span>
+        <Link
+          to="/care"
+          className="block rounded-lg bg-brand-deep p-5 text-white"
+        >
+          <span className="text-sm font-semibold uppercase tracking-wider text-white/80">
+            Find care you can check
+          </span>
+          <span className="mt-1 block text-xl font-bold">
+            Verified vets and groomers in Surat
+          </span>
+          <span className="mt-1 block text-sm text-white/80">
+            Every badge shows what our team reviewed and when.
+          </span>
         </Link>
       </PageBody>
     </>

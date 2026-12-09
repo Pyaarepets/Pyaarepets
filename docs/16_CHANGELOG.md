@@ -36,6 +36,7 @@ No application has been released. Versioning starts at the first release (TBD).
 - **Branded emails:** the verification code and welcome emails share a teal PyaarePets layout. Their wording is in Desk → Email Template, so it can be changed on the site without an update; the company logo appears once it is set in Website Settings → App Logo.
 
 #### Fixed (FEAT-015)
+- Home hides "Due soon" when nothing is due; page headers have a divider line under them.
 - Installing PyaarePets on a site without ERPNext let migrate fail with a confusing "Issue Type" error; ERPNext is now a declared required app, so Frappe installs it first.
 - Uploaded pet photos and record files were stored but never attached to the pet or record; uploads now set the field.
 - The password reset limit (10/hour) was not enforced by Frappe 16; reset codes now honour it.

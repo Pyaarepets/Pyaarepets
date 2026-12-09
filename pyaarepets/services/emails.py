@@ -31,7 +31,9 @@ def ensure_email_templates() -> None:
 				"__newname": name,
 				"subject": subject,
 				"use_html": 1,
-				"response_html": frappe.read_file(frappe.get_app_path("pyaarepets", "templates", "emails", file)),
+				"response_html": frappe.read_file(
+					frappe.get_app_path("pyaarepets", "templates", "emails", file)
+				),
 			}
 		).insert()
 
