@@ -1,5 +1,5 @@
 // Pets: Frappe REST for Pet, Pet Health Record, Pet Reminder and Breed. See docs/08_API_DOCUMENTATION.md.
-import { useDoc, useDocActions, useDocList } from "@/lib/frappe";
+import { useDoc, useDocActions, useDocList, useGetMethod } from "@/lib/frappe";
 
 export const SPECIES = ["Dog", "Cat", "Bird", "Rabbit", "Fish", "Other"] as const;
 export const SEXES = ["Unknown", "Male", "Female"] as const;
@@ -24,7 +24,6 @@ export type Pet = {
   date_of_birth: string | null;
   microchip_id: string | null;
   photo: string | null;
-  status: "Active" | "Archived";
   completeness: number;
   missing_details: string | null;
   latest_weight_kg: number;
@@ -65,15 +64,13 @@ const PET_FIELDS: (keyof Pet)[] = [
   "sex",
   "date_of_birth",
   "photo",
-  "status",
   "completeness",
 ];
 const ALL = 500;
 
-export const usePets = (includeArchived = false) =>
+export const usePets = () =>
   useDocList<Pet>("Pet", {
     fields: PET_FIELDS,
-    filters: includeArchived ? [] : [["status", "=", "Active"]],
     orderBy: { field: "creation", order: "asc" },
     limit: ALL,
   });
@@ -108,3 +105,8 @@ export const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 
 /** Public so a passport link can show it; everything else about the pet stays private. */
 export const photoUpload = (docname: string) => ({ doctype: "Pet", docname, fieldname: "photo", isPrivate: false });
+
+/** What deleting a pet removes (pyaarepets.api.pets.get_delete_summary). */
+export type DeleteSummary = { records: number; reminders: number; passport_links: number; files: number; enquiries: number };
+export const useDeleteSummary = (pet: string, enabled: boolean) =>
+  useGetMethod<DeleteSummary>("pyaarepets.api.pets.get_delete_summary", { pet }, enabled);

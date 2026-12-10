@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | The authoritative development tracker: status of every task, its testing, and its commits and PRs |
 | **Current status** | Active |
-| **Last updated** | 2026-12-09 |
+| **Last updated** | 2026-12-10 |
 | **Dependencies** | [Roadmap](02_PRODUCT_ROADMAP.md), [Requirements](03_REQUIREMENTS.md), [Testing Strategy](11_TESTING_STRATEGY.md) |
 | **Owner** | Product Owner / Tech Lead (TBD) |
 
@@ -130,6 +130,10 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-12-09 | FEAT-015 | `pre-commit run --all-files`; Frappe semgrep | Local | First run reformatted 9 Python files (ruff), then passed; semgrep 0 findings. Backend re-run after formatting: 142/142 + 16/16 | Claude Code |
 | 2026-12-09 | FEAT-015 | Bug: `bench migrate` on a site with Frappe but no ERPNext failed in `after_migrate` ("No module named frappe.core.doctype.issue_type"). Root cause: the app uses ERPNext's Issue / Issue Type but did not declare ERPNext in `required_apps`. Fixed (`required_apps = ["frappe/erpnext"]`, `erpnext` in `[tool.bench.frappe-dependencies]`) with a test | Local Frappe 16 | Backend **143/143 + 16/16** | Claude Code |
 | 2026-12-09 | FEAT-015 | Emails (founder request): verification code and new welcome emails (Pet Parent / business) as Email Templates created once on install/migrate (Desk edits kept), shared branded layout (Website Settings app logo when set), welcome queued once at account set-up, footer without "Pet care in Surat, Gujarat". Baseline 143/143 + 16/16 | Local Frappe 16 | First run: one test leaked its Desk edit into the next (cleanup added). Final backend **149/149 + 16/16**; previews rendered for founder review | Claude Code |
+| 2026-12-09 | FEAT-015 | Home: hide "Due soon" when nothing is due; header divider on every page (founder request). Home test updated (empty state no longer shows "All caught up.") | Node 24 | Web **154/154**; typecheck, lint, build OK | Claude Code |
+| 2026-12-09 | FEAT-015 | Home header: soft teal band (design option B, founder pick), date above "Good evening, <name>", bell in a white circle, no divider on Home; other pages keep the divider. Greeting assertions updated in Home, Account and e2e tests (heading text changed from "Hi <name>") | Frappe 16, Node 24 | Backend **149 + 16 pure** OK; web **154/154**; typecheck, lint, build OK; e2e **14/14** | Claude Code |
+| 2026-12-09 | FEAT-015 | Founder review round 3 (D-044 to D-046): smaller corners/controls, no header divider, required *, full-width tabs; Add pet age + weight; pet ⋯ menu and delete-with-summary (enquiries kept as "Deleted pet"); Account redesign with confirm-to-log-out panel; Pet Parents can't list a business (`enable_business` removed); Pet Parent Desk Connections tab; Service Enquiry `pet` made optional (DocType API). Tests changed for the approved behaviour: business sign-up via Pet Parent replaced by "Pet Parent can't list a business"; delete pet no longer blocked by enquiries; Account logout now confirms; Add pet labels | Frappe 16, Node 24 | Baseline before: backend 149 + 16, web 154/154, e2e 14/14. After: backend **153 + 16** OK; web **159/159**; typecheck, lint, build OK; e2e **14/14** | Claude Code |
+| 2026-12-10 | FEAT-015 | No archive (D-047): Pet `status` field removed through the DocType API; ⋯ menu is Edit and Delete only; home, pets list and profile stats show every pet; enquiries no longer check for an active pet. Tests changed for the removed behaviour: "lists active pets" now checks no status filter, the archived-pet enquiry check is removed, the menu test checks only Edit and Delete | Frappe 16, Node 24 | Baseline before: backend 153 + 16, web 159/159, e2e 14/14. After: backend **154 + 16** OK; web **159/159**; typecheck, lint, build OK; e2e **14/14** | Claude Code |
 
 ## 6. Blockers
 

@@ -105,12 +105,12 @@ Custom methods remain only for actions REST can't express:
 |---|---|---|
 | `pyaarepets.api.auth` | `send_otp`, `verify_otp`, `complete_signup` (`account_type`: Pet Parent / Service Provider), `get_social_login_providers` (guest) | Sign-up and code-based password reset for both account types (login itself is Frappe's `login` or Google) |
 | Frappe standard | `frappe.core.doctype.user.user.reset_password` / `update_password` | Forgot and reset password (React pages `/forgot-password`, `/update-password`) |
-| `pyaarepets.api.profile` | `get_account` (includes `needs_setup` for new Google users), `complete_setup(full_name, account_type)`, `get_my_profile`, `update_my_profile`, `set_password` | Account type for the app shell; profile combines User + Pet Parent |
-| `pyaarepets.api.pets` | `get_home` (GET) | Home dashboard in one request |
+| `pyaarepets.api.profile` | `get_account` (includes `needs_setup` for new Google users), `complete_setup(full_name, account_type)`, `get_my_profile` (also `pets`, `records`, `joined` for the Account page), `update_my_profile`, `set_password` | Account type for the app shell; profile combines User + Pet Parent |
+| `pyaarepets.api.pets` | `get_home` (GET), `get_delete_summary(pet)` (GET, needs delete permission on the pet) | Home dashboard in one request; counts of health records, reminders, passport links, files and enquiries that go with a pet before it is deleted |
 | `pyaarepets.api.passport` | `get_passport`, `create_passport_link`, `revoke_passport_link`, `get_public_passport` (guest, 30/min) | Share links, QR SVG, public view |
 | `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search returns `categories` and `price_from` (lowest rate) in three queries and matches any category; detail includes the rate card and hours |
 | | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |
-| `pyaarepets.api.provider` | `enable_business`, `submit_application`, `list_business_enquiries` | Role for "List your business", submit for review, inbox with only the details the parent shared |
+| `pyaarepets.api.provider` | `submit_application`, `list_business_enquiries` | Submit for review, inbox with only the details the parent shared (enquiries for a deleted pet show "Deleted pet" and no pet details). `enable_business` was removed: Pet Parents can't list a business (D-045) |
 | `pyaarepets.api.support` | `create_case`, `report_listing`, `list_my_cases` | ERPNext Issues, created with the user's own permissions |
 | Frappe standard | Notification Log `get_notification_logs` / `mark_all_as_read` / `mark_as_read` | Notifications |
 | Desk | `Service Provider.record_decision` | Verifier decisions with a reason |

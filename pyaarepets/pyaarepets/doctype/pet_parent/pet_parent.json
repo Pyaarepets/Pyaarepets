@@ -184,8 +184,19 @@
  ],
  "image_field": "profile_image",
  "link_display_mode": "Search",
- "links": [],
- "modified": "2026-12-09 12:21:00.132509",
+ "links": [
+  {
+   "group": "Pets",
+   "link_doctype": "Pet",
+   "link_fieldname": "pet_parent"
+  },
+  {
+   "group": "Enquiries",
+   "link_doctype": "Service Enquiry",
+   "link_fieldname": "pet_parent"
+  }
+ ],
+ "modified": "2026-12-10 02:47:46.214443",
  "modified_by": "Administrator",
  "module": "PyaarePets",
  "name": "Pet Parent",

@@ -24,7 +24,7 @@ export function Button({ variant = "primary", loading, full, className, children
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition",
+        "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition",
         "disabled:cursor-not-allowed disabled:opacity-60",
         variant === "primary" &&
           "bg-brand text-brand-on shadow-sm hover:bg-brand-deep active:bg-brand-deep",
@@ -51,6 +51,20 @@ export function Spinner() {
   );
 }
 
+/** Field label; `required` adds a red asterisk outside the label so the accessible name stays clean. */
+function FieldLabel({ id, label, required }: { id: string; label: string; required?: boolean }) {
+  return (
+    <div className="mb-1.5 flex gap-0.5 text-sm font-medium text-ink">
+      <label htmlFor={id}>{label}</label>
+      {required && (
+        <span aria-hidden="true" className="text-danger">
+          *
+        </span>
+      )}
+    </div>
+  );
+}
+
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: ReactNode;
@@ -67,12 +81,10 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-ink">
-        {label}
-      </label>
+      <FieldLabel id={inputId} label={label} required={rest.required} />
       <div
         className={cx(
-          "flex h-12 items-center rounded-xl border bg-card transition focus-within:ring-2",
+          "flex h-11 items-center rounded-xl border bg-card transition focus-within:ring-2",
           error
             ? "border-danger focus-within:ring-danger/20"
             : "border-line focus-within:border-brand focus-within:ring-brand/15",
@@ -120,7 +132,7 @@ export function Alert({ tone = "error", children }: { tone?: "error" | "success"
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-lg border border-line bg-card p-5 shadow-card sm:p-6", className)}>{children}</div>;
+  return <div className={cx("rounded-lg border border-line bg-card p-4 shadow-card sm:p-5", className)}>{children}</div>;
 }
 
 export function Divider({ label }: { label: string }) {
@@ -140,6 +152,7 @@ function FieldShell({
   label,
   hint,
   error,
+  required,
   className,
   children,
 }: {
@@ -147,14 +160,13 @@ function FieldShell({
   label: string;
   hint?: ReactNode;
   error?: string | null;
+  required?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
-        {label}
-      </label>
+      <FieldLabel id={id} label={label} required={required} />
       {children}
       {error ? (
         <p id={`${id}-error`} className="mt-1.5 text-sm text-danger">
@@ -190,12 +202,12 @@ export function SelectField({ label, hint, error, options, placeholder, classNam
   const autoId = useId();
   const selectId = id || autoId;
   return (
-    <FieldShell id={selectId} label={label} hint={hint} error={error} className={className}>
+    <FieldShell id={selectId} label={label} hint={hint} error={error} required={rest.required} className={className}>
       <select
         id={selectId}
         aria-invalid={!!error || undefined}
         aria-describedby={error ? `${selectId}-error` : hint ? `${selectId}-hint` : undefined}
-        className={cx(CONTROL, "h-12", controlState(error))}
+        className={cx(CONTROL, "h-11", controlState(error))}
         {...rest}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
@@ -222,7 +234,7 @@ export function TextAreaField({ label, hint, error, className, id, rows = 4, ...
   const autoId = useId();
   const areaId = id || autoId;
   return (
-    <FieldShell id={areaId} label={label} hint={hint} error={error} className={className}>
+    <FieldShell id={areaId} label={label} hint={hint} error={error} required={rest.required} className={className}>
       <textarea
         id={areaId}
         rows={rows}
@@ -303,7 +315,7 @@ export function Tabs<T extends string>({
           aria-selected={t.value === value}
           onClick={() => onChange(t.value)}
           className={cx(
-            "h-9 shrink-0 rounded-lg px-3.5 text-sm font-semibold transition",
+            "h-9 min-w-fit flex-1 rounded-lg px-3.5 text-sm font-semibold transition",
             t.value === value ? "bg-card text-ink shadow-card" : "text-ink-muted hover:text-ink",
           )}
         >

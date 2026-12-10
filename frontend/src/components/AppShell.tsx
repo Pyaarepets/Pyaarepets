@@ -22,9 +22,18 @@ const BUSINESS_NAV: NavItem[] = [
 ];
 
 /** Signed-in layout: side rail on desktop, bottom tabs on phones. Businesses get their own tabs. */
-export function AppShell({ account, children }: { account: { is_pet_parent: boolean }; children: ReactNode }) {
+export function AppShell({
+  account,
+  children,
+}: {
+  account: { is_pet_parent: boolean; is_provider: boolean };
+  children: ReactNode;
+}) {
   const { pathname } = useLocation();
-  const nav = pathname.startsWith("/business") || !account.is_pet_parent ? BUSINESS_NAV : PARENT_NAV;
+  const nav =
+    (account.is_provider && pathname.startsWith("/business")) || !account.is_pet_parent
+      ? BUSINESS_NAV
+      : PARENT_NAV;
   const link = (item: NavItem, compact: boolean) => (
     <NavLink
       key={item.to}
@@ -33,7 +42,9 @@ export function AppShell({ account, children }: { account: { is_pet_parent: bool
       className={({ isActive }) =>
         cx(
           "flex items-center rounded-xl font-semibold transition",
-          compact ? "flex-1 flex-col gap-0.5 py-2 text-[11px]" : "gap-3 px-3 py-2.5 text-[15px]",
+          compact
+            ? "flex-1 flex-col gap-0.5 py-2 text-[11px]"
+            : "gap-3 px-3 py-2.5 text-[15px]",
           isActive ? "text-brand-text" : "text-ink-muted hover:text-ink",
           isActive && !compact && "bg-brand-tint",
         )
@@ -63,39 +74,70 @@ export function AppShell({ account, children }: { account: { is_pet_parent: bool
   );
 }
 
-/** Page title bar: optional back link, title, subtitle and an action on the right. */
+/** Page title bar: optional back link, title, subtitle and an action on the right; `band` = Home's tinted header. */
 export function TopBar({
   title,
   subtitle,
   back,
   action,
+  band,
 }: {
   title: string;
   subtitle?: ReactNode;
   back?: string;
   action?: ReactNode;
+  band?: boolean;
 }) {
   return (
-    <header className="mx-auto flex max-w-4xl items-start gap-3 px-4 pb-2 pt-6 sm:px-6">
-      {back && (
-        <Link
-          to={back}
-          aria-label="Back"
-          className="-ml-2 mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken"
-        >
-          <Icon name="back" />
-        </Link>
-      )}
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-2xl font-bold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+    <header
+      className={
+        band ? "bg-gradient-to-b from-brand-tint via-brand-tint/60 to-page" : undefined
+      }
+    >
+      <div
+        className={cx(
+          "mx-auto flex max-w-4xl items-start gap-3 px-4 pt-6 sm:px-6",
+          band ? "pb-12" : "pb-2",
+        )}
+      >
+        {back && (
+          <Link
+            to={back}
+            aria-label="Back"
+            className="-ml-2 mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+          >
+            <Icon name="back" />
+          </Link>
+        )}
+        <div className={cx("min-w-0 flex-1", band && "flex flex-col-reverse")}>
+          <h1 className="truncate text-2xl font-bold tracking-tight text-ink">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className={cx("text-sm text-ink-muted", !band && "mt-0.5")}>
+              {subtitle}
+            </p>
+          )}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
     </header>
   );
 }
 
 /** Page body with the shared max width and spacing. */
-export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cx("mx-auto max-w-4xl space-y-6 px-4 py-4 sm:px-6", className)}>{children}</main>;
+export function PageBody({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <main
+      className={cx("mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6", className)}
+    >
+      {children}
+    </main>
+  );
 }

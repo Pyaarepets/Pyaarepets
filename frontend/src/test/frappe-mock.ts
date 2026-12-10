@@ -71,6 +71,9 @@ export const PROFILE = {
   has_password: false,
   notify_reminders: true,
   notify_enquiries: true,
+  pets: 2,
+  records: 5,
+  joined: "2026-12-01",
 } as const;
 
 export const ACCOUNT = {

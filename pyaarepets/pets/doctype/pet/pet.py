@@ -12,7 +12,7 @@ from pyaarepets.utils.pets import completeness
 from pyaarepets.utils.validation import clean_text
 
 MICROCHIP = re.compile(r"^[0-9A-Za-z]{9,15}$")
-# Deleted with the pet. Enquiries are the provider's history, so a pet with enquiries is archived instead.
+# Deleted with the pet. Enquiries are the provider's history and are kept without the pet.
 DEPENDENT_DOCTYPES = ("Pet Reminder", "Pet Passport Share", "Pet Health Record")
 
 
@@ -38,7 +38,6 @@ class Pet(Document):
 		photo: DF.AttachImage | None
 		sex: DF.Literal["Unknown", "Male", "Female"]
 		species: DF.Literal["Dog", "Cat", "Bird", "Rabbit", "Fish", "Other"]
-		status: DF.Literal["Active", "Archived"]
 		sterilised: DF.Check
 	# end: auto-generated types
 
@@ -63,13 +62,9 @@ class Pet(Document):
 		self.set_summary()
 
 	def on_trash(self):
-		if frappe.db.exists("Service Enquiry", {"pet": self.name}):
-			frappe.throw(
-				_("{0} has enquiries with providers, so it can't be deleted. Archive it instead.").format(
-					self.pet_name
-				),
-				frappe.LinkExistsError,
-			)
+		"""Delete everything that belongs to the pet; enquiries stay with providers, without the pet."""
+		for name in frappe.get_all("Service Enquiry", filters={"pet": self.name}, pluck="name"):
+			frappe.get_doc("Service Enquiry", name).detach_deleted_pet()
 		for doctype in DEPENDENT_DOCTYPES:
 			for name in frappe.get_all(doctype, filters={"pet": self.name}, pluck="name"):
 				doc = frappe.get_doc(doctype, name)

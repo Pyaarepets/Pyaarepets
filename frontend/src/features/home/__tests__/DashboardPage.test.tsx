@@ -20,7 +20,11 @@ describe("Home dashboard", () => {
   it("shows what's due, quick actions and pets", async () => {
     signedInParent({ [HOME]: () => ok(home()) });
     renderWithProviders(<AppRoutes />, { route: "/home" });
-    expect(await screen.findByRole("heading", { name: "Hi Asha" })).toBeInTheDocument();
+    const title = await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ });
+    const header = title.closest("header")!;
+    expect(header).toHaveClass("bg-gradient-to-b");
+    expect(header).not.toHaveClass("border-b");
+    expect(header).toHaveTextContent(new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }));
     expect(screen.getByText("Milo · Rabies booster")).toBeInTheDocument();
     expect(screen.getByText(/in 6 days/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Notifications, 2 unread" })).toHaveAttribute("href", "/notifications");
@@ -49,11 +53,12 @@ describe("Home dashboard", () => {
     expect(screen.getByText(/Full groom for Milo/)).toHaveTextContent("waiting for you to confirm");
   });
 
-  it("empty states: all caught up, add your first pet", async () => {
+  it("empty states: no Due soon section when nothing is due, add your first pet", async () => {
     signedInParent({ [HOME]: () => ok(home({ pets: [], due_reminders: [] })) });
     renderWithProviders(<AppRoutes />, { route: "/home" });
-    expect(await screen.findByText("All caught up.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Add your first pet" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Add your first pet" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Due soon" })).not.toBeInTheDocument();
+    expect(screen.queryByText("All caught up.")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add record" })).toHaveAttribute("href", "/pets");
   });
 });
