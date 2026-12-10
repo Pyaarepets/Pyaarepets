@@ -111,6 +111,19 @@ class TestEmails(IntegrationTestCase):
 			frappe.db.get_value("Email Template", emails.WELCOME_PET_PARENT, "subject"), "Edited in Desk"
 		)
 
+	def test_guest_code_email_still_renders_when_the_template_was_deleted_in_desk(self):
+		# Regression: Frappe reports a missing doc to Guest as "no permission for Email Template".
+		frappe.delete_doc("Email Template", emails.VERIFICATION_CODE, force=True)
+		self.addCleanup(emails.ensure_email_templates)
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		with patch.object(frappe, "log_error") as log_error:
+			subject, html = emails.render(emails.VERIFICATION_CODE, {"otp": "654321", "minutes": 5})
+		self.assertEqual(subject, emails.DEFAULTS[emails.VERIFICATION_CODE][0])
+		self.assertIn("654321", html)
+		log_error.assert_called_once()
+		self.assertFalse(frappe.db.exists("Email Template", emails.VERIFICATION_CODE))
+
 	def test_layout_shows_the_app_logo_when_set(self):
 		_subject, html = emails.render(emails.VERIFICATION_CODE, {"otp": "1", "minutes": 5})
 		self.assertIn("🐾 PyaarePets", html)
@@ -397,8 +410,8 @@ class TestPasswordPolicy(IntegrationTestCase):
 		frappe.clear_cache()
 		try:
 			with self.assertRaises(frappe.ValidationError):
-				profile.set_password("password123", current_password=PASSWORD)  # long enough but weak
-			profile.set_password("Correct-Horse-Battery-Staple-91!", current_password=PASSWORD)
+				accounts.clean_password("password123", user)  # long enough but weak (used at sign-up)
+			accounts.clean_password("Correct-Horse-Battery-Staple-91!", user)
 		finally:
 			frappe.db.set_single_value("System Settings", old)
 			frappe.clear_cache()

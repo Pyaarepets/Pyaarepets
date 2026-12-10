@@ -22,6 +22,18 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Changed (FEAT-016, founder review round 4, 2026-12-10)
+- My profile: the Set/Change password card is removed; passwords are changed with Forgot password. The `profile.set_password` endpoint is removed.
+- Help & support: the "Grievance officer … after legal review" line is removed.
+- Home: no date or weekday under the greeting; quick action renamed "Add health record".
+- Add pet / Edit pet: age is whole years only (no Months field).
+- Health timeline: a filter for every record type (Allergy / Condition and Other were missing), and "Add health record" from a filtered view starts on that type.
+- Every dropdown has the same centred chevron; the Preferred language field uses the shared dropdown.
+
+#### Fixed (FEAT-016)
+- Forgot password / sign-up codes failed with "User Guest does not have doctype access … Email Template" when the "PyaarePets Verification Code" Email Template had been deleted or renamed in Desk. The built-in wording is now used and an Error Log entry tells the admin to run `bench migrate`.
+- Error messages: the apps now show only the real error. Frappe's stray permission notes ("does not have doctype access …"), its internal permission wording and server faults (e.g. database errors) become a plain, general message.
+
 #### Changed (FEAT-015, founder review round 2)
 - **Log in:** Google, or email and password, with "Forgot password?" and "New here? Create an account". No email-code login.
 - **Sign up:** Google, or email + 6-digit code, then "Almost done": I am a (Pet Parent / Pet-care business), Full name, Password, Terms. Google sign-ups get the same step without a password. No mobile number anywhere.

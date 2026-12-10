@@ -82,24 +82,14 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
           disabled
           hint="Your verified login email. It can't be changed here."
         />
-        <div>
-          <label htmlFor="preferred_language" className="mb-1.5 block text-sm font-medium text-ink">
-            Preferred language
-          </label>
-          <select
-            id="preferred_language"
-            name="preferred_language"
-            value={form.preferred_language}
-            onChange={(e) => set("preferred_language")(e.target.value)}
-            className="h-12 w-full rounded-xl border border-line bg-card px-3 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Preferred language"
+          id="preferred_language"
+          name="preferred_language"
+          value={form.preferred_language}
+          onChange={(e) => set("preferred_language")(e.target.value)}
+          options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
+        />
         <TextField
           label="City"
           name="city"

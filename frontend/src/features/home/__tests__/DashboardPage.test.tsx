@@ -24,11 +24,12 @@ describe("Home dashboard", () => {
     const header = title.closest("header")!;
     expect(header).toHaveClass("bg-gradient-to-b");
     expect(header).not.toHaveClass("border-b");
-    expect(header).toHaveTextContent(new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }));
+    // No date or weekday under the greeting.
+    expect(header).not.toHaveTextContent(new Date().toLocaleDateString("en-IN", { weekday: "long" }));
     expect(screen.getByText("Milo · Rabies booster")).toBeInTheDocument();
     expect(screen.getByText(/in 6 days/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Notifications, 2 unread" })).toHaveAttribute("href", "/notifications");
-    expect(screen.getByRole("link", { name: "Add record" })).toHaveAttribute("href", `/pets/${PET.name}/records/new`);
+    expect(screen.getByRole("link", { name: "Add health record" })).toHaveAttribute("href", `/pets/${PET.name}/records/new`);
     expect(screen.getByRole("link", { name: "Share passport" })).toHaveAttribute("href", `/pets/${PET.name}/share`);
     expect(screen.getByRole("link", { name: /Milo.*62%/ })).toHaveAttribute("href", `/pets/${PET.name}`);
   });
@@ -59,6 +60,6 @@ describe("Home dashboard", () => {
     expect(await screen.findByRole("heading", { name: "Add your first pet" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Due soon" })).not.toBeInTheDocument();
     expect(screen.queryByText("All caught up.")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add record" })).toHaveAttribute("href", "/pets");
+    expect(screen.getByRole("link", { name: "Add health record" })).toHaveAttribute("href", "/pets");
   });
 });

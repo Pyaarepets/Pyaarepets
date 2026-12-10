@@ -71,7 +71,6 @@ async function shot(page, name) {
   const stamp = Date.now();
   const email = `e2e.${stamp}@example.com`;
   const password = "Pyaare-E2E-Pass-2026";
-  const changed = "Pyaare-E2E-Changed-2026";
   const reset = "Pyaare-E2E-Reset-2026";
   console.log(`E2E against ${BASE} with ${email}`);
 
@@ -153,12 +152,8 @@ async function shot(page, name) {
       if ((await page.getByLabel("Preferred language").inputValue()) !== "gu") throw new Error("language not persisted");
     });
 
-    await check("change password with the current one", async () => {
-      await page.getByLabel("Current password").fill(password);
-      await page.getByLabel("New password", { exact: true }).fill(changed);
-      await page.getByLabel("Confirm new password").fill(changed);
-      await page.getByRole("button", { name: "Change password" }).click();
-      await page.getByText("Password changed.").waitFor();
+    await check("profile has no password card (passwords change with Forgot password)", async () => {
+      if (await page.getByLabel("New password", { exact: true }).count()) throw new Error("password card still shown");
       await shot(page, "04-profile");
     });
 
@@ -199,7 +194,7 @@ async function shot(page, name) {
       await page.getByLabel("Password", { exact: true }).fill("wrong-password-123");
       await page.getByRole("button", { name: "Log in" }).click();
       await page.getByText("Incorrect email or password.").waitFor();
-      await page.getByLabel("Password", { exact: true }).fill(changed);
+      await page.getByLabel("Password", { exact: true }).fill(password);
       await page.getByRole("button", { name: "Log in" }).click();
       await page.waitForURL(/\/home$/);
       await page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ }).waitFor();

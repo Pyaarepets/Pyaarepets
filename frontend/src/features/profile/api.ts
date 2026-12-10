@@ -31,7 +31,6 @@ export type Profile = {
   state: string | null;
   pincode: string | null;
   profile_image: string | null;
-  has_password: boolean;
   notify_reminders: boolean;
   notify_enquiries: boolean;
   /** Active pets, their health records, and the sign-up date (for the Account page). */
@@ -51,12 +50,10 @@ export const PROFILE_METHODS = {
   getAccount: `${M}get_account`,
   getProfile: `${M}get_my_profile`,
   updateProfile: `${M}update_my_profile`,
-  setPassword: `${M}set_password`,
   completeSetup: `${M}complete_setup`,
 } as const;
 
 export const useAccount = (enabled = true) => useGetMethod<Account>(PROFILE_METHODS.getAccount, undefined, enabled);
 export const useMyProfile = (enabled = true) => useGetMethod<Profile>(PROFILE_METHODS.getProfile, undefined, enabled);
 export const useUpdateProfile = () => usePostMethod<Profile>(PROFILE_METHODS.updateProfile);
-export const useSetPassword = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.setPassword);
 export const useCompleteSetup = () => usePostMethod<Account>(PROFILE_METHODS.completeSetup);

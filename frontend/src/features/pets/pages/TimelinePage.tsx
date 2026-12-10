@@ -5,12 +5,12 @@ import { Disclaimer } from "@/components/Disclaimer";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Loading, Tabs } from "@/components/ui";
-import { usePet, useRecords, type RecordType } from "@/features/pets/api";
+import { RECORD_TYPES, usePet, useRecords, type RecordType } from "@/features/pets/api";
 import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 type Filter = "All" | RecordType;
-const FILTERS: Filter[] = ["All", "Vaccination", "Vet Visit", "Weight", "Deworming", "Medication"];
+const FILTERS: Filter[] = ["All", ...RECORD_TYPES];
 
 const monthOf = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 
@@ -21,6 +21,8 @@ export default function TimelinePage() {
   const [filter, setFilter] = useState<Filter>("All");
   const { data: pet } = usePet(id);
   const { data: records, error } = useRecords(id, filter === "All" ? undefined : filter);
+  // Adding from a filtered view starts the form on that record type.
+  const addTo = `/pets/${id}/records/new${filter === "All" ? "" : `?type=${encodeURIComponent(filter)}`}`;
   // Month heading on the first record of each month (records are newest first).
   const withHeadings = (records ?? []).map((r, i, all) => {
     const month = monthOf(r.record_date);
@@ -35,10 +37,10 @@ export default function TimelinePage() {
         back={`/pets/${id}`}
         action={
           <Link
-            to={`/pets/${id}/records/new`}
+            to={addTo}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-on"
           >
-            <Icon name="plus" className="h-4 w-4" /> Add record
+            <Icon name="plus" className="h-4 w-4" /> Add health record
           </Link>
         }
       />
@@ -52,8 +54,8 @@ export default function TimelinePage() {
             icon="pulse"
             title={filter === "All" ? "No records yet" : `No ${filter.toLowerCase()} records yet`}
             action={
-              <Link to={`/pets/${id}/records/new`} className="font-semibold text-brand-text">
-                Add record
+              <Link to={addTo} className="font-semibold text-brand-text">
+                Add health record
               </Link>
             }
           />

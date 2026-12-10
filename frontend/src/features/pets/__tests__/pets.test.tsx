@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
+import { RECORD_TYPES } from "@/features/pets/api";
 import { addDays, todayISO } from "@/lib/format";
 import { renderWithProviders } from "@/test/render";
 import { data, frappeError, ok, signedInParent } from "@/test/frappe-mock";
@@ -40,18 +41,19 @@ describe("Your pets", () => {
     expect(screen.getByLabelText("Pet name")).toBeRequired();
     expect(screen.queryByLabelText(/Date of birth/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Microchip ID (optional)"), "12-34");
-    await user.type(screen.getByLabelText("Months"), "12");
+    expect(screen.queryByLabelText(/Months/)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Age in years (optional)"), "41");
     await user.type(screen.getByLabelText("Weight in kg (optional)"), "250");
     await user.click(screen.getByRole("button", { name: "Add pet" }));
     expect(screen.getByLabelText("Pet name")).toHaveAccessibleDescription("Add your pet's name (1–40 characters)");
-    expect(screen.getByRole("group", { name: "Age (optional)" })).toHaveAccessibleDescription("Enter 0–40 years and 0–11 months");
+    expect(screen.getByLabelText("Age in years (optional)")).toHaveAccessibleDescription("Enter an age from 0 to 40 years");
     expect(screen.getByLabelText("Weight in kg (optional)")).toHaveAccessibleDescription("Enter a weight between 0.01 and 200 kg");
     expect(api.callsTo("POST Pet")).toHaveLength(0);
 
     await user.type(screen.getByLabelText("Pet name"), " Milo ");
     await user.clear(screen.getByLabelText("Microchip ID (optional)"));
-    await user.type(screen.getByLabelText("Years"), "3");
-    await user.clear(screen.getByLabelText("Months"));
+    await user.clear(screen.getByLabelText("Age in years (optional)"));
+    await user.type(screen.getByLabelText("Age in years (optional)"), "3");
     await user.clear(screen.getByLabelText("Weight in kg (optional)"));
     await user.type(screen.getByLabelText("Weight in kg (optional)"), "29.6");
     await user.selectOptions(await screen.findByLabelText("Breed (optional)"), "Golden Retriever");
@@ -105,7 +107,7 @@ describe("Pet profile", () => {
     await user.click(screen.getByRole("button", { name: "photo" }));
     expect(screen.getByLabelText("Upload photo")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "deworming record" }));
-    expect(await screen.findByRole("heading", { name: "Add record" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Add health record" })).toBeInTheDocument();
   });
 
   it("tapping the photo offers upload new photo and remove photo", async () => {
@@ -195,6 +197,22 @@ describe("Health timeline", () => {
         ["record_type", "=", "Vaccination"],
       ]),
     );
+  });
+
+  it("has a filter for every record type, and adding from a filter starts on that type", async () => {
+    const user = userEvent.setup();
+    signedInParent({ [`GET ${PET_URL}`]: () => data(PET), "GET Pet Health Record": () => data([]) });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/timeline` });
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["All", ...RECORD_TYPES]);
+    await user.click(screen.getByRole("tab", { name: "Vet Visit" }));
+    const [add, emptyAdd] = screen.getAllByRole("link", { name: "Add health record" });
+    expect(emptyAdd).toHaveAttribute("href", add.getAttribute("href"));
+    expect(add).toHaveAttribute("href", `/pets/${PET.name}/records/new?type=Vet%20Visit`);
+    await user.click(add);
+    expect(await screen.findByRole("radio", { name: "Vet Visit" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Vaccination" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getAllByRole("radio")).toHaveLength(RECORD_TYPES.length);
   });
 
   it("shows an empty state", async () => {

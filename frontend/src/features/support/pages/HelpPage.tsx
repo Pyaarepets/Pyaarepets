@@ -96,9 +96,6 @@ export default function HelpPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-ink-muted">
-            Grievance officer for privacy complaints: contact details will be published after legal review.
-          </p>
         </section>
       </PageBody>
     </>

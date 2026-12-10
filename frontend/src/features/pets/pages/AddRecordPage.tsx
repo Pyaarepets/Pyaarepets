@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { Disclaimer } from "@/components/Disclaimer";
 import { ErrorAlert } from "@/components/ErrorAlert";
@@ -21,13 +21,15 @@ const MAX_FILE_MB = 15;
 type Errors = Partial<Record<"title" | "weight" | "date" | "next" | "file", string>>;
 
 export default function AddRecordPage() {
-  usePageTitle("Add record");
+  usePageTitle("Add health record");
   const { pet: id = "" } = useParams();
   const navigate = useNavigate();
   const { data: pet } = usePet(id);
   const { create, loading, error } = useRecordActions();
   const upload = useUpload();
-  const [type, setType] = useState<RecordType>("Vaccination");
+  const [params] = useSearchParams();
+  const asked = params.get("type") as RecordType | null;
+  const [type, setType] = useState<RecordType>(asked && RECORD_TYPES.includes(asked) ? asked : "Vaccination");
   const [title, setTitle] = useState("");
   const [weight, setWeight] = useState("");
   const [date, setDate] = useState(todayISO());
@@ -78,14 +80,14 @@ export default function AddRecordPage() {
   const count = Object.keys(errors).length;
   return (
     <>
-      <TopBar title="Add record" subtitle={pet ? `For ${pet.pet_name}` : undefined} back={`/pets/${id}/timeline`} />
+      <TopBar title="Add health record" subtitle={pet ? `For ${pet.pet_name}` : undefined} back={`/pets/${id}/timeline`} />
       <PageBody>
         <Card>
           <form noValidate onSubmit={submit} className="space-y-5">
             {count > 0 && <Alert>Please fix {count} field{count > 1 ? "s" : ""}.</Alert>}
             <div>
-              <p className="mb-2 text-sm font-medium">Type</p>
-              <ChipGroup label="Type" options={RECORD_TYPES} value={type} onChange={setType} />
+              <p className="mb-2 text-sm font-medium">Record type</p>
+              <ChipGroup label="Record type" options={RECORD_TYPES} value={type} onChange={setType} />
             </div>
             {isWeight ? (
               <TextField label="Weight (kg)" inputMode="decimal" placeholder="e.g. 29.6" value={weight} onChange={(e) => setWeight(e.target.value)} error={errors.weight} />

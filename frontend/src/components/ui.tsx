@@ -207,7 +207,7 @@ export function SelectField({ label, hint, error, options, placeholder, classNam
         id={selectId}
         aria-invalid={!!error || undefined}
         aria-describedby={error ? `${selectId}-error` : hint ? `${selectId}-hint` : undefined}
-        className={cx(CONTROL, "h-11", controlState(error))}
+        className={cx(CONTROL, "h-11 pr-10", controlState(error))}
         {...rest}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
@@ -315,7 +315,7 @@ export function Tabs<T extends string>({
           aria-selected={t.value === value}
           onClick={() => onChange(t.value)}
           className={cx(
-            "h-9 min-w-fit flex-1 rounded-lg px-3.5 text-sm font-semibold transition",
+            "h-9 min-w-fit flex-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold transition",
             t.value === value ? "bg-card text-ink shadow-card" : "text-ink-muted hover:text-ink",
           )}
         >

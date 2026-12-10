@@ -1,13 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { PROFILE_METHODS, useMyProfile, useSetPassword, useUpdateProfile } from "@/features/profile/api";
+import { PROFILE_METHODS, useMyProfile, useUpdateProfile } from "@/features/profile/api";
 import { mockFrappe, ok } from "@/test/frappe-mock";
 import { FrappeWrapper as wrapper } from "@/test/hooks";
 
 describe("profile API hooks call the documented Frappe methods (docs/08)", () => {
   it.each([
     ["useUpdateProfile", useUpdateProfile, PROFILE_METHODS.updateProfile, { city: "Surat" }],
-    ["useSetPassword", useSetPassword, PROFILE_METHODS.setPassword, { new_password: "new-pass-1" }],
   ] as const)("%s POSTs to its method", async (_name, hook, method, params) => {
     const m = mockFrappe({ [method]: () => ok({ done: true }) });
     const { result } = renderHook(() => hook(), { wrapper });
