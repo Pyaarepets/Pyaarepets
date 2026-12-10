@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/App";
 import { TERMS_SECTIONS } from "@/features/legal/terms-content";
 import { renderWithProviders } from "@/test/render";
@@ -26,6 +27,21 @@ describe("routes served by Frappe at pyaarepets.com", () => {
     expect(screen.getByRole("link", { name: "+91 9327382503" })).toHaveAttribute("href", "tel:+919327382503");
     expect(screen.getByRole("link", { name: "20. Contact Us" })).toHaveAttribute("href", "#section-contact");
     expect(document.title).toBe("Terms & Conditions · PyaarePets");
+  });
+
+  it("terms page has contents, a section dropdown for phones, reading time and print", async () => {
+    const user = userEvent.setup();
+    at("/terms");
+    expect(screen.getByText(/^20 sections · about \d+ min read$/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1. About PyaarePets" })).toHaveAttribute("href", "#section-1");
+    expect(screen.getByRole("navigation", { name: "Legal" })).toHaveTextContent("TermsPrivacyHelp");
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    await user.selectOptions(screen.getByLabelText("Jump to section"), "section-9");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    await user.click(screen.getByRole("button", { name: "Print or save as PDF" }));
+    expect(print).toHaveBeenCalledTimes(1);
   });
 
   it("privacy placeholder renders until the policy text is supplied", () => {

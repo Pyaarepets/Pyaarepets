@@ -55,3 +55,26 @@ class IntegrationTestPetHealthRecord(IntegrationTestCase):
 		self.assertEqual(frappe.get_list("Pet Health Record", pluck="name"), [])
 		with self.assertRaises(frappe.PermissionError):
 			frappe.get_doc("Pet Health Record", record).check_permission("read")
+
+	def test_condition_has_status_and_no_next_due(self):
+		pet = make_pet(make_pet_parent())
+		allergy = make_record(
+			pet,
+			record_type="Allergy / Condition",
+			title="Chicken protein",
+			next_due_date=add_days(today(), 30),
+			remind_on_due=1,
+		)
+		values = frappe.db.get_value(
+			"Pet Health Record", allergy, ["condition_status", "next_due_date", "remind_on_due"], as_dict=True
+		)
+		self.assertEqual(
+			(values.condition_status, values.next_due_date, values.remind_on_due), ("Ongoing", None, 0)
+		)
+		self.assertFalse(frappe.db.exists("Pet Reminder", {"health_record": allergy}))
+		resolved = make_record(
+			pet, record_type="Allergy / Condition", title="Ear infection", condition_status="Resolved"
+		)
+		self.assertEqual(frappe.db.get_value("Pet Health Record", resolved, "condition_status"), "Resolved")
+		vaccine = make_record(pet, condition_status="Ongoing")
+		self.assertFalse(frappe.db.get_value("Pet Health Record", vaccine, "condition_status"))

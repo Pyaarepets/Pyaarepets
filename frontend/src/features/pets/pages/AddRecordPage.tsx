@@ -4,7 +4,8 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { Disclaimer } from "@/components/Disclaimer";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, ChipGroup, FileButton, Switch, TextField } from "@/components/ui";
-import { RECORD_TYPES, usePet, useRecordActions, type RecordType } from "@/features/pets/api";
+import { CONDITION_STATUSES, RECORD_TYPES, usePet, useRecordActions, type ConditionStatus, type RecordType } from "@/features/pets/api";
+import { CONDITION } from "@/features/pets/records";
 import { todayISO } from "@/lib/format";
 import { useUpload } from "@/lib/frappe";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -14,7 +15,7 @@ const TITLE_LABEL: Partial<Record<RecordType, string>> = {
   Deworming: "Product",
   Medication: "Medicine",
   "Vet Visit": "Reason for visit",
-  "Allergy / Condition": "Allergy or condition",
+  [CONDITION]: "Allergy or condition",
 };
 const MAX_FILE_MB = 15;
 
@@ -36,9 +37,13 @@ export default function AddRecordPage() {
   const [clinic, setClinic] = useState("");
   const [remind, setRemind] = useState(true);
   const [next, setNext] = useState("");
+  const [status, setStatus] = useState<ConditionStatus>("Ongoing");
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const isWeight = type === "Weight";
+  const isCondition = type === CONDITION;
+  // Weights and conditions have no "next due" date.
+  const hasNextDue = !isWeight && !isCondition;
 
   function validate(): Errors {
     const found: Errors = {};
@@ -47,7 +52,7 @@ export default function AddRecordPage() {
     if (isWeight && !(kg > 0 && kg <= 200)) found.weight = "Enter a weight between 0.01 and 200 kg";
     if (!date) found.date = "Choose a date";
     else if (date > todayISO()) found.date = "The date can't be in the future";
-    if (next && next <= date) found.next = "Next due must be after the record date";
+    if (hasNextDue && next && next <= date) found.next = "Next due must be after the record date";
     if (file && file.size > MAX_FILE_MB * 1024 * 1024) found.file = `Files can be up to ${MAX_FILE_MB} MB`;
     return found;
   }
@@ -65,8 +70,9 @@ export default function AddRecordPage() {
         record_date: date,
         weight_kg: isWeight ? Number(weight) : null,
         clinic_or_vet: clinic.trim() || null,
-        next_due_date: isWeight ? null : next || null,
-        remind_on_due: !isWeight && remind && next ? 1 : 0,
+        next_due_date: hasNextDue ? next || null : null,
+        remind_on_due: hasNextDue && remind && next ? 1 : 0,
+        condition_status: isCondition ? status : null,
       });
       if (file) {
         await upload.upload(file, { doctype: "Pet Health Record", docname: record.name, fieldname: "attachment", isPrivate: true });
@@ -80,7 +86,7 @@ export default function AddRecordPage() {
   const count = Object.keys(errors).length;
   return (
     <>
-      <TopBar title="Add health record" subtitle={pet ? `For ${pet.pet_name}` : undefined} back={`/pets/${id}/timeline`} />
+      <TopBar title="Add health record" subtitle={pet ? `For ${pet.pet_name}` : undefined} back={`/pets/${id}`} />
       <PageBody>
         <Card>
           <form noValidate onSubmit={submit} className="space-y-5">
@@ -95,10 +101,27 @@ export default function AddRecordPage() {
               <TextField label={TITLE_LABEL[type] ?? "Title"} value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} error={errors.title} />
             )}
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField label="Date" type="date" max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
+              <TextField
+                label={isCondition ? "Diagnosed on" : "Date"}
+                hint={isCondition ? "The date a vet confirmed it, or when you first noticed it." : undefined}
+                type="date"
+                max={todayISO()}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                error={errors.date}
+              />
               <TextField label="Clinic or vet (optional)" value={clinic} maxLength={100} onChange={(e) => setClinic(e.target.value)} />
             </div>
-            {!isWeight && (
+            {isCondition && (
+              <div>
+                <p className="mb-2 text-sm font-medium">Status</p>
+                <ChipGroup label="Status" options={CONDITION_STATUSES} value={status} onChange={setStatus} />
+                <p className="mt-2 text-sm text-ink-muted">
+                  Allergies and conditions have no next due date. They stay on {pet?.pet_name ?? "your pet"}&apos;s timeline, and on a shared passport if you choose, with their status.
+                </p>
+              </div>
+            )}
+            {hasNextDue && (
               <div className="rounded-lg border border-line p-4">
                 <TextField label="Next due (optional)" type="date" min={date} value={next} onChange={(e) => setNext(e.target.value)} error={errors.next} />
                 <Switch label="Remind me before it's due" description="In-app and email, 7 days and 1 day before" checked={remind} onChange={setRemind} />

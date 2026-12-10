@@ -28,6 +28,14 @@ const PATHS = {
   more: "M5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
   edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  syringe: "M18 2l4 4M15 5l4 4M17 7l-9.5 9.5L4 20m3.5-3.5L4 13l9.5-9.5 3.5 3.5M9 11l2 2M12 8l2 2",
+  pill: "M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7zM7 10l7 7",
+  stethoscope: "M5 3v6a5 5 0 0 0 10 0V3M10 14v2a5 5 0 0 0 10 0v-2m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  scale: "M4 20h16M12 4v16M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zm14 0-3 6a3 3 0 0 0 6 0z",
+  image: "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+  star: "M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z",
+  print: "M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z",
+  up: "M6 15l6-6 6 6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

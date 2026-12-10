@@ -30,6 +30,8 @@ export default function RemindersPage() {
   return (
     <>
       <TopBar
+        band
+        eyebrow="Care schedule"
         title="Reminders"
         subtitle="All pets"
         action={

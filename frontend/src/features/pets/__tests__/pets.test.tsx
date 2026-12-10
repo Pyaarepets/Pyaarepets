@@ -13,13 +13,31 @@ const BREEDS = [{ name: "Golden Retriever", species: "Dog" }];
 
 describe("Your pets", () => {
   it("lists all the parent's pets over REST (no archive filter)", async () => {
-    const api = signedInParent({ "GET Pet": () => data([PET]) });
+    const api = signedInParent({ "GET Pet": () => data([PET]), "GET Pet Reminder": () => data([]) });
     renderWithProviders(<AppRoutes />, { route: "/pets" });
-    expect(await screen.findByText("1 pet · private to you")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Milo/ })).toHaveTextContent("Golden Retriever · Male");
+    expect(await screen.findByText("1 pet · records stay private to you")).toBeInTheDocument();
+    expect(screen.getByText("Your family")).toBeInTheDocument();
+    const card = screen.getByRole("link", { name: /Milo/ });
+    expect(card).toHaveTextContent("Golden Retriever · Male");
+    expect(card).toHaveTextContent("29.6 kg");
+    expect(card).toHaveTextContent("Profile 62% · add photo");
     const query = api.callsTo("GET Pet")[0].data;
     expect(String(query.filters ?? "")).not.toContain("status");
     expect(String(query.fields)).not.toContain("status");
+  });
+
+  it("each card says what's next: the soonest reminder, else what's missing, else all up to date", async () => {
+    const complete = { ...PET, name: "PET-2", pet_name: "Luna", completeness: 100, missing_details: null };
+    const third = { ...PET, name: "PET-3", pet_name: "Coco" };
+    signedInParent({
+      "GET Pet": () => data([PET, complete, third]),
+      "GET Pet Reminder": () => data([REMINDER, { ...REMINDER, name: "REM-2", title: "Later one" }]),
+    });
+    renderWithProviders(<AppRoutes />, { route: "/pets" });
+    expect(await screen.findByRole("link", { name: /Milo/ })).toHaveTextContent("Rabies booster · in 6 days");
+    expect(screen.getByRole("link", { name: /Milo/ })).not.toHaveTextContent("Later one");
+    expect(screen.getByRole("link", { name: /Luna/ })).toHaveTextContent("All care up to date");
+    expect(screen.getByRole("link", { name: /Coco/ })).toHaveTextContent("Profile 62% · add photo");
   });
 
   it("validates, then creates the pet with a breed for its species and opens its profile", async () => {
@@ -34,7 +52,8 @@ describe("Your pets", () => {
       [`PUT ${PET_URL}`]: () => data({ ...PET, photo: "/files/milo.jpg" }),
     });
     renderWithProviders(<AppRoutes />, { route: "/pets" });
-    await user.click(await screen.findByRole("button", { name: "Add a pet" }));
+    await user.click(await screen.findByRole("button", { name: "Add pet" }));
+    expect(await screen.findByRole("dialog", { name: "Add a pet" })).toBeInTheDocument();
     expect(screen.getByText("Photo (optional)")).toBeInTheDocument();
     await user.upload(screen.getByLabelText("Upload photo"), new File(["x"], "milo.jpg", { type: "image/jpeg" }));
     expect(screen.getByLabelText("Change photo")).toBeInTheDocument();
@@ -44,7 +63,7 @@ describe("Your pets", () => {
     expect(screen.queryByLabelText(/Months/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Age in years (optional)"), "41");
     await user.type(screen.getByLabelText("Weight in kg (optional)"), "250");
-    await user.click(screen.getByRole("button", { name: "Add pet" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add pet" }));
     expect(screen.getByLabelText("Pet name")).toHaveAccessibleDescription("Add your pet's name (1–40 characters)");
     expect(screen.getByLabelText("Age in years (optional)")).toHaveAccessibleDescription("Enter an age from 0 to 40 years");
     expect(screen.getByLabelText("Weight in kg (optional)")).toHaveAccessibleDescription("Enter a weight between 0.01 and 200 kg");
@@ -58,7 +77,7 @@ describe("Your pets", () => {
     await user.type(screen.getByLabelText("Weight in kg (optional)"), "29.6");
     await user.selectOptions(await screen.findByLabelText("Breed (optional)"), "Golden Retriever");
     await user.selectOptions(screen.getByLabelText("Sex"), "Male");
-    await user.click(screen.getByRole("button", { name: "Add pet" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add pet" }));
     await waitFor(() => expect(api.callsTo("POST Pet")).toHaveLength(1));
     expect(api.callsTo("POST Pet")[0].data).toMatchObject({
       pet_name: "Milo",
@@ -72,7 +91,7 @@ describe("Your pets", () => {
     await waitFor(() =>
       expect(api.callsTo("POST Pet Health Record")[0]?.data).toMatchObject({ pet: PET.name, record_type: "Weight", weight_kg: 29.6 }),
     );
-    expect(await screen.findByText("Profile 62% complete")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Milo" })).toBeInTheDocument();
     expect(api.callsTo("upload_file")).toHaveLength(1);
     expect(api.callsTo(`PUT ${PET_URL}`)[0].data).toEqual({ photo: "/files/milo.jpg" });
   });
@@ -86,42 +105,128 @@ describe("Your pets", () => {
     });
     renderWithProviders(<AppRoutes />, { route: "/pets?add=1" });
     await user.type(await screen.findByLabelText("Pet name"), "Milo");
-    await user.click(screen.getByRole("button", { name: "Add pet" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Add a pet" })).getByRole("button", { name: "Add pet" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Only Pet Parents can add pets.");
   });
 });
 
 describe("Pet profile", () => {
-  it("shows profile completeness with a bar and links to add what's missing", async () => {
+  it("shows the pet with stats, actions, upcoming care, a timeline preview and links to add what's missing", async () => {
     const user = userEvent.setup();
-    signedInParent({ [`GET ${PET_URL}`]: () => data(PET), "GET Breed": () => data(BREEDS) });
+    const records = [
+      { name: "HR-4", record_type: "Weight", title: "Weight", record_date: "2026-11-02", weight_kg: 29.6 },
+      { name: "HR-3", record_type: "Vet Visit", title: "Ear check", record_date: "2026-10-01" },
+      { name: "HR-2", record_type: "Vaccination", title: "Rabies", record_date: "2026-09-01" },
+      { name: "HR-1", record_type: "Deworming", title: "Drontal", record_date: "2026-08-01" },
+    ];
+    const api = signedInParent({
+      [`GET ${PET_URL}`]: () => data(PET),
+      "GET Breed": () => data(BREEDS),
+      "GET File": () => data([]),
+      "GET Pet Health Record": () => data(records),
+      "GET Pet Reminder": () => data([REMINDER]),
+    });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
-    expect(await screen.findByText("Profile 62% complete")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: "Profile complete" })).toHaveAttribute("aria-valuenow", "62");
-    expect(screen.getByText(/29.6 kg/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Health timeline" })).toHaveAttribute("href", `/pets/${PET.name}/timeline`);
-    expect(screen.getByRole("link", { name: "Digital passport" })).toHaveAttribute("href", `/pets/${PET.name}/passport`);
-    expect(screen.queryByRole("link", { name: "Documents" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Change photo" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Milo" })).toBeInTheDocument();
+    expect(await screen.findByText("4")).toBeInTheDocument();
+    expect(screen.getByText("62%")).toBeInTheDocument();
+    expect(screen.getAllByText("29.6 kg")).toHaveLength(2); // the Weight stat and the latest weigh-in
+    expect(screen.getByRole("link", { name: "Add health record" })).toHaveAttribute("href", `/pets/${PET.name}/records/new`);
+    expect(screen.getByRole("link", { name: "Share passport" })).toHaveAttribute("href", `/pets/${PET.name}/share`);
+    expect(screen.getByRole("link", { name: "View digital passport" })).toHaveAttribute("href", `/pets/${PET.name}/passport`);
+    // Upcoming care: this pet's open reminders, soonest first.
+    expect(screen.getByText("Rabies booster")).toBeInTheDocument();
+    expect(JSON.parse(api.callsTo("GET Pet Reminder")[0].data.filters as string)).toEqual([
+      ["status", "!=", "Done"],
+      ["pet", "=", PET.name],
+    ]);
+    // Timeline preview: the latest three, and a link to all of them.
+    expect(screen.getByText("Ear check")).toBeInTheDocument();
+    expect(screen.queryByText("Drontal")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See all 4" })).toHaveAttribute("href", `/pets/${PET.name}/timeline`);
 
     await user.click(screen.getByRole("button", { name: "photo" }));
-    expect(screen.getByLabelText("Upload photo")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Milo's photos" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(screen.getByRole("button", { name: "deworming record" }));
     expect(await screen.findByRole("heading", { name: "Add health record" })).toBeInTheDocument();
   });
 
-  it("tapping the photo offers upload new photo and remove photo", async () => {
+  it("shows empty upcoming care and timeline with what to do next", async () => {
+    signedInParent({
+      [`GET ${PET_URL}`]: () => data(PET),
+      "GET File": () => data([]),
+      "GET Pet Health Record": () => data([]),
+      "GET Pet Reminder": () => data([]),
+    });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
+    expect(await screen.findByText(/Nothing due\. Add a record with a next due date/)).toBeInTheDocument();
+    expect(await screen.findByText(/No records yet\. Add a vaccine, vet visit or weight to start Milo's timeline\./)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /See all \d/ })).not.toBeInTheDocument();
+  });
+
+  it("photos: adds one (the first becomes the profile photo), sets another as profile and deletes", async () => {
     const user = userEvent.setup();
+    const photos = [
+      { name: "F-2", file_url: "/private/files/play.jpg" },
+      { name: "F-1", file_url: "/files/milo.jpg" },
+    ];
     const withPhoto = { ...PET, photo: "/files/milo.jpg" };
     const api = signedInParent({
       [`GET ${PET_URL}`]: () => data(withPhoto),
       [`PUT ${PET_URL}`]: () => data({ ...withPhoto, photo: null }),
+      "GET File": () => data(photos),
+      "DELETE File/F-1": () => data("ok"),
+      "DELETE File/F-2": () => data("ok"),
+      upload_file: () => ok({ name: "F-3", file_url: "/private/files/new.jpg" }),
+      "pyaarepets.api.pets.set_profile_photo": () => ok({ photo: "/files/play.jpg" }),
     });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
-    await user.click(await screen.findByRole("button", { name: "Photo of Milo" }));
-    expect(screen.getByLabelText("Upload new photo")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Remove photo" }));
-    await waitFor(() => expect(api.callsTo(`PUT ${PET_URL}`)[0]?.data).toEqual({ photo: null }));
+    expect(await screen.findByRole("img", { name: "Milo's profile photo" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "2 photos" }));
+    const sheet = await screen.findByRole("dialog", { name: "Milo's photos" });
+    expect(within(sheet).getByText("Profile photo")).toBeInTheDocument();
+    await user.upload(within(sheet).getByLabelText("Add photo"), new File(["x"], "new.jpg", { type: "image/jpeg" }));
+    await waitFor(() => expect(api.callsTo("upload_file")).toHaveLength(1));
+    // Milo already has a profile photo, so the new one is only added to the gallery.
+    expect(api.callsTo("pyaarepets.api.pets.set_profile_photo")).toHaveLength(0);
+    await user.click(within(sheet).getByRole("button", { name: "Set as profile" }));
+    await waitFor(() =>
+      expect(api.callsTo("pyaarepets.api.pets.set_profile_photo")[0]?.data).toEqual({ pet: PET.name, file: "F-2" }),
+    );
+    // Deleting the profile photo clears it on the pet first.
+    await user.click(within(sheet).getAllByRole("button", { name: "Delete photo" })[1]);
+    await waitFor(() => expect(api.callsTo("DELETE File/F-1")).toHaveLength(1));
+    expect(api.callsTo(`PUT ${PET_URL}`)[0].data).toEqual({ photo: null });
+  });
+
+  it("photos: the first photo added becomes the profile photo, and ten is the limit", async () => {
+    const user = userEvent.setup();
+    const api = signedInParent({
+      [`GET ${PET_URL}`]: () => data(PET),
+      "GET File": () => data([]),
+      upload_file: () => ok({ name: "F-1", file_url: "/private/files/milo.jpg" }),
+      "pyaarepets.api.pets.set_profile_photo": () => ok({ photo: "/files/milo.jpg" }),
+    });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
+    await user.click(await screen.findByRole("button", { name: "Add photos" }));
+    const sheet = await screen.findByRole("dialog", { name: "Milo's photos" });
+    await user.upload(within(sheet).getByLabelText("Add photo"), new File(["x"], "milo.jpg", { type: "image/jpeg" }));
+    await waitFor(() =>
+      expect(api.callsTo("pyaarepets.api.pets.set_profile_photo")[0]?.data).toEqual({ pet: PET.name, file: "F-1" }),
+    );
+    expect(api.callsTo("upload_file")).toHaveLength(1);
+  });
+
+  it("photos: with ten photos it asks to delete one first", async () => {
+    const user = userEvent.setup();
+    const ten = Array.from({ length: 10 }, (_, i) => ({ name: `F-${i}`, file_url: `/private/files/${i}.jpg` }));
+    signedInParent({ [`GET ${PET_URL}`]: () => data(PET), "GET File": () => data(ten) });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
+    await user.click(await screen.findByRole("button", { name: "Manage" }));
+    const sheet = await screen.findByRole("dialog", { name: "Milo's photos" });
+    expect(within(sheet).getByText("You have 10 photos. Delete one to add another.")).toBeInTheDocument();
+    expect(within(sheet).queryByLabelText("Add photo")).not.toBeInTheDocument();
   });
 
   it("offers only Edit and Delete in the ⋯ menu, and deletes after showing everything that goes with the pet", async () => {
@@ -134,8 +239,7 @@ describe("Pet profile", () => {
       "GET Pet": () => data([]),
     });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
-    expect(await screen.findByText("Profile 62% complete")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Manage" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Milo" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Edit details", "Delete pet"]);
     expect(screen.queryByText(/archive/i)).not.toBeInTheDocument();
@@ -187,7 +291,8 @@ describe("Health timeline", () => {
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/timeline` });
     expect(await screen.findByRole("heading", { name: "November 2026" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "December 2025" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Weight · 29.6 kg" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "29.6 kg" })).toBeInTheDocument();
+    expect(screen.getByText("Vaccination · Sample clinic")).toBeInTheDocument();
     expect(screen.getByText(/Next due 7 Dec 2026/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View attachment" })).toHaveAttribute("href", "/private/files/rabies.pdf");
     await user.click(screen.getByRole("tab", { name: "Vaccination" }));
@@ -255,6 +360,40 @@ describe("Add health record", () => {
       weight_kg: null,
     });
     expect(await screen.findByRole("heading", { name: "Health timeline" })).toBeInTheDocument();
+  });
+
+  it("an allergy has a diagnosed date and Ongoing/Resolved status, and no next due date", async () => {
+    const user = userEvent.setup();
+    const api = signedInParent({
+      [`GET ${PET_URL}`]: () => data(PET),
+      "POST Pet Health Record": () => data({ name: "HR-9" }),
+      "GET Pet Health Record": () => data([]),
+    });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/records/new?type=${encodeURIComponent("Allergy / Condition")}` });
+    expect(await screen.findByLabelText("Diagnosed on")).toHaveAccessibleDescription(
+      "The date a vet confirmed it, or when you first noticed it.",
+    );
+    expect(screen.queryByLabelText(/Next due/)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Ongoing" })).toHaveAttribute("aria-checked", "true");
+    await user.type(screen.getByLabelText("Allergy or condition"), "Chicken allergy");
+    await user.click(screen.getByRole("radio", { name: "Resolved" }));
+    await user.click(screen.getByRole("button", { name: "Save record" }));
+    await waitFor(() =>
+      expect(api.callsTo("POST Pet Health Record")[0]?.data).toMatchObject({
+        record_type: "Allergy / Condition",
+        title: "Chicken allergy",
+        condition_status: "Resolved",
+        next_due_date: null,
+        remind_on_due: 0,
+      }),
+    );
+  });
+
+  it("the timeline shows an allergy's diagnosed date and status", async () => {
+    const allergy = { name: "HR-5", record_type: "Allergy / Condition", title: "Chicken allergy", record_date: "2026-10-05", condition_status: "Ongoing" };
+    signedInParent({ [`GET ${PET_URL}`]: () => data(PET), "GET Pet Health Record": () => data([allergy]) });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/timeline` });
+    expect(await screen.findByText("Diagnosed 5 Oct 2026 · Ongoing")).toBeInTheDocument();
   });
 
   it("attaches a file to the new record", async () => {

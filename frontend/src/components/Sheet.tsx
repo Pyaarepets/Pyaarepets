@@ -33,7 +33,7 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-md rounded-t-2xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift outline-none sm:rounded-2xl"
+        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift outline-none sm:rounded-2xl"
       >
         <span aria-hidden="true" className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-line sm:hidden" />
         <h2 id={titleId} className="text-lg font-semibold">

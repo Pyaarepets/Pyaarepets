@@ -184,6 +184,12 @@ has_permission = {
 # 	}
 # }
 
+doc_events = {
+	"File": {
+		"before_insert": "pyaarepets.services.pet_photos.validate_pet_photo",
+	},
+}
+
 # Scheduled Tasks
 # ---------------
 

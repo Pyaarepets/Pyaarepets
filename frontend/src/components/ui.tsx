@@ -8,38 +8,42 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 
+import { Link, type LinkProps } from "react-router-dom";
 import { Icon, type IconName } from "@/components/Icon";
 import { cx } from "@/lib/cx";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
+  variant?: Variant;
   loading?: boolean;
   full?: boolean;
 };
 
+type Variant = "primary" | "secondary" | "ghost" | "danger";
+
+const buttonClass = (variant: Variant, full?: boolean, className?: string) =>
+  cx(
+    "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition",
+    "disabled:cursor-not-allowed disabled:opacity-60",
+    variant === "primary" && "bg-brand text-brand-on shadow-sm hover:bg-brand-deep active:bg-brand-deep",
+    variant === "secondary" && "border border-line bg-card text-ink hover:border-line-strong hover:bg-sunken",
+    variant === "ghost" && "text-brand-text hover:bg-brand-tint",
+    variant === "danger" && "border border-danger/40 bg-card text-danger hover:bg-danger-tint",
+    full && "w-full",
+    className,
+  );
+
 export function Button({ variant = "primary", loading, full, className, children, disabled, ...rest }: ButtonProps) {
   return (
-    <button
-      {...rest}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className={cx(
-        "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition",
-        "disabled:cursor-not-allowed disabled:opacity-60",
-        variant === "primary" &&
-          "bg-brand text-brand-on shadow-sm hover:bg-brand-deep active:bg-brand-deep",
-        variant === "secondary" &&
-          "border border-line bg-card text-ink hover:border-line-strong hover:bg-sunken",
-        variant === "ghost" && "text-brand-text hover:bg-brand-tint",
-        variant === "danger" && "border border-danger/40 bg-card text-danger hover:bg-danger-tint",
-        full && "w-full",
-        className,
-      )}
-    >
+    <button {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClass(variant, full, className)}>
       {loading && <Spinner />}
       {children}
     </button>
   );
+}
+
+/** A router link that looks like a Button. */
+export function ButtonLink({ variant = "primary", full, className, ...rest }: LinkProps & { variant?: Variant; full?: boolean }) {
+  return <Link {...rest} className={buttonClass(variant, full, className)} />;
 }
 
 export function Spinner() {

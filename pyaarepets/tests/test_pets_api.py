@@ -8,6 +8,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from pyaarepets.api import passport, pets
+from pyaarepets.services import pet_photos
 from pyaarepets.tests.utils import (
 	make_master,
 	make_pet,
@@ -93,7 +94,14 @@ class TestPetsRest(IntegrationTestCase):
 		self.assertEqual(home["first_name"], "Asha")
 		self.assertEqual([p["name"] for p in home["pets"]], [pet])
 		self.assertEqual(home["due_reminders"][0]["title"], "Booster")
+		self.assertIsNone(home["due_reminders"][0]["record_type"])
 		self.assertIsNone(home["enquiry_update"])
+
+	def test_home_reminder_carries_its_record_type(self):
+		pet = self.add_pet()["name"]
+		make_record(pet, next_due_date=add_days(today(), 5), remind_on_due=1)
+		frappe.set_user(self.user)
+		self.assertEqual(pets.get_home()["due_reminders"][0]["record_type"], "Vaccination")
 
 	def test_delete_pet_with_records(self):
 		pet = self.add_pet()["name"]
@@ -106,6 +114,64 @@ class TestPetsRest(IntegrationTestCase):
 		frappe.set_user(frappe.db.get_value("Service Provider", make_provider(), "user"))
 		with self.assertRaises(frappe.PermissionError):
 			self.add_pet()
+
+
+def _tiny_png() -> bytes:
+	from io import BytesIO
+
+	from PIL import Image
+
+	buffer = BytesIO()
+	Image.new("RGB", (2, 2), (15, 118, 110)).save(buffer, "PNG")
+	return buffer.getvalue()
+
+
+PNG = _tiny_png()
+
+
+class TestPetPhotos(IntegrationTestCase):
+	def setUp(self):
+		self.user = make_pet_parent(login=True)
+		self.pet = rest_insert({"doctype": "Pet", "pet_name": "Milo", "species": "Dog"})["name"]
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def add_photo(self, pet=None, name="milo.png"):
+		return frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": name,
+				"content": PNG if name.endswith(("png", "jpg")) else b"notes",
+				"attached_to_doctype": "Pet",
+				"attached_to_name": pet or self.pet,
+				"is_private": 1,
+			}
+		).insert()
+
+	def test_only_photos_and_at_most_ten(self):
+		with self.assertRaises(frappe.ValidationError):
+			self.add_photo(name="notes.txt")
+		for i in range(pet_photos.MAX_PHOTOS):
+			self.add_photo(name=f"milo-{i}.png")
+		with self.assertRaises(frappe.ValidationError):
+			self.add_photo(name="one-more.png")
+		listed = rest_list("File", filters={"attached_to_doctype": "Pet", "attached_to_name": self.pet})
+		self.assertEqual(len(listed), pet_photos.MAX_PHOTOS)
+
+	def test_set_profile_photo_makes_it_public(self):
+		photo = self.add_photo()
+		url = pets.set_profile_photo(self.pet, photo.name)["photo"]
+		self.assertFalse(frappe.db.get_value("File", photo.name, "is_private"))
+		self.assertEqual(frappe.db.get_value("Pet", self.pet, "photo"), url)
+
+	def test_cannot_use_another_pets_or_parents_photo(self):
+		other_pet = rest_insert({"doctype": "Pet", "pet_name": "Simba", "species": "Cat"})["name"]
+		with self.assertRaises(frappe.ValidationError):
+			pets.set_profile_photo(self.pet, self.add_photo(pet=other_pet).name)
+		frappe.set_user(make_pet_parent())
+		with self.assertRaises(frappe.PermissionError):
+			pets.set_profile_photo(self.pet, self.add_photo().name)
 
 
 class TestPassportApi(IntegrationTestCase):
@@ -133,6 +199,14 @@ class TestPassportApi(IntegrationTestCase):
 		self.assertNotIn("owner_phone", view)
 		frappe.set_user(self.user)
 		self.assertEqual(passport.get_passport(self.pet)["view_count"], 1)
+
+	def test_shared_allergies_show_their_status(self):
+		info = passport.create_passport_link(self.pet, "7d", share_allergies=1)
+		frappe.set_user("Guest")
+		records = passport.get_public_passport(self.token(info))["records"]
+		self.assertEqual(
+			[(r["title"], r["condition_status"]) for r in records], [("Chicken allergy", "Ongoing")]
+		)
 
 	def test_revoked_unknown_and_malformed_links_look_the_same(self):
 		info = passport.create_passport_link(self.pet, "never", share_allergies=1)

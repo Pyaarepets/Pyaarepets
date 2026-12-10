@@ -20,7 +20,7 @@ export default function EnquiriesPage() {
 
   return (
     <>
-      <TopBar title="Enquiries" subtitle="Messages with providers" />
+      <TopBar band eyebrow="Your requests" title="Enquiries" subtitle="Messages with providers" />
       <PageBody>
         <Tabs<Tab>
           label="Enquiries"

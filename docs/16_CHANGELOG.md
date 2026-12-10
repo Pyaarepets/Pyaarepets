@@ -30,6 +30,14 @@ No application has been released. Versioning starts at the first release (TBD).
 - Health timeline: a filter for every record type (Allergy / Condition and Other were missing), and "Add health record" from a filtered view starts on that type.
 - Every dropdown has the same centred chevron; the Preferred language field uses the shared dropdown.
 
+- Pet profile (redesign approved 2026-12-10): large photo header, stats (weight, records, profile %), "Add health record" and "Share passport" on the pet, photo gallery, upcoming care with record icons, the latest three timeline entries with "See all".
+- Pet photos: up to 10 per pet; one is the profile photo (the first one added, or "Set as profile"); the others stay private.
+- Your pets: header band, Add pet opens in a sheet, each card shows the next reminder, what's missing, or "All care up to date".
+- Home: pet avatars with Add pet; "Add health record" and "Share passport" ask "Which pet?" when there is more than one pet; Due soon; Find care card.
+- Allergy / Condition records: "Diagnosed on" date and Ongoing/Resolved status, no next due date; the status shows on the timeline and on a shared passport.
+- Reminders and timeline entries show an icon for their record type.
+- Terms & Conditions page: contents sidebar (a "Jump to section" dropdown on phones), numbered section cards, reading time, print / save as PDF, back to top. The text is unchanged.
+
 #### Fixed (FEAT-016)
 - Forgot password / sign-up codes failed with "User Guest does not have doctype access … Email Template" when the "PyaarePets Verification Code" Email Template had been deleted or renamed in Desk. The built-in wording is now used and an Error Log entry tells the admin to run `bench migrate`.
 - Error messages: the apps now show only the real error. Frappe's stray permission notes ("does not have doctype access …"), its internal permission wording and server faults (e.g. database errors) become a plain, general message.

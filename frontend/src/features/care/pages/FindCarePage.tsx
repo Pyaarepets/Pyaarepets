@@ -19,7 +19,7 @@ export default function FindCarePage() {
 
   return (
     <>
-      <TopBar title="Find pet care" subtitle="Groomers, vets, boarding and more in Surat" />
+      <TopBar band eyebrow="Surat pilot" title="Find pet care" subtitle="Groomers, vets, boarding and more in Surat" />
       <PageBody>
         <ChipGroup
           label="Category"

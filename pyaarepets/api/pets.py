@@ -3,6 +3,7 @@
 import frappe
 from frappe.utils import add_days, today
 
+from pyaarepets.services import pet_photos
 from pyaarepets.services.accounts import get_my_pet_parent
 
 PET_FIELDS = (
@@ -16,7 +17,17 @@ PET_FIELDS = (
 	"completeness",
 	"latest_weight_kg",
 )
-REMINDER_FIELDS = ("name", "pet", "title", "due_date", "status", "completed_on", "health_record")
+# The linked record's type picks the reminder's icon in the app.
+REMINDER_FIELDS = (
+	"name",
+	"pet",
+	"title",
+	"due_date",
+	"status",
+	"completed_on",
+	"health_record",
+	"health_record.record_type as record_type",
+)
 DUE_SOON_DAYS = 30
 
 
@@ -65,3 +76,9 @@ def get_delete_summary(pet: str):
 		),
 		"enquiries": frappe.db.count("Service Enquiry", {"pet": pet}),
 	}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_profile_photo(pet: str, file: str):
+	"""Use one of the pet's photos as its profile photo."""
+	return {"photo": pet_photos.set_profile_photo(pet, file)}
