@@ -39,6 +39,7 @@ No application has been released. Versioning starts at the first release (TBD).
 - Terms & Conditions page: contents sidebar (a "Jump to section" dropdown on phones), numbered section cards, reading time, print / save as PDF, back to top. The text is unchanged.
 
 #### Fixed (FEAT-016)
+- Deleting a user in Desk failed with "SAVEPOINT process_linked_doc does not exist" when they had a Pet Parent profile. Deleting a user now deletes their Pet Parent profile and all their pet data (D-049); businesses keep their enquiries, shown as "Deleted account".
 - Forgot password / sign-up codes failed with "User Guest does not have doctype access … Email Template" when the "PyaarePets Verification Code" Email Template had been deleted or renamed in Desk. The built-in wording is now used and an Error Log entry tells the admin to run `bench migrate`.
 - Error messages: the apps now show only the real error. Frappe's stray permission notes ("does not have doctype access …"), its internal permission wording and server faults (e.g. database errors) become a plain, general message.
 
