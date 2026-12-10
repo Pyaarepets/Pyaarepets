@@ -60,6 +60,12 @@ def require_login() -> str:
 	return frappe.session.user
 
 
+def delete_pet_parent(doc, method=None):
+	"""User on_trash: deleting a user deletes their Pet Parent profile and all their pet data."""
+	if name := frappe.db.get_value("Pet Parent", {"user": doc.name}, "name"):
+		frappe.delete_doc("Pet Parent", name)
+
+
 def get_my_pet_parent():
 	name = frappe.db.get_value(PET_PARENT_DOCTYPE, {"user": require_login()}, "name")
 	if not name:
