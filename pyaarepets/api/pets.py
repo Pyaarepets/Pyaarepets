@@ -13,7 +13,6 @@ PET_FIELDS = (
 	"sex",
 	"date_of_birth",
 	"photo",
-	"status",
 	"completeness",
 	"latest_weight_kg",
 )
@@ -34,9 +33,7 @@ def get_home():
 	return {
 		"first_name": parent.full_name.split()[0],
 		"city": parent.city,
-		"pets": frappe.get_list(
-			"Pet", filters={"status": "Active"}, fields=list(PET_FIELDS), order_by="creation asc"
-		),
+		"pets": frappe.get_list("Pet", fields=list(PET_FIELDS), order_by="creation asc"),
 		"due_reminders": frappe.get_list(
 			"Pet Reminder",
 			filters={"status": ("!=", "Done"), "due_date": ("<=", add_days(today(), DUE_SOON_DAYS))},

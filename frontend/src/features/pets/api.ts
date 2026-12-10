@@ -24,7 +24,6 @@ export type Pet = {
   date_of_birth: string | null;
   microchip_id: string | null;
   photo: string | null;
-  status: "Active" | "Archived";
   completeness: number;
   missing_details: string | null;
   latest_weight_kg: number;
@@ -65,15 +64,13 @@ const PET_FIELDS: (keyof Pet)[] = [
   "sex",
   "date_of_birth",
   "photo",
-  "status",
   "completeness",
 ];
 const ALL = 500;
 
-export const usePets = (includeArchived = false) =>
+export const usePets = () =>
   useDocList<Pet>("Pet", {
     fields: PET_FIELDS,
-    filters: includeArchived ? [] : [["status", "=", "Active"]],
     orderBy: { field: "creation", order: "asc" },
     limit: ALL,
   });

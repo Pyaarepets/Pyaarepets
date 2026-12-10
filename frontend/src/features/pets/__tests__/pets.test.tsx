@@ -11,12 +11,14 @@ const PET_URL = `Pet/${PET.name}`;
 const BREEDS = [{ name: "Golden Retriever", species: "Dog" }];
 
 describe("Your pets", () => {
-  it("lists active pets over REST", async () => {
+  it("lists all the parent's pets over REST (no archive filter)", async () => {
     const api = signedInParent({ "GET Pet": () => data([PET]) });
     renderWithProviders(<AppRoutes />, { route: "/pets" });
     expect(await screen.findByText("1 pet · private to you")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Milo/ })).toHaveTextContent("Golden Retriever · Male");
-    expect(JSON.parse(api.callsTo("GET Pet")[0].data.filters as string)).toEqual([["status", "=", "Active"]]);
+    const query = api.callsTo("GET Pet")[0].data;
+    expect(String(query.filters ?? "")).not.toContain("status");
+    expect(String(query.fields)).not.toContain("status");
   });
 
   it("validates, then creates the pet with a breed for its species and opens its profile", async () => {
@@ -120,11 +122,10 @@ describe("Pet profile", () => {
     await waitFor(() => expect(api.callsTo(`PUT ${PET_URL}`)[0]?.data).toEqual({ photo: null }));
   });
 
-  it("archives from the ⋯ menu, and deletes after showing everything that goes with the pet", async () => {
+  it("offers only Edit and Delete in the ⋯ menu, and deletes after showing everything that goes with the pet", async () => {
     const user = userEvent.setup();
     const api = signedInParent({
       [`GET ${PET_URL}`]: () => data(PET),
-      [`PUT ${PET_URL}`]: () => data({ ...PET, status: "Archived" }),
       [`DELETE ${PET_URL}`]: () => data("ok"),
       "pyaarepets.api.pets.get_delete_summary": () =>
         ok({ records: 4, reminders: 1, passport_links: 0, files: 3, enquiries: 1 }),
@@ -134,9 +135,8 @@ describe("Pet profile", () => {
     expect(await screen.findByText("Profile 62% complete")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Manage" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "More actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Archive" }));
-    await waitFor(() => expect(api.callsTo(`PUT ${PET_URL}`)[0]?.data).toEqual({ status: "Archived" }));
-    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Edit details", "Delete pet"]);
+    expect(screen.queryByText(/archive/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "Delete pet" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete Milo?" });
     for (const item of ["4 health records", "1 reminder", "3 files"]) {

@@ -31,7 +31,7 @@ def serialize(doc) -> dict:
 	for field in ("email_verified", "notify_reminders", "notify_enquiries"):
 		data[field] = bool(doc.get(field))
 	data["has_password"] = accounts.has_password(doc.user)
-	pets = frappe.get_all("Pet", filters={"pet_parent": doc.name, "status": "Active"}, pluck="name")
+	pets = frappe.get_all("Pet", filters={"pet_parent": doc.name}, pluck="name")
 	data["pets"] = len(pets)
 	data["records"] = frappe.db.count("Pet Health Record", {"pet": ("in", pets)}) if pets else 0
 	data["joined"] = str(getdate(doc.creation))

@@ -27,7 +27,6 @@ const PATHS = {
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-11v6m0-9v.01",
   more: "M5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
   edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
-  archive: "M3 5h18v4H3zM5 9v11h14V9M10 13h4",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
 } as const;
 

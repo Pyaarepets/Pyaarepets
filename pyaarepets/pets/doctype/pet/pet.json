@@ -18,7 +18,6 @@
   "pet_parent",
   "date_of_birth",
   "sterilised",
-  "status",
   "photo",
   "identification_section",
   "microchip_id",
@@ -104,14 +103,6 @@
    "label": "Sterilised"
   },
   {
-   "default": "Active",
-   "fieldname": "status",
-   "fieldtype": "Select",
-   "in_standard_filter": 1,
-   "label": "Status",
-   "options": "Active\nArchived"
-  },
-  {
    "fieldname": "photo",
    "fieldtype": "Attach Image",
    "label": "Photo"
@@ -169,7 +160,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 00:39:21.435576",
+ "modified": "2026-12-10 22:43:54.388488",
  "modified_by": "Administrator",
  "module": "Pets",
  "name": "Pet",

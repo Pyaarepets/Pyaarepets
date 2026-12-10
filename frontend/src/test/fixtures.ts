@@ -10,7 +10,6 @@ export const PET: Pet = {
   date_of_birth: "2023-06-01",
   microchip_id: null,
   photo: null,
-  status: "Active",
   completeness: 62,
   missing_details: "a photo, a microchip ID, a deworming record",
   latest_weight_kg: 29.6,

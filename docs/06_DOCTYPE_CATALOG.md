@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Authoritative list of every Frappe DocType in the PyaarePets app: fields, naming, permissions, and controller logic |
 | **Current status** | Active. 13 DocTypes (8 main + 5 child tables) in 3 modules, built and tested on Frappe 16 (FEAT-009, FEAT-013). |
-| **Last updated** | 2026-12-09 |
+| **Last updated** | 2026-12-10 |
 | **Dependencies** | D-003, D-018 (Frappe 16), D-019 (Pet Parent), [Database Design](05_DATABASE_DESIGN.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md) |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -99,7 +99,7 @@ Master list maintained in Desk. `service_name` (name, unique), `category` (Servi
 
 ### Pet (Pets)
 
-Owner: `pet_parent` (set to the logged-in Pet Parent on insert). Fields: `pet_name` (1–40), `species` (Dog/Cat/Bird/Rabbit/Fish/Other), `breed` (Link Breed, must match the species), `sex` (Unknown/Male/Female), `date_of_birth` (not in future), `sterilised`, `photo` (Attach Image, public file so a passport can show it), `microchip_id` (9–15 letters/digits, private unless shared), `status` (Active/Archived). Stored summary (read-only, recalculated on save and when a health record changes): `completeness`, `missing_details`, `latest_weight_kg`, `latest_weight_on`. Deleting a pet deletes its records, reminders and passport links; a pet with enquiries can only be archived.
+Owner: `pet_parent` (set to the logged-in Pet Parent on insert). Fields: `pet_name` (1–40), `species` (Dog/Cat/Bird/Rabbit/Fish/Other), `breed` (Link Breed, must match the species), `sex` (Unknown/Male/Female), `date_of_birth` (not in future), `sterilised`, `photo` (Attach Image, public file so a passport can show it), `microchip_id` (9–15 letters/digits, private unless shared). No status field: pets can't be archived (D-047). Stored summary (read-only, recalculated on save and when a health record changes): `completeness`, `missing_details`, `latest_weight_kg`, `latest_weight_on`. Deleting a pet deletes its records, reminders and passport links; a pet with enquiries can only be archived.
 
 ### Pet Health Record (Pets)
 

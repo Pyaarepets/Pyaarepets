@@ -5,7 +5,7 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { QuickLink } from "@/components/QuickLink";
 import { Sheet } from "@/components/Sheet";
-import { Button, Card, Loading, Pill } from "@/components/ui";
+import { Button, Card, Loading } from "@/components/ui";
 import { useDeleteSummary, usePet, usePetActions, type Pet } from "@/features/pets/api";
 import { PetForm } from "@/features/pets/components/PetForm";
 import { PetPhoto } from "@/features/pets/components/PetPhoto";
@@ -18,7 +18,6 @@ export default function PetProfilePage() {
   const { pet: id } = useParams();
   const navigate = useNavigate();
   const { data: pet, error } = usePet(id);
-  const { update, loading, error: actionError } = usePetActions();
   const [editing, setEditing] = useState(false);
   const [photoMenu, setPhotoMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -42,25 +41,15 @@ export default function PetProfilePage() {
         subtitle={petSummary(pet)}
         back="/pets"
         action={
-          <PetMenu
-            archived={pet.status === "Archived"}
-            busy={loading}
-            onEdit={() => setEditing(true)}
-            onArchive={() =>
-              update(pet.name, { status: pet.status === "Active" ? "Archived" : "Active" }).catch(() => undefined)
-            }
-            onDelete={() => setConfirmDelete(true)}
-          />
+          <PetMenu onEdit={() => setEditing(true)} onDelete={() => setConfirmDelete(true)} />
         }
       />
       <PageBody>
-        <ErrorAlert error={actionError} />
         <Card className="flex items-start gap-5">
           <PetPhoto pet={pet} open={photoMenu} onOpenChange={setPhotoMenu} />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center justify-between gap-3">
               <p className="font-semibold">Profile {pet.completeness}% complete</p>
-              {pet.status === "Archived" && <Pill>Archived</Pill>}
             </div>
             <div
               role="progressbar"
@@ -137,20 +126,8 @@ function Detail({ term, value }: { term: string; value: string }) {
 
 const MENU_ITEM = "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] hover:bg-sunken disabled:opacity-60";
 
-/** The ⋯ menu: Edit, Archive (or Restore) and Delete. */
-function PetMenu({
-  archived,
-  busy,
-  onEdit,
-  onArchive,
-  onDelete,
-}: {
-  archived: boolean;
-  busy: boolean;
-  onEdit: () => void;
-  onArchive: () => void;
-  onDelete: () => void;
-}) {
+/** The ⋯ menu: Edit and Delete. */
+function PetMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const pick = (action: () => void) => () => {
     setOpen(false);
@@ -172,9 +149,6 @@ function PetMenu({
         <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lift">
           <button type="button" role="menuitem" className={MENU_ITEM} onClick={pick(onEdit)}>
             <Icon name="edit" className="h-4 w-4 text-ink-muted" /> Edit details
-          </button>
-          <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(onArchive)}>
-            <Icon name="archive" className="h-4 w-4 text-ink-muted" /> {archived ? "Restore" : "Archive"}
           </button>
           <button type="button" role="menuitem" className={cx(MENU_ITEM, "text-danger")} onClick={pick(onDelete)}>
             <Icon name="trash" className="h-4 w-4" /> Delete pet

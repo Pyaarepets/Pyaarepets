@@ -41,11 +41,9 @@ class IntegrationTestServiceEnquiry(IntegrationTestCase):
 			with self.subTest(provider=provider), self.assertRaises(frappe.ValidationError):
 				self.make(provider)
 
-	def test_needs_message_and_active_pet(self):
+	def test_needs_message(self):
 		with self.assertRaises(frappe.ValidationError):
 			self.make(message="hi")
-		with self.assertRaises(frappe.ValidationError):
-			self.make(pet=make_pet(make_pet_parent(), status="Archived"))
 
 	def test_links_parent_and_provider_and_notifies_provider(self):
 		enquiry = self.make()

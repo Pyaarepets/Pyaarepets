@@ -29,7 +29,7 @@ class IntegrationTestPet(IntegrationTestCase):
 		pet = frappe.get_doc("Pet", make_pet(make_pet_parent(), pet_name="  Milo   Boy "))
 		self.assertRegex(pet.name, r"^PET-\d{4}-\d{5}$")
 		self.assertEqual(pet.pet_name, "Milo Boy")
-		self.assertEqual((pet.status, pet.sex), ("Active", "Unknown"))
+		self.assertEqual(pet.sex, "Unknown")
 
 	def test_validation(self):
 		user = make_pet_parent()
@@ -78,6 +78,9 @@ class IntegrationTestPet(IntegrationTestCase):
 		frappe.delete_doc("Pet", pet)
 		for doctype in ("Pet Health Record", "Pet Reminder", "Pet Passport Share"):
 			self.assertFalse(frappe.db.exists(doctype, {"pet": pet}), doctype)
+
+	def test_pets_cannot_be_archived(self):
+		self.assertFalse(frappe.get_meta("Pet").has_field("status"))
 
 	def test_owner_deletes_pet_with_files_and_enquiries(self):
 		user = make_pet_parent()

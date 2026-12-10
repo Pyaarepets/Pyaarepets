@@ -12,7 +12,7 @@ from pyaarepets.utils.pets import completeness
 from pyaarepets.utils.validation import clean_text
 
 MICROCHIP = re.compile(r"^[0-9A-Za-z]{9,15}$")
-# Deleted with the pet. Enquiries are the provider's history, so a pet with enquiries is archived instead.
+# Deleted with the pet. Enquiries are the provider's history and are kept without the pet.
 DEPENDENT_DOCTYPES = ("Pet Reminder", "Pet Passport Share", "Pet Health Record")
 
 
@@ -38,7 +38,6 @@ class Pet(Document):
 		photo: DF.AttachImage | None
 		sex: DF.Literal["Unknown", "Male", "Female"]
 		species: DF.Literal["Dog", "Cat", "Bird", "Rabbit", "Fish", "Other"]
-		status: DF.Literal["Active", "Archived"]
 		sterilised: DF.Check
 	# end: auto-generated types
 

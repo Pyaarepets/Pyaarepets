@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-09 |
+| **Last updated** | 2026-12-10 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -29,7 +29,7 @@ No application has been released. Versioning starts at the first release (TBD).
 - **Home:** a soft teal header with today's date and "Good evening, <name>"; "Due soon" shows only when something is due.
 - **Look and feel:** smaller corners and controls, no divider under page titles, required fields marked with a red *, Enquiries tabs fill the width.
 - **Add pet:** "Pet name" is required; age in years and months instead of date of birth; optional weight (saved as the first weight record).
-- **Pet profile:** Edit, Archive and Delete moved to a ⋯ menu. Deleting shows what goes with the pet (records, reminders, passport links, files) and removes it all; enquiries stay with providers as "Deleted pet" and open ones are cancelled.
+- **Pet profile:** Edit and Delete moved to a ⋯ menu; pets can no longer be archived. Deleting shows what goes with the pet (records, reminders, passport links, files) and removes it all; enquiries stay with providers as "Deleted pet" and open ones are cancelled.
 - **Account:** profile header with pets, records and joined date; grouped links including Terms & privacy; Log out asks to confirm.
 - **Businesses:** Pet Parent accounts no longer see "List your business"; businesses sign up with their own email.
 - **Desk:** the Pet Parent form has a Connections tab with the parent's pets and enquiries.
