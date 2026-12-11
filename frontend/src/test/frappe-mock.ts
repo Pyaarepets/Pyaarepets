@@ -18,7 +18,7 @@ export const data = (value: unknown): MockResponse => ({ status: 200, body: { da
 /** Frappe-style error body (same shape as frappe.throw responses). */
 export const frappeError = (status: number, message: string, exc_type = "ValidationError"): MockResponse => ({
   status,
-  body: { exc_type, _server_messages: JSON.stringify([JSON.stringify({ message })]) },
+  body: { exc_type, _server_messages: JSON.stringify([JSON.stringify({ message, raise_exception: 1 })]) },
 });
 
 /** Act as a logged-in user: sets Frappe's `user_id` cookie and answers the SDK's session check. */
@@ -68,7 +68,6 @@ export const PROFILE = {
   state: "Gujarat",
   pincode: null,
   profile_image: null,
-  has_password: false,
   notify_reminders: true,
   notify_enquiries: true,
   pets: 2,

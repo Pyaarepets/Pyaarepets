@@ -9,6 +9,7 @@ from frappe.utils import flt, getdate, today
 from pyaarepets.utils.validation import clean_text
 
 MAX_WEIGHT_KG = 200
+CONDITION = "Allergy / Condition"
 
 
 class PetHealthRecord(Document):
@@ -22,6 +23,7 @@ class PetHealthRecord(Document):
 
 		attachment: DF.Attach | None
 		clinic_or_vet: DF.Data | None
+		condition_status: DF.Literal["", "Ongoing", "Resolved"]
 		naming_series: DF.Literal["HR-.YYYY.-"]
 		next_due_date: DF.Date | None
 		notes: DF.SmallText | None
@@ -49,6 +51,12 @@ class PetHealthRecord(Document):
 			self.weight_kg = None
 		elif not 0 < flt(self.weight_kg) <= MAX_WEIGHT_KG:
 			frappe.throw(_("Enter a weight between 0.01 and 200 kg."), title=_("Invalid Weight"))
+		if self.record_type == CONDITION:
+			# A condition is diagnosed, not due again: no next due or reminder.
+			self.condition_status = self.condition_status or "Ongoing"
+			self.next_due_date = None
+		else:
+			self.condition_status = None
 		if not self.next_due_date:
 			self.remind_on_due = 0
 

@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-09 |
+| **Last updated** | 2026-12-10 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -40,7 +40,6 @@ Web, mobile and integrations use this document to find endpoints without reading
 | `pyaarepets.api.auth.get_social_login_providers` | GET | Guest | 60 / 10 min / IP | Google authorize URL(s) |
 | `pyaarepets.api.profile.get_my_profile` | GET | Logged-in Pet Parent | — | Read own Pet Parent record |
 | `pyaarepets.api.profile.update_my_profile` | POST/PUT | Logged-in Pet Parent | — | Update own editable fields |
-| `pyaarepets.api.profile.set_password` | POST | Logged-in Pet Parent | 10 / 10 min / IP | Set or change the password on the Frappe User |
 | `login` (Frappe) | POST | Guest | Frappe default | Email + password login (`usr`, `pwd`) |
 | `logout` (Frappe) | POST | Any | — | End session |
 | `frappe.integrations.oauth2_logins.login_via_google` (Frappe) | GET | Guest | — | Google OAuth callback |
@@ -79,7 +78,7 @@ Web, mobile and integrations use this document to find endpoints without reading
   ```json
   {"name": "PP-2026-00001", "full_name": "Asha Patel", "email": "asha@example.com",
    "email_verified": true,    "preferred_language": "en", "address": null, "city": "Surat", "pincode": null,
-   "profile_image": null, "has_password": false,
+   "profile_image": null,
    "login_methods": {"email_otp": true, "email_password": false, "google": true, "mobile_otp": false}}
   ```
 - **Errors:** 403 not logged in; 404 logged-in user is not a Pet Parent.
@@ -89,10 +88,9 @@ Web, mobile and integrations use this document to find endpoints without reading
 - **Email cannot be changed** (it is the verified login).
 - **Errors:** 403; 417 validation.
 
-### POST `pyaarepets.api.profile.set_password`
-- **Params:** `new_password` (≥ 8 chars; Frappe password policy applies if enabled), `current_password` (required if a password already exists)
-- Stored on the standard Frappe **User**; afterwards Frappe's `/api/method/login` works with the email + password.
-- **Errors:** 417 too short or weak; 401 wrong current password.
+Passwords are set at sign-up and changed only through Forgot password (emailed code, then Frappe's reset key and `update_password`). There is no change-password endpoint (removed 2026-12-10, founder request).
+
+**Errors in the apps:** only the thrown message (`raise_exception: 1` in `_server_messages`) is shown. Frappe's internal permission text and any 5xx become a general message (`frontend/src/lib/errors.ts`).
 
 ### REST first (FEAT-014)
 
@@ -105,8 +103,8 @@ Custom methods remain only for actions REST can't express:
 |---|---|---|
 | `pyaarepets.api.auth` | `send_otp`, `verify_otp`, `complete_signup` (`account_type`: Pet Parent / Service Provider), `get_social_login_providers` (guest) | Sign-up and code-based password reset for both account types (login itself is Frappe's `login` or Google) |
 | Frappe standard | `frappe.core.doctype.user.user.reset_password` / `update_password` | Forgot and reset password (React pages `/forgot-password`, `/update-password`) |
-| `pyaarepets.api.profile` | `get_account` (includes `needs_setup` for new Google users), `complete_setup(full_name, account_type)`, `get_my_profile` (also `pets`, `records`, `joined` for the Account page), `update_my_profile`, `set_password` | Account type for the app shell; profile combines User + Pet Parent |
-| `pyaarepets.api.pets` | `get_home` (GET), `get_delete_summary(pet)` (GET, needs delete permission on the pet) | Home dashboard in one request; counts of health records, reminders, passport links, files and enquiries that go with a pet before it is deleted |
+| `pyaarepets.api.profile` | `get_account` (includes `needs_setup` for new Google users), `complete_setup(full_name, account_type)`, `get_my_profile` (also `pets`, `records`, `joined` for the Account page), `update_my_profile` | Account type for the app shell; profile combines User + Pet Parent |
+| `pyaarepets.api.pets` | `get_home` (GET), `get_delete_summary(pet)` (GET, needs delete permission on the pet), `set_profile_photo(pet, file)` (POST, needs write permission on the pet; the file must be attached to that pet) | Home dashboard in one request (reminders carry `record_type` from their health record); counts of health records, reminders, passport links, files and enquiries that go with a pet before it is deleted; makes one of the pet's photos public and its profile photo. Pet photos are listed, uploaded and deleted through Frappe's standard REST `File` and `upload_file`; reminders read `health_record.record_type as record_type` through REST |
 | `pyaarepets.api.passport` | `get_passport`, `create_passport_link`, `revoke_passport_link`, `get_public_passport` (guest, 30/min) | Share links, QR SVG, public view |
 | `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search returns `categories` and `price_from` (lowest rate) in three queries and matches any category; detail includes the rate card and hours |
 | | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |

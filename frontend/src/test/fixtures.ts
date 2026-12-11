@@ -30,6 +30,7 @@ export const REMINDER: Reminder = {
   status: "Upcoming",
   completed_on: null,
   health_record: null,
+  record_type: "Vaccination",
 };
 
 export const LISTING = {

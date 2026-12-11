@@ -1,8 +1,6 @@
 """Account and Pet Parent profile for the logged-in user (web and mobile)."""
 
 import frappe
-from frappe import _
-from frappe.rate_limiter import rate_limit
 from frappe.utils import getdate
 
 from pyaarepets.services import accounts
@@ -30,7 +28,6 @@ def serialize(doc) -> dict:
 	data = {field: doc.get(field) for field in PUBLIC_FIELDS}
 	for field in ("email_verified", "notify_reminders", "notify_enquiries"):
 		data[field] = bool(doc.get(field))
-	data["has_password"] = accounts.has_password(doc.user)
 	pets = frappe.get_all("Pet", filters={"pet_parent": doc.name}, pluck="name")
 	data["pets"] = len(pets)
 	data["records"] = frappe.db.count("Pet Health Record", {"pet": ("in", pets)}) if pets else 0
@@ -95,21 +92,3 @@ def complete_setup(full_name: str, account_type: str):
 	"""Finish a Google sign-up: choose Pet Parent or business and give the name."""
 	accounts.setup_account(accounts.require_login(), full_name, account_type)
 	return get_account()
-
-
-@frappe.whitelist(methods=["POST"])
-@rate_limit(limit=10, seconds=10 * 60)
-def set_password(new_password: str, current_password: str | None = None):
-	"""Set or change the password on the user's Frappe User."""
-	from frappe.utils.password import check_password, update_password
-
-	user = accounts.require_login()
-
-	accounts.clean_password(new_password, user)
-	if accounts.has_password(user):
-		if not current_password:
-			frappe.throw(_("Enter your current password."))
-		check_password(user, current_password)  # raises AuthenticationError if wrong
-
-	update_password(user, new_password)
-	return {"ok": True}

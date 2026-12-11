@@ -60,6 +60,12 @@ def require_login() -> str:
 	return frappe.session.user
 
 
+def delete_pet_parent(doc, method=None):
+	"""User on_trash: deleting a user deletes their Pet Parent profile and all their pet data."""
+	if name := frappe.db.get_value("Pet Parent", {"user": doc.name}, "name"):
+		frappe.delete_doc("Pet Parent", name)
+
+
 def get_my_pet_parent():
 	name = frappe.db.get_value(PET_PARENT_DOCTYPE, {"user": require_login()}, "name")
 	if not name:
@@ -165,15 +171,3 @@ def add_role(user: str, role: str) -> None:
 	doc = frappe.get_doc("User", user)
 	doc.flags.ignore_permissions = True
 	doc.add_roles(role)
-
-
-def has_password(user: str) -> bool:
-	auth = frappe.qb.Table("__Auth")
-	rows = (
-		frappe.qb.from_(auth)
-		.select(auth.name)
-		.where((auth.doctype == "User") & (auth.name == user) & (auth.fieldname == "password"))
-		.limit(1)
-		.run()
-	)
-	return bool(rows)

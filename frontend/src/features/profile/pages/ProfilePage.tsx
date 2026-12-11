@@ -4,7 +4,6 @@ import { Loading } from "@/components/ui";
 import { useMyProfile, type Profile } from "@/features/profile/api";
 import { DetailsCard } from "@/features/profile/components/DetailsCard";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
-import { PasswordCard } from "@/features/profile/components/PasswordCard";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 export default function ProfilePage() {
@@ -22,7 +21,6 @@ export default function ProfilePage() {
           <>
             <ProfileHeader profile={profile} />
             <DetailsCard profile={profile} onSaved={setProfile} />
-            <PasswordCard profile={profile} onChanged={() => void mutate()} />
           </>
         )}
       </PageBody>

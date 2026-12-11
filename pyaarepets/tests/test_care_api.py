@@ -113,6 +113,22 @@ class TestEnquiries(IntegrationTestCase):
 		self.assertEqual(enquiry["shared"]["parent_name"], "Asha Patel")
 		self.assertEqual(enquiry["shared"]["records"], [])
 
+	def test_deleting_the_user_deletes_their_pet_data_and_providers_keep_the_enquiry(self):
+		self.send(share_vaccinations=1)
+		parent = frappe.db.get_value("Pet Parent", {"user": self.parent}, "name")
+		frappe.set_user("Administrator")
+		frappe.delete_doc("User", self.parent)
+		self.assertFalse(frappe.db.exists("User", self.parent))
+		self.assertFalse(frappe.db.exists("Pet Parent", parent))
+		for doctype in ("Pet", "Pet Health Record", "Pet Reminder", "Pet Passport Share"):
+			self.assertFalse(frappe.db.exists(doctype, {"pet_parent": parent}), doctype)
+		self.assertFalse(frappe.db.exists("Pet", self.pet))
+		frappe.set_user(self.provider_user)
+		[enquiry] = provider.list_business_enquiries()
+		self.assertEqual((enquiry["pet_name"], enquiry["status"]), ("Deleted pet", "Cancelled"))
+		self.assertEqual(enquiry["shared"]["parent_name"], "Deleted account")
+		self.assertIsNone(enquiry["shared"]["phone"])
+
 	def test_full_appointment_flow(self):
 		name = self.send()["name"]
 		frappe.set_user(self.provider_user)

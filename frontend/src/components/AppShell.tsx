@@ -74,15 +74,17 @@ export function AppShell({
   );
 }
 
-/** Page title bar: optional back link, title, subtitle and an action on the right; `band` = Home's tinted header. */
+/** Page title bar: optional back link, title, subtitle and an action on the right; `band` = the tinted header of the main tabs. */
 export function TopBar({
   title,
   subtitle,
   back,
   action,
   band,
+  eyebrow,
 }: {
   title: string;
+  eyebrow?: string;
   subtitle?: ReactNode;
   back?: string;
   action?: ReactNode;
@@ -97,7 +99,7 @@ export function TopBar({
       <div
         className={cx(
           "mx-auto flex max-w-4xl items-start gap-3 px-4 pt-6 sm:px-6",
-          band ? "pb-12" : "pb-2",
+          band ? "pb-4" : "pb-2",
         )}
       >
         {back && (
@@ -109,12 +111,15 @@ export function TopBar({
             <Icon name="back" />
           </Link>
         )}
-        <div className={cx("min-w-0 flex-1", band && "flex flex-col-reverse")}>
+        <div className="min-w-0 flex-1">
+          {eyebrow && (
+            <p className="text-xs font-bold uppercase tracking-wider text-brand-text">{eyebrow}</p>
+          )}
           <h1 className="truncate text-2xl font-bold tracking-tight text-ink">
             {title}
           </h1>
           {subtitle && (
-            <p className={cx("text-sm text-ink-muted", !band && "mt-0.5")}>
+            <p className="mt-0.5 text-sm text-ink-muted">
               {subtitle}
             </p>
           )}

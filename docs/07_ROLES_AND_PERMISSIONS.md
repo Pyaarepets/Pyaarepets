@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Defines user roles and the DocType permission matrix |
 | **Current status** | Active. `Pet Parent` role implemented. Service Provider, Provider Staff and Admin roles are not yet defined. |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-10 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-019, D-020 |
 | **Owner** | Technical Architect (TBD) |
 
@@ -60,7 +60,7 @@ System fields (`user`, `email`, `email_verified`, `mobile_verified`, `accepted_t
 | Email-OTP login only works for users with a Pet Parent record. Staff and System Users can never log in this way. | `accounts.get_pet_parent_user` |
 | Disabled users cannot get or use a code | same |
 | Signup is email + OTP only. Frappe website/OAuth self-signup is disabled. | `install.after_install` (Website Settings → Disable Signup) |
-| Passwords are stored on the standard Frappe User | `profile.set_password` → `frappe.utils.password.update_password` |
+| Passwords are stored on the standard Frappe User (set at sign-up, changed only via Forgot password) | `accounts.create_account`, Frappe `update_password` |
 | Profile APIs require a logged-in Pet Parent | `@frappe.whitelist()` (not guest) + `_require_login()` + Pet Parent lookup |
 
 ## 6. Rules

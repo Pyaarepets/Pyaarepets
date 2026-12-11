@@ -3,10 +3,8 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import today
-from frappe.utils.password import check_password
 
 from pyaarepets.api import profile
-from pyaarepets.services import accounts
 from pyaarepets.tests.utils import PASSWORD, make_pet_parent, make_provider, random_email, random_mobile
 
 
@@ -19,7 +17,6 @@ class TestProfile(IntegrationTestCase):
 		for call in (
 			profile.get_my_profile,
 			lambda: profile.update_my_profile(full_name="X Y"),
-			lambda: profile.set_password("long-enough-1"),
 		):
 			with self.assertRaises(frappe.PermissionError):
 				call()
@@ -38,7 +35,7 @@ class TestProfile(IntegrationTestCase):
 		self.assertNotIn("mobile_no", data)
 		self.assertEqual(data["preferred_language"], "en")
 		self.assertRegex(data["name"], r"^PP-\d{4}-\d{5}$")
-		self.assertTrue(data["has_password"])  # set at sign-up
+		self.assertNotIn("has_password", data)  # no password card; change it with Forgot password
 		self.assertEqual(data["state"], "Gujarat")
 		self.assertEqual((data["pets"], data["records"], data["joined"]), (0, 0, today()))
 		self.assertNotIn("user", data)
@@ -101,17 +98,6 @@ class TestProfile(IntegrationTestCase):
 		)
 		with self.assertRaises(frappe.PermissionError):
 			other.insert()
-
-	def test_set_password_on_frappe_user(self):
-		user = make_pet_parent(login=True)
-		with self.assertRaises(frappe.ValidationError):
-			profile.set_password("short")
-		with self.assertRaises(frappe.ValidationError):
-			profile.set_password("Another-Pass-92")  # current password required
-		with self.assertRaises(frappe.AuthenticationError):
-			profile.set_password("Another-Pass-92", current_password="wrong-password")
-		profile.set_password("Another-Pass-92", current_password=PASSWORD)
-		check_password(user, "Another-Pass-92")  # stored on the standard User
 
 
 class TestAccountAndPreferences(IntegrationTestCase):

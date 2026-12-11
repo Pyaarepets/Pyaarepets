@@ -9,6 +9,7 @@ from unittest.mock import patch
 import frappe
 from frappe.core.doctype.user.user import _get_user_for_update_password
 from frappe.tests import IntegrationTestCase
+from frappe.utils.password import check_password
 
 from pyaarepets.api import auth
 from pyaarepets.services import accounts, otp_service
@@ -193,7 +194,7 @@ class TestCompleteSignup(AuthTestCase):
 
 		u = frappe.get_doc("User", user)
 		self.assertEqual((u.user_type, u.first_name, u.mobile_no), ("Website User", "Ravi", None))
-		self.assertTrue(accounts.has_password(user))
+		check_password(user, PASSWORD)  # stored on the standard User
 		roles = frappe.get_roles(user)
 		self.assertIn("Pet Parent", roles)
 		self.assertNotIn("System Manager", roles)

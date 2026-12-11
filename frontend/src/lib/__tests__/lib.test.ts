@@ -84,6 +84,26 @@ describe("parseFrappeError", () => {
     expect(parseFrappeError(null, 500).message).toMatch(/Something went wrong/);
     expect(parseFrappeError({ _server_messages: "not json" }, 429).message).toMatch(/Too many attempts/);
   });
+  it("shows the thrown message, not Frappe's stray permission notes", () => {
+    const body = {
+      exc_type: "ValidationError",
+      _server_messages: JSON.stringify([
+        JSON.stringify({ message: "User <b>Guest</b> does not have doctype access via role permission for document <b>Email Template</b>" }),
+        JSON.stringify({ message: "We can't send email right now.", raise_exception: 1 }),
+      ]),
+    };
+    expect(parseFrappeError(body, 417).message).toBe("We can't send email right now.");
+  });
+  it("replaces Frappe's internal permission text and server faults with a general message", () => {
+    const perm = {
+      exc_type: "PermissionError",
+      _server_messages: JSON.stringify([JSON.stringify({ message: "User <b>a@b.com</b> does not have doctype access via role permission for document <b>DocType</b>" })]),
+    };
+    expect(parseFrappeError(perm, 403).message).toMatch(/^You don't have access to this/);
+    expect(parseFrappeError(perm, 403).message).not.toMatch(/DocType|a@b\.com/);
+    const sql = { exc_type: "OperationalError", exception: "MySQLdb.OperationalError: (1305, 'SAVEPOINT ...')" };
+    expect(parseFrappeError(sql, 500).message).toBe("Something went wrong on our side. Please try again in a moment.");
+  });
   it("uses message for login errors", () => {
     expect(parseFrappeError({ message: "Invalid login credentials" }, 401).message).toBe("Invalid login credentials");
   });

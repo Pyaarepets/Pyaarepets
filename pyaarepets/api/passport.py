@@ -139,7 +139,7 @@ def get_public_passport(token: str):
 		view["records"] = frappe.get_all(
 			"Pet Health Record",
 			filters={"pet": pet.name, "record_type": ("in", record_types)},
-			fields=["record_type", "title", "record_date", "next_due_date"],
+			fields=["record_type", "title", "record_date", "next_due_date", "condition_status"],
 			order_by="record_date desc",
 		)
 	return view

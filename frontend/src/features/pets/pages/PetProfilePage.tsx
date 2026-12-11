@@ -1,14 +1,24 @@
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { PageBody, TopBar } from "@/components/AppShell";
+import { useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { PageBody } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { QuickLink } from "@/components/QuickLink";
 import { Sheet } from "@/components/Sheet";
-import { Button, Card, Loading } from "@/components/ui";
-import { useDeleteSummary, usePet, usePetActions, type Pet } from "@/features/pets/api";
+import { Button, ButtonLink, Card, Loading } from "@/components/ui";
+import {
+  useDeleteSummary,
+  useOpenReminders,
+  usePet,
+  usePetActions,
+  usePetPhotos,
+  useRecords,
+  type Pet,
+} from "@/features/pets/api";
 import { PetForm } from "@/features/pets/components/PetForm";
-import { PetPhoto } from "@/features/pets/components/PetPhoto";
+import { PetGallery } from "@/features/pets/components/PetGallery";
+import { RecordIcon } from "@/features/pets/components/RecordIcon";
+import { ReminderRow } from "@/features/pets/components/ReminderRow";
+import { recordTitle } from "@/features/pets/records";
 import { petSummary } from "@/features/pets/summary";
 import { cx } from "@/lib/cx";
 import { formatAge, formatDate } from "@/lib/format";
@@ -18,8 +28,11 @@ export default function PetProfilePage() {
   const { pet: id } = useParams();
   const navigate = useNavigate();
   const { data: pet, error } = usePet(id);
+  const { data: photos } = usePetPhotos(id ?? "");
+  const { data: records } = useRecords(id ?? "");
+  const { data: reminders } = useOpenReminders(id, 3);
   const [editing, setEditing] = useState(false);
-  const [photoMenu, setPhotoMenu] = useState(false);
+  const [gallery, setGallery] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   usePageTitle(pet?.pet_name ?? "Pet");
 
@@ -29,89 +42,178 @@ export default function PetProfilePage() {
   const missing = pet.missing_details?.split(", ").filter(Boolean) ?? [];
   const fix = (item: string) =>
     item === "a photo"
-      ? () => setPhotoMenu(true)
+      ? () => setGallery(true)
       : item.endsWith("record")
         ? () => navigate(`/pets/${pet.name}/records/new`)
         : () => setEditing(true);
+  const edit = () => {
+    setEditing(true);
+    document.getElementById("details")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <>
-      <TopBar
-        title={pet.pet_name}
-        subtitle={petSummary(pet)}
-        back="/pets"
-        action={
-          <PetMenu onEdit={() => setEditing(true)} onDelete={() => setConfirmDelete(true)} />
-        }
-      />
-      <PageBody>
-        <Card className="flex items-start gap-5">
-          <PetPhoto pet={pet} open={photoMenu} onOpenChange={setPhotoMenu} />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-semibold">Profile {pet.completeness}% complete</p>
-            </div>
-            <div
-              role="progressbar"
-              aria-label="Profile complete"
-              aria-valuenow={pet.completeness}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-2 overflow-hidden rounded-full bg-sunken"
-            >
-              <div className="h-full rounded-full bg-brand" style={{ width: `${pet.completeness}%` }} />
-            </div>
-            {missing.length > 0 && (
-              <p className="text-sm text-ink-muted">
-                Add:{" "}
-                {missing.map((item, i) => (
-                  <span key={item}>
-                    {i > 0 && " · "}
-                    <button type="button" onClick={fix(item)} className="font-semibold text-brand-text hover:underline">
-                      {item.replace(/^(a|the) /, "")}
-                    </button>
-                  </span>
-                ))}
-              </p>
-            )}
+      <header className="relative mx-auto max-w-4xl sm:px-6 sm:pt-6">
+        {pet.photo ? (
+          <img src={pet.photo} alt={`${pet.pet_name}'s profile photo`} className="h-72 w-full object-cover sm:h-80 sm:rounded-2xl" />
+        ) : (
+          <div className="grid h-56 w-full place-items-center bg-gradient-to-b from-brand-tint to-page text-brand-text sm:rounded-2xl">
+            <Icon name="paw" className="h-16 w-16 opacity-60" />
           </div>
+        )}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 sm:px-10 sm:pt-10">
+          <Link to="/pets" aria-label="Back" className={OVERLAY}>
+            <Icon name="back" />
+          </Link>
+          <PetMenu buttonClass={OVERLAY} onEdit={edit} onDelete={() => setConfirmDelete(true)} />
+        </div>
+        {!!photos?.length && (
+          <button
+            type="button"
+            onClick={() => setGallery(true)}
+            className="absolute bottom-16 right-4 inline-flex items-center gap-1.5 rounded-full bg-ink/70 px-3 py-1 text-xs font-semibold text-white sm:right-10"
+          >
+            <Icon name="image" className="h-3.5 w-3.5" /> {plural(photos.length, "photo")}
+          </button>
+        )}
+      </header>
+
+      <PageBody className="relative -mt-12">
+        <Card className="space-y-4 shadow-lift">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">{pet.pet_name}</h1>
+            <p className="text-sm text-ink-muted">{petSummary(pet)}</p>
+          </div>
+          <dl className="grid grid-cols-3 divide-x divide-line rounded-xl bg-sunken py-3 text-center">
+            <Stat term="Weight" value={pet.latest_weight_kg ? `${pet.latest_weight_kg} kg` : "—"} />
+            <Stat term="Records" value={records ? String(records.length) : "—"} />
+            <Stat term="Profile" value={`${pet.completeness}%`} />
+          </dl>
+          {missing.length > 0 && (
+            <p className="text-sm text-ink-muted">
+              Complete the profile:{" "}
+              {missing.map((item, i) => (
+                <span key={item}>
+                  {i > 0 && " · "}
+                  <button type="button" onClick={fix(item)} className="font-semibold text-brand-text hover:underline">
+                    {item.replace(/^(a|the) /, "")}
+                  </button>
+                </span>
+              ))}
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <ButtonLink to={`/pets/${pet.name}/records/new`}>
+              <Icon name="plus" className="h-4 w-4" /> Add health record
+            </ButtonLink>
+            <ButtonLink variant="secondary" to={`/pets/${pet.name}/share`}>
+              <Icon name="link" className="h-4 w-4" /> Share passport
+            </ButtonLink>
+          </div>
+          <Link to={`/pets/${pet.name}/passport`} className="flex items-center justify-center gap-1.5 text-sm font-semibold text-brand-text">
+            <Icon name="qr" className="h-4 w-4" /> View digital passport
+          </Link>
         </Card>
 
-        <nav aria-label="Pet sections" className="grid gap-3 sm:grid-cols-3">
-          <QuickLink to={`/pets/${pet.name}/timeline`} icon="pulse" label="Health timeline" />
-          <QuickLink to="/reminders" icon="bell" label="Reminders" />
-          <QuickLink to={`/pets/${pet.name}/passport`} icon="qr" label="Digital passport" />
-        </nav>
+        <PetGallery pet={pet} open={gallery} onOpenChange={setGallery} />
+
+        <Section title="Upcoming care" more={{ to: "/reminders", label: "See all" }}>
+          {!reminders?.length ? (
+            <p className="rounded-lg border border-dashed border-line bg-card p-4 text-sm text-ink-muted">
+              Nothing due. Add a record with a next due date and we&apos;ll remind you.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {reminders.map((r) => (
+                <ReminderRow key={r.name} reminder={r} />
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section
+          title="Health timeline"
+          more={records?.length ? { to: `/pets/${pet.name}/timeline`, label: `See all ${records.length}` } : undefined}
+        >
+          {!records?.length ? (
+            <p className="rounded-lg border border-dashed border-line bg-card p-4 text-sm text-ink-muted">
+              No records yet. Add a vaccine, vet visit or weight to start {pet.pet_name}&apos;s timeline.
+            </p>
+          ) : (
+            <ol className="space-y-3 rounded-lg border border-line bg-card p-4">
+              {records.slice(0, 3).map((r) => (
+                <li key={r.name} className="flex items-center gap-3">
+                  <RecordIcon type={r.record_type} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{recordTitle(r)}</span>
+                    <span className="block text-sm text-ink-muted">
+                      {r.record_type} · {formatDate(r.record_date)}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Section>
 
         <Card>
-          {editing ? (
-            <PetForm pet={pet} onSaved={() => setEditing(false)} onCancel={() => setEditing(false)} />
-          ) : (
-            <>
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Details</h2>
-                <Button variant="ghost" className="h-9 px-3 text-sm" onClick={() => setEditing(true)}>
-                  Edit
-                </Button>
-              </div>
-              <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-[15px]">
-                <Detail term="Species" value={pet.species} />
-                <Detail term="Breed" value={pet.breed ?? "Not added"} />
-                <Detail term="Sex" value={pet.sex} />
-                <Detail term="Age" value={formatAge(pet.date_of_birth) || "Not added"} />
-                <Detail
-                  term="Weight"
-                  value={pet.latest_weight_kg ? `${pet.latest_weight_kg} kg · ${formatDate(pet.latest_weight_on)}` : "Not added"}
-                />
-                <Detail term="Microchip" value={pet.microchip_id ? "Added · private" : "Not added"} />
-              </dl>
-            </>
-          )}
+          <div id="details" className="scroll-mt-6">
+            {editing ? (
+              <PetForm pet={pet} onSaved={() => setEditing(false)} onCancel={() => setEditing(false)} />
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-semibold">Details</h2>
+                  <Button variant="ghost" className="h-9 px-3 text-sm" onClick={() => setEditing(true)}>
+                    Edit
+                  </Button>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-[15px]">
+                  <Detail term="Species" value={pet.species} />
+                  <Detail term="Breed" value={pet.breed ?? "Not added"} />
+                  <Detail term="Sex" value={pet.sex} />
+                  <Detail term="Age" value={formatAge(pet.date_of_birth) || "Not added"} />
+                  <Detail
+                    term="Weight"
+                    value={pet.latest_weight_kg ? `${pet.latest_weight_kg} kg · ${formatDate(pet.latest_weight_on)}` : "Not added"}
+                  />
+                  <Detail term="Microchip" value={pet.microchip_id ? "Added · private" : "Not added"} />
+                </dl>
+              </>
+            )}
+          </div>
         </Card>
 
         <DeletePet pet={pet} open={confirmDelete} onClose={() => setConfirmDelete(false)} />
       </PageBody>
     </>
+  );
+}
+
+const OVERLAY = "grid h-10 w-10 place-items-center rounded-full bg-card/90 text-ink shadow-card backdrop-blur hover:bg-card";
+
+function Section({ title, more, children }: { title: string; more?: { to: string; label: string }; children: ReactNode }) {
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {more && (
+          <Link to={more.to} className="text-sm font-semibold text-brand-text">
+            {more.label}
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ term, value }: { term: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-ink-muted">{term}</dt>
+      <dd className="text-lg font-bold">{value}</dd>
+    </div>
   );
 }
 
@@ -127,7 +229,7 @@ function Detail({ term, value }: { term: string; value: string }) {
 const MENU_ITEM = "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] hover:bg-sunken disabled:opacity-60";
 
 /** The ⋯ menu: Edit and Delete. */
-function PetMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+function PetMenu({ onEdit, onDelete, buttonClass }: { onEdit: () => void; onDelete: () => void; buttonClass: string }) {
   const [open, setOpen] = useState(false);
   const pick = (action: () => void) => () => {
     setOpen(false);
@@ -141,7 +243,7 @@ function PetMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => voi
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="grid h-10 w-10 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+        className={buttonClass}
       >
         <Icon name="more" />
       </button>

@@ -14,6 +14,7 @@
   "record_type",
   "title",
   "record_date",
+  "condition_status",
   "column_break_record",
   "pet_parent",
   "weight_kg",
@@ -130,13 +131,20 @@
    "fieldname": "remind_on_due",
    "fieldtype": "Check",
    "label": "Remind Me Before It's Due"
+  },
+  {
+   "depends_on": "eval:doc.record_type=='Allergy / Condition'",
+   "fieldname": "condition_status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "\nOngoing\nResolved"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 00:39:22.137975",
+ "modified": "2026-12-11 00:39:17.609870",
  "modified_by": "Administrator",
  "module": "Pets",
  "name": "Pet Health Record",

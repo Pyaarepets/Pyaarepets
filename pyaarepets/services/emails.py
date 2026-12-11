@@ -20,27 +20,46 @@ DEFAULTS = {
 }
 
 
+def _default_template(name: str):
+	"""An unsaved Email Template with the built-in wording."""
+	subject, file = DEFAULTS[name]
+	return frappe.get_doc(
+		{
+			"doctype": "Email Template",
+			"__newname": name,
+			"subject": subject,
+			"use_html": 1,
+			"response_html": frappe.read_file(frappe.get_app_path("pyaarepets", "templates", "emails", file)),
+		}
+	)
+
+
 def ensure_email_templates() -> None:
 	"""Create the Email Templates that don't exist yet; existing ones keep their Desk edits."""
-	for name, (subject, file) in DEFAULTS.items():
-		if frappe.db.exists("Email Template", name):
-			continue
-		frappe.get_doc(
-			{
-				"doctype": "Email Template",
-				"__newname": name,
-				"subject": subject,
-				"use_html": 1,
-				"response_html": frappe.read_file(
-					frappe.get_app_path("pyaarepets", "templates", "emails", file)
-				),
-			}
-		).insert()
+	for name in DEFAULTS:
+		if not frappe.db.exists("Email Template", name):
+			_default_template(name).insert()
+
+
+def _template(name: str):
+	"""The Desk-edited template, or the built-in wording if it was deleted or renamed in Desk.
+
+	A missing template must not stop codes being sent; for visitors Frappe would report it
+	as a permission error on Email Template.
+	"""
+	if frappe.db.exists("Email Template", name):
+		return frappe.get_doc("Email Template", name)
+	frappe.log_error(
+		title="PyaarePets: Email Template missing",
+		message=f"Email Template '{name}' was not found, so the built-in wording was used. "
+		"Run `bench migrate` to create it again, then edit it in Desk.",
+	)
+	return _default_template(name)
 
 
 def render(template: str, context: dict) -> tuple[str, str]:
 	"""Subject and full HTML for an Email Template, wrapped in the PyaarePets layout."""
-	doc = frappe.get_doc("Email Template", template)
+	doc = _template(template)
 	context = {"app_url": get_url(), **context}
 	logo = frappe.db.get_single_value("Website Settings", "app_logo")
 	html = frappe.get_template("pyaarepets/templates/emails/pyaarepets_layout.html").render(

@@ -22,6 +22,27 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Changed (FEAT-016, founder review round 4, 2026-12-10)
+- My profile: the Set/Change password card is removed; passwords are changed with Forgot password. The `profile.set_password` endpoint is removed.
+- Help & support: the "Grievance officer … after legal review" line is removed.
+- Home: no date or weekday under the greeting; quick action renamed "Add health record".
+- Add pet / Edit pet: age is whole years only (no Months field).
+- Health timeline: a filter for every record type (Allergy / Condition and Other were missing), and "Add health record" from a filtered view starts on that type.
+- Every dropdown has the same centred chevron; the Preferred language field uses the shared dropdown.
+
+- Pet profile (redesign approved 2026-12-10): large photo header, stats (weight, records, profile %), "Add health record" and "Share passport" on the pet, photo gallery, upcoming care with record icons, the latest three timeline entries with "See all".
+- Pet photos: up to 10 per pet; one is the profile photo (the first one added, or "Set as profile"); the others stay private.
+- Your pets: header band, Add pet opens in a sheet, each card shows the next reminder, what's missing, or "All care up to date".
+- Home: pet avatars with Add pet; "Add health record" and "Share passport" ask "Which pet?" when there is more than one pet; Due soon; Find care card.
+- Allergy / Condition records: "Diagnosed on" date and Ongoing/Resolved status, no next due date; the status shows on the timeline and on a shared passport.
+- Reminders and timeline entries show an icon for their record type.
+- Terms & Conditions page: contents sidebar (a "Jump to section" dropdown on phones), numbered section cards, reading time, print / save as PDF, back to top. The text is unchanged.
+
+#### Fixed (FEAT-016)
+- Deleting a user in Desk failed with "SAVEPOINT process_linked_doc does not exist" when they had a Pet Parent profile. Deleting a user now deletes their Pet Parent profile and all their pet data (D-049); businesses keep their enquiries, shown as "Deleted account".
+- Forgot password / sign-up codes failed with "User Guest does not have doctype access … Email Template" when the "PyaarePets Verification Code" Email Template had been deleted or renamed in Desk. The built-in wording is now used and an Error Log entry tells the admin to run `bench migrate`.
+- Error messages: the apps now show only the real error. Frappe's stray permission notes ("does not have doctype access …"), its internal permission wording and server faults (e.g. database errors) become a plain, general message.
+
 #### Changed (FEAT-015, founder review round 2)
 - **Log in:** Google, or email and password, with "Forgot password?" and "New here? Create an account". No email-code login.
 - **Sign up:** Google, or email + 6-digit code, then "Almost done": I am a (Pet Parent / Pet-care business), Full name, Password, Terms. Google sign-ups get the same step without a password. No mobile number anywhere.

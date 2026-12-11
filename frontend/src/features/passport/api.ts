@@ -31,7 +31,13 @@ export type PassportLink = ShareChoices & {
   created_on: string;
 };
 
-export type PublicRecord = { record_type: string; title: string; record_date: string; next_due_date: string | null };
+export type PublicRecord = {
+  record_type: string;
+  title: string;
+  record_date: string;
+  next_due_date: string | null;
+  condition_status: string | null;
+};
 export type PublicPassport =
   | { available: false }
   | {

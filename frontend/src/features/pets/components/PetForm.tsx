@@ -20,19 +20,19 @@ const MICROCHIP = /^[0-9A-Za-z]{9,15}$/;
 
 type Values = Pick<Pet, "pet_name" | "species" | "breed" | "sex" | "date_of_birth" | "microchip_id">;
 
-/** Whole years and months between `dob` and today, as strings for the inputs. */
+/** Whole years between `dob` and today, as a string for the input. */
 function ageFrom(dob: string | null) {
-  if (!dob) return { years: "", months: "" };
+  if (!dob) return "";
   const [y, m, d] = dob.split("-").map(Number);
   const now = new Date();
   const total = (now.getFullYear() - y) * 12 + now.getMonth() + 1 - m - (now.getDate() < d ? 1 : 0);
-  return { years: String(Math.floor(total / 12)), months: String(total % 12) };
+  return String(Math.floor(total / 12));
 }
 
-/** Approximate date of birth (YYYY-MM-DD) for an age in years and months. */
-function dobFromAge(years: number, months: number) {
+/** Approximate date of birth (YYYY-MM-DD) for an age in years. */
+function dobFromAge(years: number) {
   const d = new Date();
-  d.setMonth(d.getMonth() - years * 12 - months);
+  d.setFullYear(d.getFullYear() - years);
   return d.toLocaleDateString("en-CA");
 }
 
@@ -56,8 +56,8 @@ export function PetForm({ pet, onSaved, onCancel }: { pet?: Pet; onSaved: (pet: 
   const upload = useUpload();
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   const { data: breeds } = useBreeds(values.species);
-  const setAgePart = (part: "years" | "months") => (e: { target: { value: string } }) => {
-    setAge((a) => ({ ...a, [part]: e.target.value }));
+  const changeAge = (e: { target: { value: string } }) => {
+    setAge(e.target.value);
     setErrors((x) => withoutKey(x, "age"));
   };
   const set = (field: keyof Values) => (e: { target: { value: string } }) => {
@@ -70,18 +70,15 @@ export function PetForm({ pet, onSaved, onCancel }: { pet?: Pet; onSaved: (pet: 
     const name = values.pet_name.trim();
     const chip = (values.microchip_id ?? "").replace(/\s/g, "");
     const found: Record<string, string> = {};
-    const years = Number(age.years || 0);
-    const months = Number(age.months || 0);
+    const years = Number(age || 0);
     const kg = Number(weight);
     if (!name || name.length > 40) found.pet_name = "Add your pet's name (1–40 characters)";
-    if (!Number.isInteger(years) || !Number.isInteger(months) || years < 0 || years > 40 || months < 0 || months > 11)
-      found.age = "Enter 0–40 years and 0–11 months";
+    if (!Number.isInteger(years) || years < 0 || years > 40) found.age = "Enter an age from 0 to 40 years";
     if (weight && !(kg > 0 && kg <= 200)) found.weight = "Enter a weight between 0.01 and 200 kg";
     if (chip && !MICROCHIP.test(chip)) found.microchip_id = "A microchip ID has 9 to 15 letters or digits";
     setErrors(found);
     if (Object.keys(found).length) return;
-    const ageChanged = age.years !== initialAge.years || age.months !== initialAge.months;
-    const date_of_birth = !ageChanged ? values.date_of_birth : age.years || age.months ? dobFromAge(years, months) : null;
+    const date_of_birth = age === initialAge ? values.date_of_birth : age ? dobFromAge(years) : null;
     const doc = { ...values, date_of_birth, pet_name: name, microchip_id: chip || null };
     try {
       if (pet) return onSaved(await update(pet.name, doc));
@@ -141,22 +138,18 @@ export function PetForm({ pet, onSaved, onCancel }: { pet?: Pet; onSaved: (pet: 
           />
         )}
       </div>
-      <fieldset aria-describedby={errors.age ? "age-error" : "age-hint"}>
-        <legend className="mb-1.5 text-sm font-medium text-ink">Age (optional)</legend>
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="Years" type="number" inputMode="numeric" min={0} max={40} value={age.years} onChange={setAgePart("years")} />
-          <TextField label="Months" type="number" inputMode="numeric" min={0} max={11} value={age.months} onChange={setAgePart("months")} />
-        </div>
-        {errors.age ? (
-          <p id="age-error" className="mt-1.5 text-sm text-danger">
-            {errors.age}
-          </p>
-        ) : (
-          <p id="age-hint" className="mt-1.5 text-sm text-ink-muted">
-            A guess is fine. We use it for age-based reminders.
-          </p>
-        )}
-      </fieldset>
+      <TextField
+        label="Age in years (optional)"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={40}
+        placeholder="e.g. 3"
+        value={age}
+        onChange={changeAge}
+        error={errors.age}
+        hint="A guess is fine. We use it for age-based reminders."
+      />
       <TextField
         label="Microchip ID (optional)"
         value={values.microchip_id ?? ""}

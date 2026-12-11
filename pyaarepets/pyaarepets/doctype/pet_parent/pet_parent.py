@@ -105,6 +105,13 @@ class PetParent(Document):
 		if self.address and len(self.address) > 500:
 			frappe.throw(_("Address must be 500 characters or fewer."))
 
+	def on_trash(self):
+		"""Deleting the profile deletes the parent's pets and their records; providers keep enquiries without them."""
+		for pet in frappe.get_all("Pet", filters={"pet_parent": self.name}, pluck="name"):
+			frappe.delete_doc("Pet", pet)
+		for name in frappe.get_all("Service Enquiry", filters={"pet_parent": self.name}, pluck="name"):
+			frappe.get_doc("Service Enquiry", name).detach_deleted_parent()
+
 	def on_update(self):
 		if self.has_value_changed("full_name") or self.has_value_changed("mobile_no"):
 			first_name, _sep, last_name = self.full_name.partition(" ")

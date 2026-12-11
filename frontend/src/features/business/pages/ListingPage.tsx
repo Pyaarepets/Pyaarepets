@@ -7,6 +7,7 @@ import { categoryNames, useBusiness, useBusinessActions, useServices, type Busin
 import { BusinessForm } from "@/features/business/components/BusinessForm";
 import { RowsCard } from "@/features/business/components/RowsEditor";
 import { useRows } from "@/features/business/useRows";
+import { cx } from "@/lib/cx";
 import type { HoursRow, RateRow } from "@/features/care/api";
 import { useBreeds } from "@/features/pets/api";
 import { useAccount } from "@/features/profile/api";
@@ -77,12 +78,12 @@ function RatesEditor({ business }: { business: Business }) {
       {rows.rows.map((row, i) => (
         <fieldset key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-line p-3 sm:grid-cols-[2fr_2fr_1fr_auto]">
           <legend className="sr-only">Rate {i + 1}</legend>
-          <select aria-label="Service" className={compactControl} value={row.service} onChange={(e) => rows.edit(i, { service: e.target.value })}>
+          <select aria-label="Service" className={cx(compactControl, "pr-8")} value={row.service} onChange={(e) => rows.edit(i, { service: e.target.value })}>
             {offered.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
-          <select aria-label="Breed" className={compactControl} value={row.breed ?? ""} onChange={(e) => rows.edit(i, { breed: e.target.value || null })}>
+          <select aria-label="Breed" className={cx(compactControl, "pr-8")} value={row.breed ?? ""} onChange={(e) => rows.edit(i, { breed: e.target.value || null })}>
             <option value="">All breeds</option>
             {(breeds ?? []).map((b) => (
               <option key={b.name} value={b.name}>

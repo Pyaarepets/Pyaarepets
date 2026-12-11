@@ -57,6 +57,7 @@ export default function PublicPassportPage() {
                     <dt className="text-sm text-ink-muted">{r.record_type}</dt>
                     <dd className="font-medium">
                       {r.title} · {formatDate(r.record_date)}
+                      {r.condition_status && ` · ${r.condition_status}`}
                       {r.next_due_date && ` · next due ${formatDate(r.next_due_date)}`}
                     </dd>
                   </div>

@@ -50,7 +50,10 @@ def list_business_enquiries():
 	if not enquiries:
 		return []
 	pets = _by_name("Pet", {e.pet for e in enquiries if e.pet}, ["name", "species", "breed", "date_of_birth"])
-	parents = _by_name("Pet Parent", {e.pet_parent for e in enquiries}, ["name", "full_name", "mobile_no"])
+	parents = _by_name(
+		"Pet Parent", {e.pet_parent for e in enquiries if e.pet_parent}, ["name", "full_name", "mobile_no"]
+	)
+	deleted_parent = frappe._dict(full_name=_("Deleted account"))
 	records = frappe.get_all(
 		"Pet Health Record",
 		filters={"pet": ("in", list(pets)), "record_type": ("in", list(SHARED_RECORD_TYPES.values()))},
@@ -58,7 +61,7 @@ def list_business_enquiries():
 		order_by="record_date desc",
 	)
 	for e in enquiries:
-		pet, parent = pets.get(e.pet) or frappe._dict(), parents[e.pet_parent]
+		pet, parent = pets.get(e.pet) or frappe._dict(), parents.get(e.pet_parent) or deleted_parent
 		types = {t for flag, t in SHARED_RECORD_TYPES.items() if e[flag]}
 		e.shared = {
 			"species": pet.species,

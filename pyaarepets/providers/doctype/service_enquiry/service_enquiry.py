@@ -98,11 +98,17 @@ class ServiceEnquiry(Document):
 		notify(self.user_of(other), _("Enquiry update: {0}").format(_(self.status)), self, LINKS[other])
 
 	def detach_deleted_pet(self):
-		"""The pet is being deleted: cancel the enquiry if still open and keep it without the pet."""
+		"""The pet is being deleted: the provider keeps the enquiry without the pet."""
+		self._detach({"pet": None, "pet_name": _("Deleted pet")})
+
+	def detach_deleted_parent(self):
+		"""The pet parent's account is being deleted: the provider keeps the enquiry without them."""
+		self._detach({"pet_parent": None})
+
+	def _detach(self, values: dict):
+		"""Clear the deleted links and cancel the enquiry if it is still open, telling the provider."""
 		was_open = self.status not in FINAL_STATUSES
-		self.db_set(
-			{"pet": None, "pet_name": _("Deleted pet"), "status": "Cancelled" if was_open else self.status}
-		)
+		self.db_set({**values, "status": "Cancelled" if was_open else self.status})
 		if was_open:
 			notify(self.provider_user, _("Enquiry update: {0}").format(_(self.status)), self, LINKS[PROVIDER])
 

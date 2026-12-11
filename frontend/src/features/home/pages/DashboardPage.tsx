@@ -1,37 +1,53 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { QuickLink } from "@/components/QuickLink";
-import { EmptyState, Loading, StatusPill } from "@/components/ui";
+import { Sheet } from "@/components/Sheet";
+import { Button, ButtonLink, EmptyState, Loading, StatusPill } from "@/components/ui";
 import { useHome } from "@/features/home/api";
-import { PetCard } from "@/features/pets/components/PetCard";
+import { PetAvatar } from "@/features/pets/components/PetAvatar";
 import { ReminderRow } from "@/features/pets/components/ReminderRow";
+import { petSummary } from "@/features/pets/summary";
 import { formatDateTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
+
+type PetAction = "record" | "share";
+const PET_ACTIONS: Record<PetAction, { title: string; hint: string; to: (pet: string) => string }> = {
+  record: {
+    title: "Which pet is this record for?",
+    hint: "Choose a pet to add a vaccine, vet visit, weight or other health record.",
+    to: (pet) => `/pets/${pet}/records/new`,
+  },
+  share: {
+    title: "Whose passport do you want to share?",
+    hint: "You choose what the link shows and how long it works.",
+    to: (pet) => `/pets/${pet}/share`,
+  },
+};
 
 const greeting = (hour = new Date().getHours()) =>
   hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
-const todayLabel = (day = new Date()) =>
-  day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
-
 /** Home: what's due, quick actions, pets, care and the latest enquiry update. */
 export default function DashboardPage() {
   usePageTitle("Home");
+  const navigate = useNavigate();
   const { data: home, error } = useHome();
+  const [picking, setPicking] = useState<PetAction | null>(null);
   if (error) return <ErrorAlert error={error} />;
   if (!home) return <Loading />;
   const petName = (id: string) =>
     home.pets.find((p) => p.name === id)?.pet_name;
-  const firstPet = home.pets[0]?.name;
+  // With one pet, go straight there; with more, ask which pet.
+  const pick = (action: PetAction) =>
+    home.pets.length === 1 ? navigate(PET_ACTIONS[action].to(home.pets[0].name)) : setPicking(action);
 
   return (
     <>
       <TopBar
         band
         title={`${greeting()}, ${home.first_name}`}
-        subtitle={todayLabel()}
         action={
           <Link
             to="/notifications"
@@ -48,7 +64,7 @@ export default function DashboardPage() {
           </Link>
         }
       />
-      <PageBody className="-mt-8">
+      <PageBody>
         {home.enquiry_update && (
           <Link
             to="/enquiries"
@@ -65,6 +81,61 @@ export default function DashboardPage() {
               you to confirm
             </span>
           </Link>
+        )}
+
+        <section aria-labelledby="your-pets">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="your-pets" className="text-lg font-semibold">
+              Your pets
+            </h2>
+            {home.pets.length > 0 && (
+              <Link to="/pets" className="text-sm font-semibold text-brand-text">
+                See all
+              </Link>
+            )}
+          </div>
+          {home.pets.length ? (
+            <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+              {home.pets.map((p) => (
+                <li key={p.name}>
+                  <Link to={`/pets/${p.name}`} className="flex w-20 flex-col items-center gap-1.5 text-center">
+                    <PetAvatar name={p.pet_name} photo={p.photo} size="lg" />
+                    <span className="w-full truncate text-sm font-semibold">{p.pet_name}</span>
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link to="/pets?add=1" className="flex w-20 flex-col items-center gap-1.5 text-center">
+                  <span className="grid h-20 w-20 place-items-center rounded-full border-[1.5px] border-dashed border-line-strong text-brand-text">
+                    <Icon name="plus" />
+                  </span>
+                  <span className="text-sm font-semibold text-brand-text">Add pet</span>
+                </Link>
+              </li>
+            </ul>
+          ) : (
+            <EmptyState
+              title="Add your first pet"
+              action={
+                <ButtonLink to="/pets?add=1">
+                  <Icon name="plus" className="h-4 w-4" /> Add pet
+                </ButtonLink>
+              }
+            >
+              Dogs, cats, birds, rabbits and more. Records stay private to you.
+            </EmptyState>
+          )}
+        </section>
+
+        {home.pets.length > 0 && (
+          <div className="grid grid-cols-2 gap-3">
+            <Button className="whitespace-nowrap px-3 text-sm" onClick={() => pick("record")}>
+              <Icon name="plus" className="h-4 w-4" /> Add health record
+            </Button>
+            <Button variant="secondary" className="whitespace-nowrap px-3 text-sm" onClick={() => pick("share")}>
+              <Icon name="link" className="h-4 w-4" /> Share passport
+            </Button>
+          </div>
         )}
 
         {home.due_reminders.length > 0 && (
@@ -92,55 +163,9 @@ export default function DashboardPage() {
           </section>
         )}
 
-        <nav aria-label="Quick actions" className="grid gap-3 sm:grid-cols-3">
-          <QuickLink
-            to={firstPet ? `/pets/${firstPet}/records/new` : "/pets"}
-            icon="plus"
-            label="Add record"
-          />
-          <QuickLink
-            to={firstPet ? `/pets/${firstPet}/share` : "/pets"}
-            icon="qr"
-            label="Share passport"
-          />
-          <QuickLink to="/care" icon="search" label="Find care" />
-        </nav>
-
-        <section aria-labelledby="your-pets">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 id="your-pets" className="text-lg font-semibold">
-              Your pets
-            </h2>
-            <Link to="/pets" className="text-sm font-semibold text-brand-text">
-              See all
-            </Link>
-          </div>
-          {home.pets.length ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {home.pets.map((p) => (
-                <PetCard key={p.name} pet={p} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              title="Add your first pet"
-              action={
-                <Link
-                  to="/pets?add=1"
-                  className="font-semibold text-brand-text"
-                >
-                  Add a pet
-                </Link>
-              }
-            >
-              Dogs, cats, birds, rabbits and more. Records stay private to you.
-            </EmptyState>
-          )}
-        </section>
-
         <Link
           to="/care"
-          className="block rounded-lg bg-brand-deep p-5 text-white"
+          className="block rounded-2xl bg-brand-deep p-5 text-white shadow-card"
         >
           <span className="text-sm font-semibold uppercase tracking-wider text-white/80">
             Find care you can check
@@ -153,6 +178,28 @@ export default function DashboardPage() {
           </span>
         </Link>
       </PageBody>
+      {picking && (
+        <Sheet open onClose={() => setPicking(null)} title={PET_ACTIONS[picking].title}>
+          <p className="text-sm text-ink-muted">{PET_ACTIONS[picking].hint}</p>
+          <ul className="mt-4 space-y-2">
+            {home.pets.map((p) => (
+              <li key={p.name}>
+                <Link
+                  to={PET_ACTIONS[picking].to(p.name)}
+                  className="flex items-center gap-3 rounded-xl border border-line p-3 hover:border-brand"
+                >
+                  <PetAvatar name={p.pet_name} photo={p.photo} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{p.pet_name}</span>
+                    <span className="block truncate text-sm text-ink-muted">{petSummary(p)}</span>
+                  </span>
+                  <Icon name="chevron" className="h-5 w-5 text-ink-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
     </>
   );
 }
