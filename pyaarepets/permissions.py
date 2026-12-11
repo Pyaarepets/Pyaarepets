@@ -125,3 +125,12 @@ def issue_query_conditions(user=None, doctype=None):
 	if not _is_website_user(user):
 		return ""
 	return f"`tabIssue`.`raised_by` = {frappe.db.escape(user)}"
+
+
+# Dashboard, Number Card, Dashboard Chart: this app's admin dashboard is for System Managers only
+
+
+def admin_dashboard_has_permission(doc, ptype=None, user=None):
+	if doc.get("module") not in frappe.get_module_list("pyaarepets"):
+		return True
+	return _has_any_role(user or frappe.session.user, ADMIN_ROLES)
