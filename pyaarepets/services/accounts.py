@@ -6,6 +6,7 @@ from frappe.utils import validate_email_address
 
 from pyaarepets.services import emails
 from pyaarepets.utils.phone import InvalidMobileNumber, normalize_indian_mobile
+from pyaarepets.utils.validation import is_valid_pincode
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -16,6 +17,7 @@ ROLE_VERIFIER = "Verifier"
 END_USER_ROLES = (ROLE_PET_PARENT, ROLE_SERVICE_PROVIDER)
 STAFF_ROLES = (ROLE_VERIFIER,)
 ACCOUNT_TYPES = END_USER_ROLES
+CONTACT_FIELDS = ("mobile_no", "address", "city", "state", "pincode")
 
 
 def clean_email(email: object) -> str:
@@ -30,6 +32,19 @@ def clean_mobile(mobile_no: object) -> str:
 		return normalize_indian_mobile(mobile_no)
 	except InvalidMobileNumber as e:
 		frappe.throw(_(str(e)))
+
+
+def clean_contact(values: dict, user: str | None = None) -> dict:
+	"""Optional mobile and address, trimmed: a mobile must be a valid, unused Indian number, a pincode 6 digits."""
+	contact = {field: str(values.get(field) or "").strip() or None for field in CONTACT_FIELDS}
+	if contact["mobile_no"]:
+		contact["mobile_no"] = clean_mobile(contact["mobile_no"])
+		ensure_mobile_available(contact["mobile_no"], user)
+	if contact["pincode"] and not is_valid_pincode(contact["pincode"]):
+		frappe.throw(_("Enter a valid 6-digit pincode."), title=_("Invalid Pincode"))
+	if contact["address"] and len(contact["address"]) > 500:
+		frappe.throw(_("Address must be 500 characters or fewer."))
+	return contact
 
 
 def clean_full_name(full_name: object) -> str:
@@ -106,16 +121,20 @@ def ensure_mobile_available(mobile_no: str, user: str | None = None) -> None:
 		)
 
 
-def create_account(email: str, full_name: str, account_type: str, password: str, login=None) -> str:
+def create_account(
+	email: str, full_name: str, account_type: str, password: str, login=None, contact: dict | None = None
+) -> str:
 	"""Create the User for an email verified by code, then set up their account.
 
 	``login(user)`` starts the new user's session first, so the Pet Parent is created with their own
-	permissions (sign-up). Without it the current user's permissions apply (staff, tests).
+	permissions (sign-up). Without it the current user's permissions apply (staff, tests). The optional
+	``contact`` (mobile and address) is checked before the User exists, so a bad value creates nothing.
 	"""
 	ensure_account_type(account_type)
 	email, full_name = clean_email(email), clean_full_name(full_name)
 	password = clean_password(password, email)
 	ensure_email_available(email)
+	contact = clean_contact(contact or {}) if account_type == ROLE_PET_PARENT else {}
 
 	first_name, _sep, last_name = full_name.partition(" ")
 	user = frappe.get_doc(
@@ -135,12 +154,12 @@ def create_account(email: str, full_name: str, account_type: str, password: str,
 	user.insert()
 	if login:
 		login(user.name)
-	setup_account(user.name, full_name, account_type)
+	setup_account(user.name, full_name, account_type, contact)
 	return user.name
 
 
-def setup_account(user: str, full_name: str, account_type: str) -> None:
-	"""Give a new user their account type: the role, plus a Pet Parent record if they own pets."""
+def setup_account(user: str, full_name: str, account_type: str, contact: dict | None = None) -> None:
+	"""Give a new user their account type: the role, plus a Pet Parent record (with any contact) if they own pets."""
 	ensure_account_type(account_type)
 	if set(END_USER_ROLES) & set(frappe.get_roles(user)):
 		frappe.throw(_("Your account is already set up."))
@@ -154,6 +173,7 @@ def setup_account(user: str, full_name: str, account_type: str) -> None:
 				"full_name": full_name,
 				"email": user,
 				"email_verified": 1,
+				**{field: value for field, value in (contact or {}).items() if value},
 			}
 		).insert()
 	emails.send_welcome(user, full_name, account_type)

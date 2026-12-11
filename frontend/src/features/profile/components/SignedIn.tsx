@@ -24,7 +24,9 @@ export function SignedIn() {
   if (account.needs_setup) {
     return (
       <AuthShell title="Almost done" subtitle={`Signed in as ${account.user}`}>
-        <SignupDetailsForm onDone={(type) => hardNavigate(type === "Service Provider" ? "/business" : "/home")} />
+        <SignupDetailsForm
+          defaultName={account.full_name ?? ""}
+          onDone={(type) => hardNavigate(type === "Service Provider" ? "/business" : "/home")} />
       </AuthShell>
     );
   }

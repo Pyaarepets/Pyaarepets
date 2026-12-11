@@ -64,9 +64,9 @@ Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet doc
 | profile_image | Profile Image | Attach Image | | | | Hidden until upload UI exists (FEAT-005) |
 | email | Email | Data | Email | ✓ | ✓ | Login email, **verified by OTP** at signup. Read-only, set once. |
 | email_verified | Email Verified | Check | | | | System-set (1 at signup) |
-| mobile_no | Mobile Number | Data | Phone | | ✓ | Optional (D-037: not collected in the app for now). `+91XXXXXXXXXX` when set. |
+| mobile_no | Mobile Number | Data | Phone | | ✓ | Optional; asked at email sign-up and editable on My profile (D-050). `+91XXXXXXXXXX` when set, one account per number. |
 | mobile_verified | Mobile Verified | Check | | | | System-set. 0 until mobile OTP exists ("coming soon"). Reset to 0 when the number changes. |
-| address | Address | Small Text | | | | Max 500 chars |
+| address | Address | Small Text | | | | Address line 1 in the app; max 500 chars. Mobile and address are checked by `services.accounts.clean_contact` (sign-up and Pet Parent validate) |
 | city | City | Data | | | | Default "Surat" |
 | state | State | Select | Indian states and UTs | | | Default "Gujarat" (added 2026-12-02; also on Service Provider) |
 | pincode | Pincode | Data | | | | `^[1-9]\d{5}$` |

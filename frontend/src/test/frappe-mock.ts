@@ -63,6 +63,7 @@ export const PROFILE = {
   email: "asha@example.com",
   email_verified: true,
   preferred_language: "en",
+  mobile_no: null,
   address: null,
   city: "Surat",
   state: "Gujarat",

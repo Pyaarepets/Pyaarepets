@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-11 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -66,8 +66,9 @@ Web, mobile and integrations use this document to find endpoints without reading
   - `full_name` (2–80 chars)
   - `password` (at least 8 characters, plus Frappe's password policy when enabled)
   - `account_type` (`Pet Parent` or `Service Provider`)
+  - optional, Pet Parent only (ignored for a business): `mobile_no` (Indian mobile, stored as `+91XXXXXXXXXX`, must be unused), `address` (line 1, max 500), `city`, `state`, `pincode` (6 digits). Checked before the User is created, so a bad value creates nothing (D-050).
 - **Response:** `{"status": "logged_in", "user": "<email>"}` + session cookie. The token is consumed only on success.
-- **Errors:** 401 expired or invalid token; 417 validation (name, password, email taken meanwhile).
+- **Errors:** 401 expired or invalid token; 417 validation (name, password, email taken meanwhile, mobile invalid or already registered, pincode).
 
 ### GET `pyaarepets.api.auth.get_social_login_providers`
 - **Params:** `redirect_to` (relative path only; otherwise `/profile`)
@@ -77,14 +78,14 @@ Web, mobile and integrations use this document to find endpoints without reading
 - **Response:**
   ```json
   {"name": "PP-2026-00001", "full_name": "Asha Patel", "email": "asha@example.com",
-   "email_verified": true,    "preferred_language": "en", "address": null, "city": "Surat", "pincode": null,
+   "email_verified": true,    "preferred_language": "en", "mobile_no": null, "address": null, "city": "Surat", "pincode": null,
    "profile_image": null,
    "login_methods": {"email_otp": true, "email_password": false, "google": true, "mobile_otp": false}}
   ```
 - **Errors:** 403 not logged in; 404 logged-in user is not a Pet Parent.
 
 ### POST `pyaarepets.api.profile.update_my_profile`
-- **Params (all optional):** `full_name`, `preferred_language` (Language code, e.g. `en`/`hi`/`gu`), `address`, `city`, `pincode`
+- **Params (all optional):** `full_name`, `preferred_language` (Language code, e.g. `en`/`hi`/`gu`), `mobile_no` (unverified; changing it resets `mobile_verified`), `address`, `city`, `state`, `pincode`. An empty string clears a field.
 - **Email cannot be changed** (it is the verified login).
 - **Errors:** 403; 417 validation.
 

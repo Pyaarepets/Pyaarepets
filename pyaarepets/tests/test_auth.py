@@ -13,7 +13,8 @@ from frappe.utils.password import check_password
 
 from pyaarepets.api import auth
 from pyaarepets.services import accounts, otp_service
-from pyaarepets.tests.utils import PASSWORD, random_email
+from pyaarepets.tests.utils import PASSWORD, random_email, random_mobile
+from pyaarepets.utils.phone import normalize_indian_mobile
 
 
 class AuthTestCase(IntegrationTestCase):
@@ -204,6 +205,48 @@ class TestCompleteSignup(AuthTestCase):
 		self.assertEqual(
 			(pp.full_name, pp.email, pp.mobile_no, pp.email_verified), ("Ravi Shah", email, None, 1)
 		)
+
+	def test_signup_saves_optional_mobile_and_address(self):
+		email, mobile = random_email(), random_mobile()
+		token = self.signup_token(email)
+		auth.complete_signup(
+			token,
+			"Asha Patel",
+			PASSWORD,
+			"Pet Parent",
+			mobile_no=mobile,
+			address=" 12 MG Road ",
+			city="Surat",
+			state="Gujarat",
+			pincode="395007",
+		)
+		pp = frappe.get_doc("Pet Parent", {"user": email})
+		self.assertEqual(
+			(pp.mobile_no, pp.mobile_verified, pp.address, pp.city, pp.state, pp.pincode),
+			(normalize_indian_mobile(mobile), 0, "12 MG Road", "Surat", "Gujarat", "395007"),
+		)
+
+	def test_bad_mobile_or_pincode_creates_no_account_and_keeps_the_ticket(self):
+		frappe.set_user("Administrator")
+		taken = self.signup(random_email(), "Ravi Shah")
+		frappe.db.set_value("Pet Parent", {"user": taken}, "mobile_no", "+919000000001")
+		email = random_email()
+		token = self.signup_token(email)
+		for contact, message in (
+			({"mobile_no": "12345"}, "mobile"),
+			({"mobile_no": "9000000001"}, "already registered"),
+			({"pincode": "12"}, "6-digit pincode"),
+		):
+			with self.subTest(contact=contact):
+				with self.assertRaisesRegex(frappe.ValidationError, message):
+					auth.complete_signup(token, "Asha", PASSWORD, "Pet Parent", **contact)
+				self.assertFalse(frappe.db.exists("User", email))
+		self.assertEqual(auth.complete_signup(token, "Asha", PASSWORD, "Pet Parent")["status"], "logged_in")
+
+	def test_business_signup_ignores_contact_fields(self):
+		email = random_email("biz")
+		auth.complete_signup(self.signup_token(email), "Kunal", PASSWORD, "Service Provider", pincode="12")
+		self.assertIn("Service Provider", frappe.get_roles(email))
 
 	def test_requires_valid_ticket_and_account_type(self):
 		with self.assertRaises(frappe.AuthenticationError):

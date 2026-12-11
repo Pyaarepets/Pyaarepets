@@ -26,6 +26,7 @@ export type Profile = {
   email: string;
   email_verified: boolean;
   preferred_language: LanguageCode | null;
+  mobile_no: string | null;
   address: string | null;
   city: string | null;
   state: string | null;
@@ -40,7 +41,7 @@ export type Profile = {
 };
 
 export type ProfileChanges = Partial<
-  Pick<Profile, "full_name" | "address" | "city" | "state" | "pincode" | "notify_reminders" | "notify_enquiries"> & {
+  Pick<Profile, "full_name" | "mobile_no" | "address" | "city" | "state" | "pincode" | "notify_reminders" | "notify_enquiries"> & {
     preferred_language: LanguageCode;
   }
 >;

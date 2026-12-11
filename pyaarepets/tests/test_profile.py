@@ -6,6 +6,7 @@ from frappe.utils import today
 
 from pyaarepets.api import profile
 from pyaarepets.tests.utils import PASSWORD, make_pet_parent, make_provider, random_email, random_mobile
+from pyaarepets.utils.phone import normalize_indian_mobile
 
 
 class TestProfile(IntegrationTestCase):
@@ -32,7 +33,7 @@ class TestProfile(IntegrationTestCase):
 		self.assertEqual(data["full_name"], "Asha Patel")
 		self.assertEqual(data["email"], user)
 		self.assertTrue(data["email_verified"])
-		self.assertNotIn("mobile_no", data)
+		self.assertIsNone(data["mobile_no"])
 		self.assertEqual(data["preferred_language"], "en")
 		self.assertRegex(data["name"], r"^PP-\d{4}-\d{5}$")
 		self.assertNotIn("has_password", data)  # no password card; change it with Forgot password
@@ -54,6 +55,17 @@ class TestProfile(IntegrationTestCase):
 			("Asha R Patel", "gu", "395007"),
 		)
 		self.assertEqual(frappe.db.get_value("User", user, ["first_name", "last_name"]), ("Asha", "R Patel"))
+
+	def test_mobile_can_be_added_and_changed_unverified(self):
+		user = make_pet_parent(login=True)
+		mobile = random_mobile()
+		data = profile.update_my_profile(mobile_no=mobile)
+		self.assertEqual(data["mobile_no"], normalize_indian_mobile(mobile))
+		self.assertEqual(frappe.db.get_value("Pet Parent", {"user": user}, "mobile_verified"), 0)
+		for bad in ("12345", "+44 7911 123456"):
+			with self.subTest(bad=bad):
+				with self.assertRaises(frappe.ValidationError):
+					profile.update_my_profile(mobile_no=bad)
 
 	def test_invalid_updates_rejected(self):
 		make_pet_parent(login=True)

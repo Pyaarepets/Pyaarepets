@@ -120,10 +120,18 @@ async function shot(page, name) {
       await page.getByText(`${email} verified`).waitFor();
     });
 
-    await check("signup: details validate, then the Pet Parent account is created", async () => {
+    const mobile = `9${String(Date.now()).slice(-9)}`;
+    await check("signup: details validate, then the Pet Parent account is created with mobile and address", async () => {
       await page.getByRole("button", { name: "Create account" }).click();
       await page.getByText("Enter your full name").waitFor();
       await page.getByLabel("Full name").fill("Asha  Patel");
+      await page.getByLabel("Mobile number").fill("12345");
+      await page.getByRole("button", { name: "Create account" }).click();
+      await page.getByText("Enter a valid 10-digit Indian mobile number.").waitFor();
+      await page.getByLabel("Mobile number").fill(mobile);
+      await page.getByLabel("Address line 1").fill("12 MG Road");
+      await page.getByLabel("City").fill("Surat");
+      await page.getByLabel("Pincode").fill("395007");
       await page.getByLabel("Password", { exact: true }).fill(password);
       await page.locator('input[name="accept_terms"]').check();
       await shot(page, "03-signup-details");
@@ -134,7 +142,8 @@ async function shot(page, name) {
       await page.getByRole("heading", { name: "Asha Patel" }).waitFor();
       await page.getByText("· Verified").waitFor();
       if (await page.getByText(/PP-\d{4}-\d{5}/).count()) throw new Error("ID shown on My profile");
-      if (await page.getByLabel(/Mobile/).count()) throw new Error("mobile shown on My profile");
+      if ((await page.getByLabel("Mobile number").inputValue()) !== mobile) throw new Error("mobile not saved at sign-up");
+      if ((await page.getByLabel("Address line 1").inputValue()) !== "12 MG Road") throw new Error("address not saved at sign-up");
     });
 
     await check("profile: email read-only; invalid pincode blocked; changes persist", async () => {
@@ -142,13 +151,13 @@ async function shot(page, name) {
       await page.getByLabel("Pincode").fill("12345");
       await page.getByRole("button", { name: "Save changes" }).click();
       await page.getByText("Enter a valid 6-digit pincode.").waitFor();
-      await page.getByLabel("Pincode").fill("395007");
-      await page.getByLabel("Address").fill("Adajan");
+      await page.getByLabel("Pincode").fill("395009");
+      await page.getByLabel("Address line 1").fill("Adajan");
       await page.getByLabel("Preferred language").selectOption("gu");
       await page.getByRole("button", { name: "Save changes" }).click();
       await page.getByText("Profile saved.").waitFor();
       await page.reload();
-      if ((await page.getByLabel("Pincode").inputValue()) !== "395007") throw new Error("pincode not persisted");
+      if ((await page.getByLabel("Pincode").inputValue()) !== "395009") throw new Error("pincode not persisted");
       if ((await page.getByLabel("Preferred language").inputValue()) !== "gu") throw new Error("language not persisted");
     });
 

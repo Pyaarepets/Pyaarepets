@@ -1,4 +1,3 @@
-
 import frappe
 
 from pyaarepets.services.pet_photos import ensure_profile_photo, remove_duplicate_photos
