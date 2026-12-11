@@ -84,7 +84,7 @@ describe("account", () => {
 });
 
 describe("finishing a Google sign-up", () => {
-  it("asks for account type, name and terms (no password), then opens the right home", async () => {
+  it("asks for account type, name (from Google) and terms; no password or address; then opens the right home", async () => {
     const user = userEvent.setup();
     const api = signedInParent(
       { [`${P}complete_setup`]: () => ok({ ...ACCOUNT, is_pet_parent: false, is_provider: true }) },
@@ -93,7 +93,10 @@ describe("finishing a Google sign-up", () => {
     renderWithProviders(<AppRoutes />, { route: "/home" });
     expect(await screen.findByRole("heading", { name: "Almost done" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile number")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Full name")).toHaveValue(ACCOUNT.full_name);
     await user.click(screen.getByRole("radio", { name: "Pet-care business" }));
+    await user.clear(screen.getByLabelText("Full name"));
     await user.type(screen.getByLabelText("Full name"), "Kunal Desai");
     await user.click(screen.getByRole("checkbox"));
     await user.click(screen.getByRole("button", { name: "Create account" }));

@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Authoritative list of every Frappe DocType in the PyaarePets app: fields, naming, permissions, and controller logic |
 | **Current status** | Active. 13 DocTypes (8 main + 5 child tables) in 3 modules, built and tested on Frappe 16 (FEAT-009, FEAT-013). |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-11 |
 | **Dependencies** | D-003, D-018 (Frappe 16), D-019 (Pet Parent), [Database Design](05_DATABASE_DESIGN.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md) |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -64,9 +64,9 @@ Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet doc
 | profile_image | Profile Image | Attach Image | | | | Hidden until upload UI exists (FEAT-005) |
 | email | Email | Data | Email | ✓ | ✓ | Login email, **verified by OTP** at signup. Read-only, set once. |
 | email_verified | Email Verified | Check | | | | System-set (1 at signup) |
-| mobile_no | Mobile Number | Data | Phone | | ✓ | Optional (D-037: not collected in the app for now). `+91XXXXXXXXXX` when set. |
+| mobile_no | Mobile Number | Data | Phone | | ✓ | Optional; asked at email sign-up and editable on My profile (D-051). `+91XXXXXXXXXX` when set, one account per number. |
 | mobile_verified | Mobile Verified | Check | | | | System-set. 0 until mobile OTP exists ("coming soon"). Reset to 0 when the number changes. |
-| address | Address | Small Text | | | | Max 500 chars |
+| address | Address | Small Text | | | | Address line 1 in the app; max 500 chars. Mobile and address are checked by `services.accounts.clean_contact` (sign-up and Pet Parent validate) |
 | city | City | Data | | | | Default "Surat" |
 | state | State | Select | Indian states and UTs | | | Default "Gujarat" (added 2026-12-02; also on Service Provider) |
 | pincode | Pincode | Data | | | | `^[1-9]\d{5}$` |
@@ -99,7 +99,7 @@ Master list maintained in Desk. `service_name` (name, unique), `category` (Servi
 
 ### Pet (Pets)
 
-Owner: `pet_parent` (set to the logged-in Pet Parent on insert). Fields: `pet_name` (1–40), `species` (Dog/Cat/Bird/Rabbit/Fish/Other), `breed` (Link Breed, must match the species), `sex` (Unknown/Male/Female), `date_of_birth` (not in future), `sterilised`, `photo` (Attach Image, public file so a passport can show it; it is one of the pet's photos, chosen with `set_profile_photo`). Photos: up to 10 JPG/PNG/WebP **File**s attached to the Pet (private until made the profile photo), checked by the File `before_insert` hook `services.pet_photos.validate_pet_photo`. `microchip_id` (9–15 letters/digits, private unless shared). No status field: pets can't be archived (D-047). Deleting a **Pet Parent** deletes their pets (and so their records); deleting a **User** deletes their Pet Parent first (User `on_trash` hook `services.accounts.delete_pet_parent`, D-049); providers keep enquiries with `pet_parent` cleared, open ones cancelled. Stored summary (read-only, recalculated on save and when a health record changes): `completeness`, `missing_details`, `latest_weight_kg`, `latest_weight_on`. Deleting a pet deletes its records, reminders and passport links; a pet with enquiries can only be archived.
+Owner: `pet_parent` (set to the logged-in Pet Parent on insert). Fields: `pet_name` (1–40), `species` (Dog/Cat/Bird/Rabbit/Fish/Other), `breed` (Link Breed, must match the species), `sex` (Unknown/Male/Female), `date_of_birth` (not in future), `sterilised`, `photo` (Attach Image, public file so a passport can show it; it is one of the pet's photos, chosen with `set_profile_photo`). Photos: up to 10 JPG/PNG/WebP **File**s attached to the Pet (private until made the profile photo), checked by the File `before_insert` hook `services.pet_photos.validate_pet_photo`. The profile photo's File is marked `attached_to_field = photo` so Frappe does not attach a copy; the first photo becomes the profile photo, and deleting it makes the oldest other photo the profile photo (File `on_trash` hook `services.pet_photos.reassign_profile_photo`). Patch `pets.doctype.pet.patches.set_missing_profile_photos` removes duplicate photo Files and sets a missing profile photo. `microchip_id` (9–15 letters/digits, private unless shared). No status field: pets can't be archived (D-047). Deleting a **Pet Parent** deletes their pets (and so their records); deleting a **User** deletes their Pet Parent first (User `on_trash` hook `services.accounts.delete_pet_parent`, D-049); providers keep enquiries with `pet_parent` cleared, open ones cancelled. Stored summary (read-only, recalculated on save and when a health record changes): `completeness`, `missing_details`, `latest_weight_kg`, `latest_weight_on`. Deleting a pet deletes its records, reminders and passport links; a pet with enquiries can only be archived.
 
 ### Pet Health Record (Pets)
 

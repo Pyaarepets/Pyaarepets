@@ -129,7 +129,7 @@ describe("Signup page", () => {
     expect(await screen.findByRole("heading", { name: "Almost done" })).toBeInTheDocument();
     expect(screen.getByText(/asha@example.com verified/)).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Mobile/)).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Contact and address (optional)" })).toBeInTheDocument();
     expect(api.callsTo(SEND)[0].data).toEqual({ email: "asha@example.com", purpose: "signup" });
     expect(loadSignupTicket()).toMatchObject({ token: TOKEN, email: "asha@example.com" });
   });
@@ -160,8 +160,43 @@ describe("Signup page", () => {
       full_name: "Asha Patel",
       password: "Secret-2026",
       account_type: "Pet Parent",
+      state: "Gujarat",
     });
     expect(loadSignupTicket()).toBeNull();
+  });
+
+  it("a Pet Parent can add a mobile and address, sent with the sign-up", async () => {
+    saveSignupTicket(TOKEN, "asha@example.com", 600);
+    const api = mockFrappe({ [SIGNUP]: () => ok({ status: "logged_in", user: "asha@example.com" }) });
+    renderWithProviders(<AppRoutes />, { route: "/signup" });
+    await userEvent.type(await screen.findByLabelText("Mobile number"), "98765 43210");
+    await userEvent.type(screen.getByLabelText("Address line 1"), " 12 MG Road ");
+    await userEvent.type(screen.getByLabelText("City"), "Surat");
+    await userEvent.selectOptions(screen.getByLabelText("State"), "Maharashtra");
+    await userEvent.type(screen.getByLabelText("Pincode"), "395007");
+    await fillDetails("Asha Patel");
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
+    expect(api.callsTo(SIGNUP)[0].data).toMatchObject({
+      mobile_no: "+919876543210",
+      address: "12 MG Road",
+      city: "Surat",
+      state: "Maharashtra",
+      pincode: "395007",
+    });
+  });
+
+  it("checks a mobile and pincode only when filled in", async () => {
+    saveSignupTicket(TOKEN, "asha@example.com", 600);
+    const api = mockFrappe({});
+    renderWithProviders(<AppRoutes />, { route: "/signup" });
+    await userEvent.type(await screen.findByLabelText("Mobile number"), "12345");
+    await userEvent.type(screen.getByLabelText("Pincode"), "39");
+    await fillDetails("Asha Patel");
+    expect(screen.getByText("Enter a valid 10-digit Indian mobile number.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid 6-digit pincode.")).toBeInTheDocument();
+    expect(api.calls).toHaveLength(0);
+    await userEvent.type(screen.getByLabelText("Mobile number"), "0");
+    expect(screen.queryByText("Enter a valid 10-digit Indian mobile number.")).not.toBeInTheDocument();
   });
 
   it("a pet-care business signs up as a Service Provider and goes to /business", async () => {
@@ -170,8 +205,10 @@ describe("Signup page", () => {
     renderWithProviders(<AppRoutes />, { route: "/signup" });
     await userEvent.click(await screen.findByRole("radio", { name: "Pet-care business" }));
     await fillDetails("Kunal Desai");
+    expect(screen.queryByLabelText("Mobile number")).not.toBeInTheDocument(); // businesses add it in their application
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/business"));
     expect(api.callsTo(SIGNUP)[0].data).toMatchObject({ account_type: "Service Provider" });
+    expect(api.callsTo(SIGNUP)[0].data).not.toHaveProperty("state");
   });
 
   it("shows server validation errors (e.g. weak password)", async () => {

@@ -1,18 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { ContactFields } from "@/components/ContactFields";
+import { cleanContact, contactErrors, contactFromProfile, type Contact } from "@/lib/contact";
 import { Alert, Button, Card, SelectField, TextField } from "@/components/ui";
-import { INDIAN_STATES } from "@/lib/states";
 import { LANGUAGES, useUpdateProfile, type LanguageCode, type Profile, type ProfileChanges } from "@/features/profile/api";
-import { cleanFullName, isValidFullName, isValidPincode, withoutKey } from "@/lib/validation";
+import { cleanFullName, isValidFullName, withoutKey } from "@/lib/validation";
 
 export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const [form, setForm] = useState({
     full_name: profile.full_name,
     preferred_language: (profile.preferred_language ?? "en") as LanguageCode,
-    address: profile.address ?? "",
-    city: profile.city ?? "",
-    state: profile.state ?? "Gujarat",
-    pincode: profile.pincode ?? "",
+    ...contactFromProfile(profile),
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<string | null>(null);
@@ -29,9 +27,8 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const errs: Record<string, string> = {};
+    const errs: Record<string, string> = { ...contactErrors(form) };
     if (!isValidFullName(form.full_name)) errs.full_name = "Enter your full name (2–80 characters).";
-    if (form.pincode && !isValidPincode(form.pincode)) errs.pincode = "Enter a valid 6-digit pincode.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -39,10 +36,11 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
     const fullName = cleanFullName(form.full_name);
     if (fullName !== profile.full_name) changes.full_name = fullName;
     if (form.preferred_language !== (profile.preferred_language ?? "en")) changes.preferred_language = form.preferred_language;
-    if (form.address.trim() !== (profile.address ?? "")) changes.address = form.address.trim();
-    if (form.city.trim() !== (profile.city ?? "")) changes.city = form.city.trim();
-    if (form.state !== (profile.state ?? "Gujarat")) changes.state = form.state;
-    if (form.pincode.trim() !== (profile.pincode ?? "")) changes.pincode = form.pincode.trim();
+    const contact = cleanContact(form);
+    const before = { ...contactFromProfile(profile), mobile_no: profile.mobile_no ?? "" };
+    for (const field of Object.keys(contact) as (keyof Contact)[]) {
+      if (contact[field] !== before[field]) changes[field] = contact[field];
+    }
 
     if (!Object.keys(changes).length) {
       setSaved("Nothing to update.");
@@ -90,39 +88,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
           onChange={(e) => set("preferred_language")(e.target.value)}
           options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
         />
-        <TextField
-          label="City"
-          name="city"
-          autoComplete="address-level2"
-          value={form.city}
-          onChange={(e) => set("city")(e.target.value)}
-        />
-        <SelectField label="State" name="state" value={form.state} onChange={(e) => set("state")(e.target.value)} options={INDIAN_STATES} />
-        <div className="sm:col-span-2">
-          <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-ink">
-            Address
-          </label>
-          <textarea
-            id="address"
-            name="address"
-            rows={2}
-            maxLength={500}
-            autoComplete="street-address"
-            value={form.address}
-            onChange={(e) => set("address")(e.target.value)}
-            className="w-full rounded-xl border border-line bg-card px-3.5 py-3 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-          />
-        </div>
-        <TextField
-          label="Pincode"
-          name="pincode"
-          inputMode="numeric"
-          autoComplete="postal-code"
-          maxLength={6}
-          value={form.pincode}
-          onChange={(e) => set("pincode")(e.target.value.replace(/\D/g, ""))}
-          error={errors.pincode}
-        />
+        <ContactFields value={form} errors={errors} onChange={(field, value) => set(field)(value)} />
         <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
           <Button type="submit" loading={busy} className="sm:w-auto">
             Save changes

@@ -7,7 +7,6 @@ from frappe.model.document import Document
 
 from pyaarepets.services import accounts
 from pyaarepets.services.guards import ensure_unchanged
-from pyaarepets.utils.validation import is_valid_pincode
 
 # Set by sign-up and verification only.
 SYSTEM_FIELDS = ("user", "email", "email_verified", "mobile_verified")
@@ -82,28 +81,12 @@ class PetParent(Document):
 	def validate(self):
 		self.full_name = accounts.clean_full_name(self.full_name)
 		self.email = accounts.clean_email(self.email)
-		self.validate_mobile_no()
-		self.validate_address()
-		skip = {"mobile_verified"} if self.has_value_changed("mobile_no") else set()
-		ensure_unchanged(self, [f for f in SYSTEM_FIELDS if f not in skip])
-
-	def validate_mobile_no(self):
-		"""Optional for now; when given it must be a valid, unused Indian mobile number."""
-		if not self.mobile_no:
-			self.mobile_no = None
-			return
-		self.mobile_no = accounts.clean_mobile(self.mobile_no)
-		accounts.ensure_mobile_available(self.mobile_no, self.user)
-		if not self.is_new() and self.has_value_changed("mobile_no"):
+		self.update(accounts.clean_contact(self.as_dict(), self.user))
+		mobile_changed = self.has_value_changed("mobile_no")
+		if mobile_changed and not self.is_new():
 			self.mobile_verified = 0
-
-	def validate_address(self):
-		for field in ("address", "city", "pincode"):
-			self.set(field, (self.get(field) or "").strip() or None)
-		if self.pincode and not is_valid_pincode(self.pincode):
-			frappe.throw(_("Enter a valid 6-digit pincode."), title=_("Invalid Pincode"))
-		if self.address and len(self.address) > 500:
-			frappe.throw(_("Address must be 500 characters or fewer."))
+		skip = {"mobile_verified"} if mobile_changed else set()
+		ensure_unchanged(self, [f for f in SYSTEM_FIELDS if f not in skip])
 
 	def on_trash(self):
 		"""Deleting the profile deletes the parent's pets and their records; providers keep enquiries without them."""

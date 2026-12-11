@@ -116,13 +116,13 @@ class TestPetsRest(IntegrationTestCase):
 			self.add_pet()
 
 
-def _tiny_png() -> bytes:
+def _tiny_png(colour=(15, 118, 110)) -> bytes:
 	from io import BytesIO
 
 	from PIL import Image
 
 	buffer = BytesIO()
-	Image.new("RGB", (2, 2), (15, 118, 110)).save(buffer, "PNG")
+	Image.new("RGB", (2, 2), colour).save(buffer, "PNG")
 	return buffer.getvalue()
 
 
@@ -137,12 +137,12 @@ class TestPetPhotos(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def add_photo(self, pet=None, name="milo.png"):
+	def add_photo(self, pet=None, name="milo.png", content=PNG):
 		return frappe.get_doc(
 			{
 				"doctype": "File",
 				"file_name": name,
-				"content": PNG if name.endswith(("png", "jpg")) else b"notes",
+				"content": content if name.endswith(("png", "jpg")) else b"notes",
 				"attached_to_doctype": "Pet",
 				"attached_to_name": pet or self.pet,
 				"is_private": 1,
@@ -164,6 +164,41 @@ class TestPetPhotos(IntegrationTestCase):
 		url = pets.set_profile_photo(self.pet, photo.name)["photo"]
 		self.assertFalse(frappe.db.get_value("File", photo.name, "is_private"))
 		self.assertEqual(frappe.db.get_value("Pet", self.pet, "photo"), url)
+
+	def test_deleting_the_profile_photo_makes_the_oldest_other_photo_the_profile(self):
+		first = self.add_photo(name="first.png", content=_tiny_png((1, 2, 3)))
+		second = self.add_photo(name="second.png", content=_tiny_png((4, 5, 6)))
+		pets.set_profile_photo(self.pet, second.name)
+		rest_delete("File", second.name)
+		self.assertEqual(
+			frappe.db.get_value("Pet", self.pet, "photo"), frappe.db.get_value("File", first.name, "file_url")
+		)
+		self.assertFalse(frappe.db.get_value("File", first.name, "is_private"))
+		rest_delete("File", first.name)
+		self.assertIsNone(frappe.db.get_value("Pet", self.pet, "photo"))
+
+	def test_choosing_a_profile_photo_does_not_add_a_copy(self):
+		photos = [self.add_photo(name=f"p{i}.png", content=_tiny_png((i, 9, 9))) for i in range(2)]
+		for photo in (*photos, photos[0]):
+			pets.set_profile_photo(self.pet, photo.name)
+		listed = rest_list("File", filters={"attached_to_doctype": "Pet", "attached_to_name": self.pet})
+		self.assertEqual(len(listed), 2)
+
+	def test_patch_removes_copies_and_gives_pets_with_photos_a_profile_photo(self):
+		from pyaarepets.pets.doctype.pet.patches import set_missing_profile_photos
+
+		photo = self.add_photo(name="old.png", content=_tiny_png((7, 8, 9)))
+		frappe.set_user("Administrator")
+		# A copy Frappe attached under older code, whose profile photo was then removed.
+		frappe.get_doc({**photo.as_dict(), "name": None, "attached_to_field": "photo"}).insert()
+		self.assertIsNone(frappe.db.get_value("Pet", self.pet, "photo"))
+		set_missing_profile_photos.execute()
+		self.assertEqual(
+			frappe.db.get_value("Pet", self.pet, "photo"), frappe.db.get_value("File", photo.name, "file_url")
+		)
+		self.assertEqual(
+			frappe.db.count("File", {"attached_to_doctype": "Pet", "attached_to_name": self.pet}), 1
+		)
 
 	def test_cannot_use_another_pets_or_parents_photo(self):
 		other_pet = rest_insert({"doctype": "Pet", "pet_name": "Simba", "species": "Cat"})["name"]

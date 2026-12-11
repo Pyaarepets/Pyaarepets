@@ -55,16 +55,27 @@ def verify_otp(email: str, otp: str):
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=10, seconds=10 * 60)
-def complete_signup(signup_token: str, full_name: str, password: str, account_type: str):
-	"""Create the account for the email verified by ``verify_otp`` and log in."""
+def complete_signup(
+	signup_token: str,
+	full_name: str,
+	password: str,
+	account_type: str,
+	mobile_no: str | None = None,
+	address: str | None = None,
+	city: str | None = None,
+	state: str | None = None,
+	pincode: str | None = None,
+):
+	"""Create the account for the email verified by ``verify_otp`` and log in; mobile and address are optional."""
 	email = signup_ticket.peek(signup_token)
 	if not email:
 		frappe.throw(
 			_("Your verification has expired. Please verify your email again."), frappe.AuthenticationError
 		)
 
+	contact = {"mobile_no": mobile_no, "address": address, "city": city, "state": state, "pincode": pincode}
 	user = accounts.create_account(
-		email, full_name, account_type, password, login=session_service.start_session
+		email, full_name, account_type, password, login=session_service.start_session, contact=contact
 	)
 	signup_ticket.consume(signup_token)
 	return {"status": "logged_in", "user": user}

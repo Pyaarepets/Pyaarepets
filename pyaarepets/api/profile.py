@@ -8,6 +8,7 @@ from pyaarepets.services import accounts
 EDITABLE_FIELDS = (
 	"full_name",
 	"preferred_language",
+	"mobile_no",
 	"address",
 	"city",
 	"state",
@@ -61,6 +62,7 @@ def get_my_profile():
 def update_my_profile(
 	full_name: str | None = None,
 	preferred_language: str | None = None,
+	mobile_no: str | None = None,
 	address: str | None = None,
 	city: str | None = None,
 	state: str | None = None,
@@ -73,6 +75,7 @@ def update_my_profile(
 	values = {
 		"full_name": full_name,
 		"preferred_language": preferred_language,
+		"mobile_no": mobile_no,
 		"address": address,
 		"city": city,
 		"state": state,

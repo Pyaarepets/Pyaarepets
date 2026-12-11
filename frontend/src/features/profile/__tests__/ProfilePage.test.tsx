@@ -12,14 +12,13 @@ const UPDATE = "pyaarepets.api.profile.update_my_profile";
 
 describe("Pet Parent profile page", () => {
 
-  it("shows the header with the verified email, with no password card, ID, mobile or sign-in methods (reset is Forgot password)", async () => {
+  it("shows the header with the verified email, with no password card, ID or sign-in methods (reset is Forgot password)", async () => {
     signedInParent({ [GET]: () => ok(PROFILE) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     expect(await screen.findByRole("heading", { name: "Asha Patel" })).toBeInTheDocument();
     expect(screen.getByText("Pet Parent")).toBeInTheDocument();
     expect(screen.getByText("· Verified")).toBeInTheDocument(); // email
     expect(screen.queryByText(/PP-2026-00001/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Mobile/)).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Sign-in methods" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /password/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/New password/)).not.toBeInTheDocument();
@@ -71,6 +70,27 @@ describe("Pet Parent profile page", () => {
       pincode: "395007",
       preferred_language: "gu",
     });
+  });
+
+  it("adds, shows and checks the mobile number; the address has line 1, city, state and pincode", async () => {
+    const api = signedInParent({
+      [GET]: () => ok({ ...PROFILE, mobile_no: "+919876543210" }),
+      [UPDATE]: (data) => ok({ ...PROFILE, ...data }),
+    });
+    renderWithProviders(<AppRoutes />, { route: "/my-profile" });
+    const mobile = await screen.findByLabelText("Mobile number");
+    expect(mobile).toHaveValue("9876543210");
+    for (const label of ["Address line 1", "City", "State", "Pincode"]) expect(screen.getByLabelText(label)).toBeInTheDocument();
+    await userEvent.clear(mobile);
+    await userEvent.type(mobile, "123");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByText("Enter a valid 10-digit Indian mobile number.")).toBeInTheDocument();
+    expect(api.callsTo(UPDATE)).toHaveLength(0);
+    await userEvent.clear(mobile);
+    await userEvent.type(mobile, "91234 56789");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Profile saved.")).toBeInTheDocument();
+    expect(api.callsTo(UPDATE)[0].data).toEqual({ mobile_no: "+919123456789" });
   });
 
   it("reports when nothing changed", async () => {

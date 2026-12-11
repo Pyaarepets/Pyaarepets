@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { ContactFields } from "@/components/ContactFields";
+import { cleanContact, contactErrors, contactFromProfile, type Contact } from "@/lib/contact";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, ChipGroup, TextField } from "@/components/ui";
 import { ACCOUNT_TYPES, useCompleteSignup, type AccountType } from "@/features/auth/api";
@@ -11,14 +13,20 @@ import { cleanFullName, isValidFullName, MIN_PASSWORD_LENGTH, passwordError, wit
 type Props = {
   /** Email sign-up: the verified email's ticket; asks for a password. Without it: Google sign-up. */
   ticket?: SignupTicket;
+  /** Google sign-up: the name from the Google account. */
+  defaultName?: string;
   onRestart?: () => void;
   onDone: (accountType: AccountType) => void;
 };
 
-/** "Almost done": account type, name, password (email sign-up only) and the Terms checkbox. */
-export function SignupDetailsForm({ ticket, onRestart, onDone }: Props) {
+/**
+ * "Almost done": account type, name and the Terms checkbox; email sign-up also asks for a password and,
+ * for a Pet Parent, an optional mobile and address.
+ */
+export function SignupDetailsForm({ ticket, defaultName = "", onRestart, onDone }: Props) {
   const [accountType, setAccountType] = useState<AccountType>("Pet Parent");
-  const [fullName, setFullName] = useState("");
+  const [fullName, setFullName] = useState(defaultName);
+  const [contact, setContact] = useState<Contact>(() => contactFromProfile());
   const [password, setPassword] = useState("");
   const [accept, setAccept] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -30,7 +38,8 @@ export function SignupDetailsForm({ ticket, onRestart, onDone }: Props) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const errs: Record<string, string> = {};
+    const askContact = ticket && accountType === "Pet Parent";
+    const errs: Record<string, string> = askContact ? { ...contactErrors(contact) } : {};
     if (!isValidFullName(fullName)) errs.fullName = "Enter your full name (2–80 characters).";
     const weak = ticket && passwordError(password);
     if (weak) errs.password = weak;
@@ -42,7 +51,12 @@ export function SignupDetailsForm({ ticket, onRestart, onDone }: Props) {
     setApiError(null);
     const values = { full_name: cleanFullName(fullName), account_type: accountType };
     try {
-      await (ticket ? completeSignup({ ...values, signup_token: ticket.token, password }) : completeSetup(values));
+      await (ticket ? completeSignup({
+            ...values,
+            ...(askContact ? filled(cleanContact(contact)) : {}),
+            signup_token: ticket.token,
+            password,
+          }) : completeSetup(values));
       onDone(accountType);
     } catch (err) {
       if (ticket && toFrappeError(err).status === 401) {
@@ -98,6 +112,19 @@ export function SignupDetailsForm({ ticket, onRestart, onDone }: Props) {
         />
       )}
 
+      {ticket && accountType === "Pet Parent" && (
+        <fieldset className="space-y-5">
+          <legend className="mb-4 text-sm font-semibold text-ink">
+            Contact and address <span className="font-normal text-ink-muted">(optional)</span>
+          </legend>
+          <ContactFields
+            value={contact}
+            errors={errors}
+            onChange={(field, value) => (setContact((c) => ({ ...c, [field]: value })), clear(field))}
+          />
+        </fieldset>
+      )}
+
       <div>
         <label className="flex items-start gap-3 text-sm text-ink">
           <input
@@ -130,3 +157,6 @@ export function SignupDetailsForm({ ticket, onRestart, onDone }: Props) {
     </form>
   );
 }
+
+/** Only the contact fields that were filled in. */
+const filled = (contact: Contact) => Object.fromEntries(Object.entries(contact).filter(([, value]) => value));
