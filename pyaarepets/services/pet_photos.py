@@ -31,9 +31,75 @@ def set_profile_photo(pet: str, file: str) -> str:
 	photo = frappe.get_doc("File", file)
 	if (photo.attached_to_doctype, photo.attached_to_name) != ("Pet", pet):
 		frappe.throw(_("This photo isn't one of {0}'s photos.").format(pet_doc.pet_name))
-	if photo.is_private:
-		photo.is_private = 0
-		photo.save()
-	pet_doc.photo = photo.file_url
-	pet_doc.save()
-	return pet_doc.photo
+	return _use_as_profile(pet_doc, photo)
+
+
+def reassign_profile_photo(doc, method=None):
+	"""File on_trash: when a pet's profile photo is deleted, its oldest other photo takes over."""
+	if doc.attached_to_doctype != "Pet" or not frappe.db.exists("Pet", doc.attached_to_name):
+		return
+	pet = frappe.get_doc("Pet", doc.attached_to_name)
+	if pet.photo == doc.file_url and not _copies(doc):
+		pet.photo = None
+		ensure_profile_photo(pet, exclude=doc.name)
+
+
+def ensure_profile_photo(pet, exclude: str | None = None) -> None:
+	"""A pet with photos always has one of them as its profile photo; none left clears it."""
+	if pet.photo:
+		return
+	oldest = frappe.get_all(
+		"File",
+		filters={"attached_to_doctype": "Pet", "attached_to_name": pet.name, "name": ("!=", exclude or "")},
+		pluck="name",
+		order_by="creation asc",
+		limit=1,
+	)
+	if oldest:
+		_use_as_profile(pet, frappe.get_doc("File", oldest[0]))
+	else:
+		pet.save()
+
+
+def _use_as_profile(pet, photo) -> str:
+	"""Public, and linked to the Pet's photo field so Frappe doesn't attach a copy of it on save."""
+	frappe.db.set_value(
+		"File",
+		{"attached_to_doctype": "Pet", "attached_to_name": pet.name, "attached_to_field": "photo"},
+		"attached_to_field",
+		None,
+	)
+	photo.is_private = 0
+	photo.attached_to_field = "photo"
+	photo.save()
+	pet.photo = photo.file_url
+	pet.save()
+	return pet.photo
+
+
+def _copies(doc) -> list[str]:
+	"""Other File records of the same pet with the same file URL."""
+	return frappe.get_all(
+		"File",
+		filters={
+			"attached_to_doctype": "Pet",
+			"attached_to_name": doc.attached_to_name,
+			"file_url": doc.file_url,
+			"name": ("!=", doc.name),
+		},
+		pluck="name",
+	)
+
+
+def remove_duplicate_photos(pet: str) -> None:
+	"""Keep one File per photo URL (the oldest); older code let Frappe attach copies of the profile photo."""
+	seen = set()
+	for photo in frappe.get_all(
+		"File",
+		filters={"attached_to_doctype": "Pet", "attached_to_name": pet},
+		fields=["name", "file_url"],
+		order_by="creation asc",
+	):
+		if photo.file_url in seen:
+			frappe.delete_doc("File", photo.name)
+		seen.add(photo.file_url)

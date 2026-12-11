@@ -7,3 +7,4 @@
 pyaarepets.patches.v0_2.migrate_pyaarepets_profile_to_pet_parent
 pyaarepets.pyaarepets.doctype.pet_parent.patches.set_password_reset_limit
 pyaarepets.providers.doctype.service_provider.patches.move_category_to_categories
+pyaarepets.pets.doctype.pet.patches.set_missing_profile_photos

@@ -511,33 +511,51 @@ export function ChipMultiGroup({
 export function FileButton({
   label,
   onFile,
+  onFiles,
   accept = ".pdf,image/jpeg,image/png,image/webp",
   icon = "upload",
   primary,
+  className,
+  children,
 }: {
   label: string;
-  onFile: (file: File) => void;
+  onFile?: (file: File) => void;
+  /** Lets the user pick several files at once. */
+  onFiles?: (files: File[]) => void;
   accept?: string;
   icon?: IconName;
   primary?: boolean;
+  /** Replaces the button look (e.g. an "add" tile); `children` replace the icon and label. */
+  className?: string;
+  children?: ReactNode;
 }) {
   return (
     <label
-      className={cx(
-        "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-4 text-sm font-semibold",
-        primary ? "bg-brand text-brand-on" : "border border-line bg-card text-ink",
-      )}
+      className={
+        className ??
+        cx(
+          "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-4 text-sm font-semibold",
+          primary ? "bg-brand text-brand-on" : "border border-line bg-card text-ink",
+        )
+      }
     >
-      <Icon name={icon} className="h-4 w-4" /> {label}
+      {children ?? (
+        <>
+          <Icon name={icon} className="h-4 w-4" /> {label}
+        </>
+      )}
       <input
         type="file"
         accept={accept}
+        multiple={!!onFiles}
         className="sr-only"
         aria-label={label}
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const files = Array.from(e.target.files ?? []);
           e.target.value = "";
-          if (file) onFile(file);
+          if (!files.length) return;
+          if (onFiles) onFiles(files);
+          else onFile?.(files[0]);
         }}
       />
     </label>

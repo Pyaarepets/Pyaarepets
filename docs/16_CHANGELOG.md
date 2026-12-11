@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-11 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,12 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Fixed (FEAT-016, pet photos, 2026-12-11)
+- Pet page: the empty coloured band at the top is gone. The page uses the standard top bar (name, species, back, menu); the profile photo sits beside the stats on desktop and above them on a phone, and is hidden when the pet has no photos.
+- Photos: several photos can be picked at once (up to 10 per pet; extra ones are skipped with a message). The first photo of a pet becomes its profile photo, and the photo grid marks the profile photo.
+- Deleting the profile photo now makes the oldest remaining photo the profile photo (server side), instead of leaving the pet with photos but no profile photo.
+- Choosing a profile photo no longer creates a hidden copy of the file (Frappe re-attached the image to the `photo` field). Patch `set_missing_profile_photos` removes existing copies and gives every pet with photos a profile photo.
 
 #### Changed (FEAT-016, founder review round 4, 2026-12-10)
 - My profile: the Set/Change password card is removed; passwords are changed with Forgot password. The `profile.set_password` endpoint is removed.

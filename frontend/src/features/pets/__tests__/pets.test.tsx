@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/App";
 import { RECORD_TYPES } from "@/features/pets/api";
 import { addDays, todayISO } from "@/lib/format";
@@ -145,9 +145,12 @@ describe("Pet profile", () => {
     expect(screen.queryByText("Drontal")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See all 4" })).toHaveAttribute("href", `/pets/${PET.name}/timeline`);
 
+    // No photo yet: no empty photo box in the card; "photo" scrolls to the Photos section.
+    expect(screen.queryByRole("button", { name: "Milo's photos" })).not.toBeInTheDocument();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     await user.click(screen.getByRole("button", { name: "photo" }));
-    expect(await screen.findByRole("dialog", { name: "Milo's photos" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole("button", { name: "deworming record" }));
     expect(await screen.findByRole("heading", { name: "Add health record" })).toBeInTheDocument();
   });
@@ -183,10 +186,11 @@ describe("Pet profile", () => {
     });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
     expect(await screen.findByRole("img", { name: "Milo's profile photo" })).toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "2 photos" }));
+    expect(screen.getByRole("button", { name: "Milo's photos" })).toHaveTextContent("2 photos");
+    await user.click(screen.getByRole("button", { name: "Milo's photos" }));
     const sheet = await screen.findByRole("dialog", { name: "Milo's photos" });
     expect(within(sheet).getByText("Profile photo")).toBeInTheDocument();
-    await user.upload(within(sheet).getByLabelText("Add photo"), new File(["x"], "new.jpg", { type: "image/jpeg" }));
+    await user.upload(within(sheet).getByLabelText("Add photos"), new File(["x"], "new.jpg", { type: "image/jpeg" }));
     await waitFor(() => expect(api.callsTo("upload_file")).toHaveLength(1));
     // Milo already has a profile photo, so the new one is only added to the gallery.
     expect(api.callsTo("pyaarepets.api.pets.set_profile_photo")).toHaveLength(0);
@@ -194,27 +198,49 @@ describe("Pet profile", () => {
     await waitFor(() =>
       expect(api.callsTo("pyaarepets.api.pets.set_profile_photo")[0]?.data).toEqual({ pet: PET.name, file: "F-2" }),
     );
-    // Deleting the profile photo clears it on the pet first.
+    // Deleting the profile photo is one call; the server picks the next profile photo.
     await user.click(within(sheet).getAllByRole("button", { name: "Delete photo" })[1]);
     await waitFor(() => expect(api.callsTo("DELETE File/F-1")).toHaveLength(1));
-    expect(api.callsTo(`PUT ${PET_URL}`)[0].data).toEqual({ photo: null });
+    expect(api.callsTo(`PUT ${PET_URL}`)).toHaveLength(0);
   });
 
-  it("photos: the first photo added becomes the profile photo, and ten is the limit", async () => {
+  it("photos: several can be added at once from the page, and the first becomes the profile photo", async () => {
     const user = userEvent.setup();
+    let n = 0;
     const api = signedInParent({
       [`GET ${PET_URL}`]: () => data(PET),
       "GET File": () => data([]),
-      upload_file: () => ok({ name: "F-1", file_url: "/private/files/milo.jpg" }),
-      "pyaarepets.api.pets.set_profile_photo": () => ok({ photo: "/files/milo.jpg" }),
+      upload_file: () => ok({ name: `F-${++n}`, file_url: `/private/files/${n}.jpg` }),
+      "pyaarepets.api.pets.set_profile_photo": () => ok({ photo: "/files/1.jpg" }),
     });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
-    await user.click(await screen.findByRole("button", { name: "Add photos" }));
-    const sheet = await screen.findByRole("dialog", { name: "Milo's photos" });
-    await user.upload(within(sheet).getByLabelText("Add photo"), new File(["x"], "milo.jpg", { type: "image/jpeg" }));
-    await waitFor(() =>
-      expect(api.callsTo("pyaarepets.api.pets.set_profile_photo")[0]?.data).toEqual({ pet: PET.name, file: "F-1" }),
-    );
+    expect(await screen.findByText(/Add up to 10 photos of Milo\. The first one becomes the profile photo/)).toBeInTheDocument();
+    const add = screen.getByLabelText("Add photos");
+    expect(add).toHaveAttribute("multiple");
+    await user.upload(add, [
+      new File(["a"], "a.jpg", { type: "image/jpeg" }),
+      new File(["b"], "b.jpg", { type: "image/jpeg" }),
+    ]);
+    await waitFor(() => expect(api.callsTo("upload_file")).toHaveLength(2));
+    expect(api.callsTo("pyaarepets.api.pets.set_profile_photo").map((c) => c.data)).toEqual([{ pet: PET.name, file: "F-1" }]);
+  });
+
+  it("photos: picking more than fit adds only up to ten and says so", async () => {
+    const user = userEvent.setup();
+    const nine = Array.from({ length: 9 }, (_, i) => ({ name: `F-${i}`, file_url: `/private/files/${i}.jpg` }));
+    const api = signedInParent({
+      [`GET ${PET_URL}`]: () => data({ ...PET, photo: "/private/files/0.jpg" }),
+      "GET File": () => data(nine),
+      upload_file: () => ok({ name: "F-9", file_url: "/private/files/9.jpg" }),
+    });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
+    expect(await screen.findByText("9 of 10")).toBeInTheDocument();
+    await user.upload(screen.getByLabelText("Add photos"), [
+      new File(["a"], "a.jpg", { type: "image/jpeg" }),
+      new File(["b"], "b.jpg", { type: "image/jpeg" }),
+      new File(["c"], "c.jpg", { type: "image/jpeg" }),
+    ]);
+    expect(await screen.findByText(/A pet can have up to 10 photos, so 2 photos weren't added/)).toBeInTheDocument();
     expect(api.callsTo("upload_file")).toHaveLength(1);
   });
 
@@ -224,9 +250,9 @@ describe("Pet profile", () => {
     signedInParent({ [`GET ${PET_URL}`]: () => data(PET), "GET File": () => data(ten) });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
     await user.click(await screen.findByRole("button", { name: "Manage" }));
+    expect(screen.queryByLabelText("Add photos")).not.toBeInTheDocument();
     const sheet = await screen.findByRole("dialog", { name: "Milo's photos" });
     expect(within(sheet).getByText("You have 10 photos. Delete one to add another.")).toBeInTheDocument();
-    expect(within(sheet).queryByLabelText("Add photo")).not.toBeInTheDocument();
   });
 
   it("offers only Edit and Delete in the ⋯ menu, and deletes after showing everything that goes with the pet", async () => {
