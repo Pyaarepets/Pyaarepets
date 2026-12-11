@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-11 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,9 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Added (FEAT-017, 2026-12-11)
+- Desk dashboard "PyaarePets Admin" (`/app/dashboard-view/PyaarePets Admin`), System Managers only: Pet Parents signed up today and total, total pets and a Pets by Type chart, businesses joined today, awaiting review and total, help queries raised today and pending (status Open).
 
 #### Changed (FEAT-016, founder review round 4, 2026-12-10)
 - My profile: the Set/Change password card is removed; passwords are changed with Forgot password. The `profile.set_password` endpoint is removed.

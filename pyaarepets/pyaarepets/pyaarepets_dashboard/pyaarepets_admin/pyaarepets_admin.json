@@ -1,0 +1,46 @@
+{
+ "cards": [
+  {
+   "card": "Pet Parents Signed Up Today"
+  },
+  {
+   "card": "Total Pet Parents"
+  },
+  {
+   "card": "Total Pets"
+  },
+  {
+   "card": "Businesses Joined Today"
+  },
+  {
+   "card": "Businesses Awaiting Review"
+  },
+  {
+   "card": "Total Businesses"
+  },
+  {
+   "card": "Help Queries Today"
+  },
+  {
+   "card": "Help Queries Pending"
+  }
+ ],
+ "charts": [
+  {
+   "chart": "Pets by Type",
+   "width": "Full"
+  }
+ ],
+ "creation": "2026-12-11 09:25:11.606828",
+ "dashboard_name": "PyaarePets Admin",
+ "docstatus": 0,
+ "doctype": "Dashboard",
+ "idx": 0,
+ "is_default": 0,
+ "is_standard": 1,
+ "modified": "2026-12-11 09:25:11.606828",
+ "modified_by": "Administrator",
+ "module": "PyaarePets",
+ "name": "PyaarePets Admin",
+ "owner": "Administrator"
+}
