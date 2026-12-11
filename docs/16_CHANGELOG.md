@@ -22,7 +22,7 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
-#### Added (FEAT-016, founder request 2026-12-11, D-050)
+#### Added (FEAT-016, founder request 2026-12-11, D-051)
 - Email sign-up asks a Pet Parent for an optional mobile number and address (Address line 1, City, State, Pincode). Filled-in values are checked before the account is created.
 - My profile: Mobile number can be added and changed; the address field is now "Address line 1".
 - Google sign-up: the name is filled in from the Google account.
@@ -32,6 +32,9 @@ No application has been released. Versioning starts at the first release (TBD).
 - Photos: several photos can be picked at once (up to 10 per pet; extra ones are skipped with a message). The first photo of a pet becomes its profile photo, and the photo grid marks the profile photo.
 - Deleting the profile photo now makes the oldest remaining photo the profile photo (server side), instead of leaving the pet with photos but no profile photo.
 - Choosing a profile photo no longer creates a hidden copy of the file (Frappe re-attached the image to the `photo` field). Patch `set_missing_profile_photos` removes existing copies and gives every pet with photos a profile photo.
+
+#### Added (FEAT-017, 2026-12-11)
+- Desk dashboard "PyaarePets Admin" (`/app/dashboard-view/PyaarePets Admin`), System Managers only: Pet Parents signed up today and total, total pets and a Pets by Type chart, businesses joined today, awaiting review and total, help queries raised today and pending (status Open).
 
 #### Changed (FEAT-016, founder review round 4, 2026-12-10)
 - My profile: the Set/Change password card is removed; passwords are changed with Forgot password. The `profile.set_password` endpoint is removed.

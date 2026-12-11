@@ -170,6 +170,9 @@ has_permission = {
 	"Service Provider": "pyaarepets.permissions.service_provider_has_permission",
 	"Service Enquiry": "pyaarepets.permissions.service_enquiry_has_permission",
 	"Issue": "pyaarepets.permissions.issue_has_permission",
+	"Dashboard": "pyaarepets.permissions.admin_dashboard_has_permission",
+	"Number Card": "pyaarepets.permissions.admin_dashboard_has_permission",
+	"Dashboard Chart": "pyaarepets.permissions.admin_dashboard_has_permission",
 }
 
 # Document Events

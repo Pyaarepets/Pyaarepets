@@ -66,7 +66,7 @@ Web, mobile and integrations use this document to find endpoints without reading
   - `full_name` (2–80 chars)
   - `password` (at least 8 characters, plus Frappe's password policy when enabled)
   - `account_type` (`Pet Parent` or `Service Provider`)
-  - optional, Pet Parent only (ignored for a business): `mobile_no` (Indian mobile, stored as `+91XXXXXXXXXX`, must be unused), `address` (line 1, max 500), `city`, `state`, `pincode` (6 digits). Checked before the User is created, so a bad value creates nothing (D-050).
+  - optional, Pet Parent only (ignored for a business): `mobile_no` (Indian mobile, stored as `+91XXXXXXXXXX`, must be unused), `address` (line 1, max 500), `city`, `state`, `pincode` (6 digits). Checked before the User is created, so a bad value creates nothing (D-051).
 - **Response:** `{"status": "logged_in", "user": "<email>"}` + session cookie. The token is consumed only on success.
 - **Errors:** 401 expired or invalid token; 417 validation (name, password, email taken meanwhile, mobile invalid or already registered, pincode).
 
