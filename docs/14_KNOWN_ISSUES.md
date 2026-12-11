@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Register of open bugs, limitations, risks, and documentation gaps |
 | **Current status** | Active |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-12 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -59,7 +59,7 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-034 | Limitation | Low | Existing Service Provider records keep their old single category as the only entry in Categories (patch); their old Services list is dropped (the rate card replaces it). | Old demo/test listings may need their rate card filled | None needed before launch (nothing deployed) | Open | 2026-12-09 |
 | KI-035 | Limitation | Low | Email links and the logo use the site URL (`get_url`). The site's `host_name` must be the public domain, or links in emails point to the server's internal address. Emails from a local site link to localhost. | Wrong links in emails | Set `host_name` when deploying (Deployment Guide §5) | Open | 2026-12-09 |
 | KI-036 | Bug (Frappe core) | Low | Deleting a User in Desk when a record the "Delete linked documents" dialog did not list still links to it fails with "SAVEPOINT process_linked_doc does not exist" instead of Frappe's real "Cannot delete … linked with …" message: Frappe 16's retry loop in `linked_with.delete_all_linked_docs` loses it. Fixed for Pet Parents (D-049: deleting the User deletes their pet data). Still happens for a user who owns a **Service Provider** (business) record. | Admins can't delete business users in one step | Delete the Service Provider first, or disable the User. What deleting a business user should do is a founder decision (asked 2026-12-10). Report the masking upstream to Frappe. | Open | 2026-12-10 |
-| KI-037 | Bug | Medium | A user reported "does not have doctype access via role permission for document DocType" on Help & support. Not reproducible on a clean Frappe 16 + ERPNext 16 site (Pet Parent and business accounts both list and send cases). The apps now show a general message instead of that text. | Help & support may fail on the affected site | Need the site's Error Log / browser network response for the failing call to find the cause | Open | 2026-12-10 |
+| KI-037 | Bug | Medium | Help & support failed on the founder's older local site ("does not have doctype access … DocType", then "No module named frappe.core.doctype.issue" on create). Root cause: site setup, not app code: on that site ERPNext's Issue DocType was not loaded from ERPNext (old setup). Works on a site set up per the Deployment Guide (ERPNext installed before PyaarePets; `required_apps` enforces it). | Help & support unusable on that site | Set the site up per [Deployment Guide §4](12_DEPLOYMENT_GUIDE.md) (ERPNext installed, then `migrate`). No code change (founder, 2026-12-12) | Closed | 2026-12-12 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions
