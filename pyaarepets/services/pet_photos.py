@@ -1,7 +1,11 @@
 """Pet photos: images attached to a Pet (Frappe File). One of them is the profile photo."""
 
+import os
+
 import frappe
 from frappe import _
+from frappe.core.doctype.file.utils import get_file_name
+from frappe.utils import get_files_path
 
 MAX_PHOTOS = 10
 IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "webp")
@@ -63,6 +67,7 @@ def ensure_profile_photo(pet, exclude: str | None = None) -> None:
 
 def _use_as_profile(pet, photo) -> str:
 	"""Public, and linked to the Pet's photo field so Frappe doesn't attach a copy of it on save."""
+	_free_public_name(photo)
 	frappe.db.set_value(
 		"File",
 		{"attached_to_doctype": "Pet", "attached_to_name": pet.name, "attached_to_field": "photo"},
@@ -75,6 +80,26 @@ def _use_as_profile(pet, photo) -> str:
 	pet.photo = photo.file_url
 	pet.save()
 	return pet.photo
+
+
+def _free_public_name(photo) -> None:
+	"""Frappe won't make a file public when public/files already has its name: move it there under a free name."""
+	name = photo.file_url.rsplit("/", 1)[-1]
+	if not photo.is_private or not os.path.exists(get_files_path(name)):
+		return
+	new_name = get_file_name(name)
+	while os.path.exists(get_files_path(new_name)) or os.path.exists(
+		get_files_path(new_name, is_private=True)
+	):
+		new_name = get_file_name(name)
+	source, target = get_files_path(name, is_private=True), get_files_path(new_name)
+	os.rename(source, target)
+	frappe.db.after_rollback.add(lambda: os.rename(target, source))
+	# Records of the same upload share the file, as when Frappe makes a file public itself.
+	frappe.db.set_value(
+		"File", {"file_url": photo.file_url}, {"file_url": f"/files/{new_name}", "is_private": 0}
+	)
+	photo.reload()
 
 
 def _copies(doc) -> list[str]:
