@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { PageBody, TopBar } from "@/components/AppShell";
+import { PageBody, PageError, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { Alert, Button, Card, Loading, Note, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
@@ -26,7 +26,7 @@ export default function ProviderPage() {
   const [panel, setPanel] = useState<"none" | "enquiry" | "report">("none");
   usePageTitle(p?.business_name ?? "Provider");
 
-  if (error) return <ErrorAlert error={error} />;
+  if (error) return <PageError title="Provider" back="/care" error={error} />;
   if (!p) return <Loading />;
   return (
     <>

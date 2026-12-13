@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-11 |
+| **Last updated** | 2026-12-13 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -38,6 +38,7 @@ Web, mobile and integrations use this document to find endpoints without reading
 | `pyaarepets.api.auth.verify_otp` | POST | Guest | 20 / 10 min / IP; 5 wrong attempts per code | Start signup, or allow a password reset |
 | `pyaarepets.api.auth.complete_signup` | POST | Guest + signup token | 10 / 10 min / IP | Create the User (with password) and account, log in |
 | `pyaarepets.api.auth.get_social_login_providers` | GET | Guest | 60 / 10 min / IP | Google authorize URL(s) |
+| `pyaarepets.api.auth.account_exists` | POST | Guest | 20 / 10 min / IP | After a failed login: does an account use this email? |
 | `pyaarepets.api.profile.get_my_profile` | GET | Logged-in Pet Parent | — | Read own Pet Parent record |
 | `pyaarepets.api.profile.update_my_profile` | POST/PUT | Logged-in Pet Parent | — | Update own editable fields |
 | `login` (Frappe) | POST | Guest | Frappe default | Email + password login (`usr`, `pwd`) |
@@ -69,6 +70,11 @@ Web, mobile and integrations use this document to find endpoints without reading
   - optional, Pet Parent only (ignored for a business): `mobile_no` (Indian mobile, stored as `+91XXXXXXXXXX`, must be unused), `address` (line 1, max 500), `city`, `state`, `pincode` (6 digits). Checked before the User is created, so a bad value creates nothing (D-051).
 - **Response:** `{"status": "logged_in", "user": "<email>"}` + session cookie. The token is consumed only on success.
 - **Errors:** 401 expired or invalid token; 417 validation (name, password, email taken meanwhile, mobile invalid or already registered, pincode).
+
+### POST `pyaarepets.api.auth.account_exists`
+- **Params:** `email`
+- **Response:** `{"exists": true}` or `{"exists": false}`. Invalid email → 417 "Enter a valid email address."
+- Called by the login form only after Frappe's login answers 401 "Invalid login credentials", to show "No account found" instead of "Incorrect email or password" (KI-017 trade-off).
 
 ### GET `pyaarepets.api.auth.get_social_login_providers`
 - **Params:** `redirect_to` (relative path only; otherwise `/profile`)

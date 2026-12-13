@@ -299,6 +299,20 @@ class TestCompleteSignup(AuthTestCase):
 					auth.send_otp(existing, "signup")
 
 
+class TestAccountExists(AuthTestCase):
+	def test_tells_known_from_unknown_email(self):
+		email = random_email()
+		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Known"}).insert(
+			ignore_permissions=True
+		)
+		self.assertEqual(auth.account_exists(f"  {email.upper()} "), {"exists": True})
+		self.assertEqual(auth.account_exists(random_email()), {"exists": False})
+
+	def test_invalid_email_rejected(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "valid email"):
+			auth.account_exists("not-an-email")
+
+
 class TestRedirect(AuthTestCase):
 	def test_safe_redirect(self):
 		self.assertEqual(auth._safe_redirect("/my-profile?x=1"), "/my-profile?x=1")

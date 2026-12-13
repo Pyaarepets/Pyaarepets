@@ -11,6 +11,22 @@ import { PET, REMINDER } from "@/test/fixtures";
 const PET_URL = `Pet/${PET.name}`;
 const BREEDS = [{ name: "Golden Retriever", species: "Dog" }];
 
+describe("A pet that can't be found", () => {
+  it("keeps the page title and a way back, with a plain message", async () => {
+    signedInParent({
+      "GET Pet/PET-0000-99999": () => frappeError(404, "Pet PET-0000-99999 not found", "DoesNotExistError"),
+      "GET File": () => data([]),
+      "GET Pet Health Record": () => data([]),
+      "GET Pet Reminder": () => data([]),
+    });
+    renderWithProviders(<AppRoutes />, { route: "/pets/PET-0000-99999" });
+    expect(await screen.findByText("We couldn't find this. It may have been deleted, or the link is wrong.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Pet" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/pets");
+    expect(screen.queryByText(/PET-0000-99999/)).not.toBeInTheDocument();
+  });
+});
+
 describe("Your pets", () => {
   it("lists all the parent's pets over REST (no archive filter)", async () => {
     const api = signedInParent({ "GET Pet": () => data([PET]), "GET Pet Reminder": () => data([]) });
