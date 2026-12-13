@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-11 |
+| **Last updated** | 2026-12-13 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,11 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Added (FEAT-018, D-052)
+- PyaarePets can be installed on a phone as an app (PWA): its own name and teal paw icon, opens on Home full screen, no browser bar. Android: Chrome's "Install app"; iPhone: Safari, Share, "Add to Home Screen". Needs the site on HTTPS (after hosting).
+- The app's files are kept on the device so it opens faster; without internet a page shows "You're offline. Check your connection and try again." with a Try again button. Data is never kept offline.
+- The browser bar colour (`theme-color`) is now the brand teal instead of orange.
 
 #### Added (FEAT-016, founder request 2026-12-11, D-051)
 - Email sign-up asks a Pet Parent for an optional mobile number and address (Address line 1, City, State, Pincode). Filled-in values are checked before the account is created.

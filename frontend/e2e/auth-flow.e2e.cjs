@@ -249,6 +249,31 @@ async function shot(page, name) {
       if (res.status() !== 403) throw new Error(`expected 403, got ${res.status()}`);
     });
 
+    await check("installable app: manifest and icons load, service worker runs at /, offline page without internet", async () => {
+      const phone = await browser.newContext({ ...devices["Pixel 7"] });
+      const p = await phone.newPage();
+      await p.goto(`${BASE}/sign-in`);
+      const href = await p.locator('link[rel="manifest"]').getAttribute("href");
+      const manifest = await (await phone.request.get(new URL(href, BASE).href)).json();
+      if (manifest.start_url !== "/home" || manifest.display !== "standalone") throw new Error("unexpected manifest");
+      for (const icon of manifest.icons) {
+        const res = await phone.request.get(new URL(icon.src, new URL(href, BASE)).href);
+        if (res.headers()["content-type"] !== "image/png") throw new Error(`icon ${icon.src}: ${res.status()}`);
+      }
+      const scope = await p.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+      if (scope !== `${new URL(BASE).origin}/`) throw new Error(`service worker scope ${scope}`);
+      await p.reload(); // the worker now controls the page
+      await phone.setOffline(true);
+      await p.goto(`${BASE}/pets`);
+      await p.getByRole("heading", { name: "You're offline" }).waitFor();
+      await p.getByText("Check your connection and try again.").waitFor();
+      await shot(p, "07-offline");
+      await phone.setOffline(false);
+      await p.getByRole("button", { name: "Try again" }).click();
+      await p.waitForURL(/\/sign-in/); // back online: the real page loads (guest is sent to sign-in)
+      await phone.close();
+    });
+
     if (process.env.E2E_ADMIN_PASSWORD) {
       await check("staff: /app goes to Frappe's standard /login; Administrator reaches Desk", async () => {
         const staff = await (await browser.newContext()).newPage();

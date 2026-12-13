@@ -477,3 +477,17 @@ class TestDocPerms(IntegrationTestCase):
 				if p.role != "System Manager" and not p.permlevel
 			}
 			self.assertEqual(actual, roles, doctype)
+
+
+class TestServiceWorker(IntegrationTestCase):
+	def test_served_at_site_root_as_javascript_unchanged(self):
+		# Scope "/" needs the worker at the site root; Frappe renders www files through Jinja.
+		from frappe.utils import set_request
+		from frappe.website.serve import get_response
+
+		set_request(method="GET", path="/sw.js")
+		response = get_response()
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.mimetype, "text/javascript")
+		with open(frappe.get_app_path("pyaarepets", "www", "sw.js")) as f:
+			self.assertEqual(response.get_data(as_text=True).strip(), f.read().strip())
