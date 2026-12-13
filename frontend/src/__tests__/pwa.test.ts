@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SW from "../../../pyaarepets/www/sw.js?raw";
 import INDEX_HTML from "../../index.html?raw";
+import FAVICON from "../../public/favicon.svg?raw";
 import manifest from "../../public/manifest.json";
 
 // PNG files as data URLs, keyed by their path under public/.
@@ -141,5 +142,10 @@ describe("installable app", () => {
     expect(html).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />');
     expect(html).toContain('<meta name="theme-color" content="#0F766E" />');
     expect(pngSize("icons/apple-touch-icon.png")).toBe("180x180");
+  });
+
+  it("uses the brand teal for the browser-tab icon too", () => {
+    expect(FAVICON).toContain('fill="#0F766E"');
+    expect(FAVICON).not.toContain("#f05d23");
   });
 });

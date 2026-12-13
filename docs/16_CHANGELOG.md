@@ -22,6 +22,12 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Fixed (FEAT-018, 2026-12-13)
+- Setting a pet's profile photo no longer fails with "A file with same name already exists" when another pet's profile photo has the same file name (common with iPhone uploads named `image.jpg`) (KI-041).
+
+#### Changed (FEAT-018, 2026-12-13)
+- The browser-tab icon (favicon) is now the teal paw, matching the logo and app icons (KI-040).
+
 #### Added (FEAT-018, D-052)
 - PyaarePets can be installed on a phone as an app (PWA): its own name and teal paw icon, opens on Home full screen, no browser bar. Android: Chrome's "Install app"; iPhone: Safari, Share, "Add to Home Screen". Needs the site on HTTPS (after hosting).
 - The app's files are kept on the device so it opens faster; without internet a page shows "You're offline. Check your connection and try again." with a Try again button. Data is never kept offline.

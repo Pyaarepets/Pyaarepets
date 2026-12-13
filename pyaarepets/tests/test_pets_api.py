@@ -165,6 +165,20 @@ class TestPetPhotos(IntegrationTestCase):
 		self.assertFalse(frappe.db.get_value("File", photo.name, "is_private"))
 		self.assertEqual(frappe.db.get_value("Pet", self.pet, "photo"), url)
 
+	def test_profile_photo_with_the_name_of_another_pets_public_photo(self):
+		# iPhones upload most photos as image.jpg: another family's profile photo already has the name.
+		frappe.set_user(make_pet_parent())
+		other_pet = rest_insert({"doctype": "Pet", "pet_name": "Rex", "species": "Dog"})["name"]
+		other_url = pets.set_profile_photo(other_pet, self.add_photo(other_pet, "image.png").name)["photo"]
+		frappe.set_user(self.user)
+		mine = self.add_photo(name=other_url.rsplit("/", 1)[-1], content=_tiny_png((10, 20, 30)))
+		self.assertEqual(mine.file_url, f"/private{other_url}")  # same name, other content
+		url = pets.set_profile_photo(self.pet, mine.name)["photo"]
+		self.assertNotEqual(url, other_url)
+		self.assertEqual(frappe.db.get_value("Pet", self.pet, "photo"), url)
+		self.assertEqual(frappe.get_doc("File", mine.name).get_content(), _tiny_png((10, 20, 30)))
+		self.assertEqual(frappe.get_doc("File", {"file_url": other_url}).get_content(), PNG)
+
 	def test_deleting_the_profile_photo_makes_the_oldest_other_photo_the_profile(self):
 		first = self.add_photo(name="first.png", content=_tiny_png((1, 2, 3)))
 		second = self.add_photo(name="second.png", content=_tiny_png((4, 5, 6)))
