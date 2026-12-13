@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Records significant product and technical decisions (ADR-style), including pending ones |
 | **Current status** | Active |
-| **Last updated** | 2026-12-11 |
+| **Last updated** | 2026-12-13 |
 | **Dependencies** | All docs |
 | **Owner** | Technical Architect (TBD) |
 
@@ -71,6 +71,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-044 | Deleting a pet deletes its health records, reminders, passport links and their files. Enquiries with providers are kept for the provider without the pet (pet link cleared, name shown as "Deleted pet"); open ones are cancelled and the provider is notified. The app lists what will be deleted before the owner confirms | **Accepted** | 2026-12-09 | Founder |
 | D-045 | A Pet Parent account can't list a business: "List your business" is gone for Pet Parents and the server no longer offers a way to add the business role (`enable_business` removed). A business signs up with its own email. Existing accounts that are already both keep working. Narrows D-019 | **Accepted** | 2026-12-09 | Founder |
 | D-046 | UI refresh: smaller corners (6/8/12/10 px) and 44 px controls; required fields get a red *; Home has a soft teal header band; page headers have no divider line; Account shows a profile header with pets/records/joined, grouped rows and a Log out button that asks to confirm in a bottom panel; pet actions (Edit, Delete) are in a ⋯ menu; Add pet asks for age (years and months, stored as an approximate date of birth) and weight (saved as the first weight record); the address stays optional on My profile | **Accepted** | 2026-12-09 | Founder |
+| D-052 | The web app is also an installable **PWA** (manifest, icons, service worker at `/sw.js` served by Frappe) so it can be used on phones now. Expo apps (D-008) stay the long-term plan for later. No in-app install banner and no push notifications for now; offline = the app's files are cached and an offline page is shown, data is never cached | **Accepted** | 2026-12-13 | Founder |
 | D-051 | Sign-up with email asks a Pet Parent for an **optional** mobile number and address (Address line 1, City, State, Pincode); both stay editable on My profile, where Mobile number is added. The mobile is unverified until an SMS gateway exists (D-015). Google sign-up stays simple: the name comes from the Google account; no password, mobile or address. Businesses give their address in the provider application. Supersedes the mobile part of D-037 and the "address only on My profile" part of D-046 | **Accepted** | 2026-12-11 | Founder |
 | D-050 | The admin dashboard is a standard Frappe **Dashboard** ("PyaarePets Admin": Number Cards + Dashboard Chart) in Desk, not React. Only System Managers can open it. "Signed up today" = Pet Parent created today; "pending help" = Issue status Open (no staff reply yet), support cases and listing reports counted together | **Accepted** | 2026-12-11 | Founder |
 | D-049 | Deleting a User (in Desk) deletes their Pet Parent profile and all their pet data: pets, health records, reminders, passport links and files. Providers keep their enquiries without the pet parent ("Deleted account"); open ones are cancelled | **Accepted** | 2026-12-10 | Founder |
@@ -141,6 +142,15 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Status:** Accepted (2026-11-29), by the founder (Topic 4)
 - **Decision:** Build dedicated **Android and iOS apps with React Native + Expo**. They reuse the same Frappe backend, business logic, authentication, and APIs. **The web frontend will not be repurposed as the mobile app.**
 - **Consequences:** A third codebase. App store accounts and a release process are needed (Topic 17). React and TypeScript skills are shared with the web app.
+
+### D-052: The web app is an installable PWA now; Expo apps later
+
+- **Status:** Accepted (2026-12-13), by the founder
+- **Context:** The founder wants to use PyaarePets on phones now. D-008's Expo apps (FEAT-004) are a second codebase and weeks of work.
+- **Options considered:** (A) PWA on the existing React app; (B) A wrapped for the app stores (Play TWA, iOS Capacitor; Apple may reject a website wrapper); (C) Expo apps now (D-008).
+- **Decision:** (A). A web app manifest (name, teal paw icons, opens `/home` full screen), an iPhone home-screen icon, and a small service worker served by Frappe at `/sw.js` (a `www` file, like Frappe's own `/website_script.js`) so its scope is the whole site. It caches only Vite's hashed build files (at most 60) and shows "You're offline" when a page can't load; pages and API calls always go to the server. No in-app install banner (the phone's own install is used) and no push notifications for now. **Expo (D-008) is kept for later**; the "web frontend will not be repurposed" line in D-008 is relaxed only for this PWA.
+- **Consequences:** One codebase serves desktop and phone. Install needs HTTPS, so phones can install it only once the site is hosted (D-005, KI-038). iPhone install is manual (Safari, Share, Add to Home Screen) (KI-039). No store listing.
+- **Related tasks / PRs:** FEAT-018
 
 ### D-009: Shared API layer and consistent security across clients
 

@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Describes system components, technology stack, integrations, and boundaries |
 | **Current status** | Active (partially decided). Core stack and auth methods accepted. Hosting and the Supabase relationship are pending. FEAT-001 is implemented locally; nothing is deployed. |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-13 |
 | **Dependencies** | Accepted: D-003, D-006–D-009, D-012, D-018–D-021. Provisional: D-013. React app in Frappe: D-022. Pending: D-004, D-005, D-010, D-015. |
 | **Owner** | Technical Architect (TBD) |
 
@@ -79,6 +79,7 @@ Rollout: **pilot in Surat, Gujarat** → the rest of Gujarat → other Indian st
 | Database | MariaDB (Frappe/ERPNext default) | Follows from D-003/D-006; to be confirmed under Topic 14 | — |
 | Cache / queue | Redis | Follows from Frappe | — |
 | Web frontend | **React + TypeScript** SPA in `frontend/` (Doppio, `frappe-react-sdk`, React Router, Tailwind), built by `bench build`, served by Frappe | **Accepted** | D-022 |
+| Phone (now) | The same SPA as an installable **PWA**: `frontend/public/manifest.json` + icons, service worker `pyaarepets/www/sw.js` served by Frappe at `/sw.js` (caches hashed build files only, offline page for navigations), registered in production builds by `src/lib/pwa.ts` | **Accepted** | D-052 |
 | Mobile apps | **React Native + Expo** (Android + iOS) | **Accepted** | D-008 |
 | Communication layer | **Frappe REST APIs + custom secure APIs**, shared by web and mobile | **Accepted** | D-009 |
 | Not used as primary frontend | Frappe UI, Frappe Web Pages / Portal | **Accepted (excluded)** | D-007 |
