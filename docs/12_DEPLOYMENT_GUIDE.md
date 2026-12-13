@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Describes environments, local setup, and the release and rollback process |
 | **Current status** | Draft. Local development setup has been validated (2026-11-29). **Nothing has been deployed. No staging or production exists.** |
-| **Last updated** | 2026-12-09 |
+| **Last updated** | 2026-12-13 |
 | **Dependencies** | D-003, D-005 (hosting, pending), D-012, D-015, D-022, [Security](10_SECURITY_GUIDELINES.md) |
 | **Owner** | TBD (DevOps) |
 
@@ -62,6 +62,7 @@ npm run dev                       # http://localhost:3000
 
 Notes:
 
+- Live chat (FEAT-019) needs Frappe's realtime server: `bench start` runs it (`node apps/frappe/socketio.js`, port 9000); Frappe Cloud runs it for you. The page served by Frappe tells the app the site name. With the Vite dev server, set `VITE_SITE_NAME=<site>` and `VITE_SOCKET_PORT=9000`.
 - In-app notifications and emails are created by background jobs: run a worker (`bench start` does; with `bench serve` also run `bench worker`). The daily reminder job needs the scheduler (`bench --site <site> enable-scheduler`).
 - For the e2e test, start the server with `PYTHONUNBUFFERED=1` when its output goes to a file (`E2E_OTP_LOG`), or the OTP line arrives late.
 - Before go-live: turn on Frappe two-factor login for staff roles (System Manager, Verifier, Support Team) (KI-025).

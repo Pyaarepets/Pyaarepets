@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { parseFrappeError } from "@/lib/errors";
-import { daysUntil, dueLabel, formatAge, formatDate, formatPrice, formatTime, todayISO } from "@/lib/format";
+import {
+  chatTime,
+  dayLabel,
+  daysUntil,
+  dueLabel,
+  formatAge,
+  formatClock,
+  formatDate,
+  formatPrice,
+  formatTime,
+  todayISO,
+} from "@/lib/format";
 import {
   cleanFullName,
   formatMobileForDisplay,
@@ -140,5 +151,18 @@ describe("format helpers", () => {
     expect(formatTime("10:00:00")).toBe("10 am");
     expect(formatTime("20:30:00")).toBe("8:30 pm");
     expect(todayISO(today)).toBe("2026-12-01");
+  });
+});
+
+describe("chat times", () => {
+  const now = new Date(2026, 11, 13, 15, 0);
+  it("labels days and times", () => {
+    expect(formatClock("2026-12-13 09:05:00.123456")).toBe("9:05 am");
+    expect(dayLabel("2026-12-13 09:05:00", now)).toBe("Today");
+    expect(dayLabel("2026-12-12 23:59:00", now)).toBe("Yesterday");
+    expect(dayLabel("2026-12-01 10:00:00", now)).toBe("1 Dec 2026");
+    expect(chatTime("2026-12-13 20:30:00", now)).toBe("8:30 pm");
+    expect(chatTime("2026-12-12 20:30:00", now)).toBe("Yesterday");
+    expect(chatTime(null, now)).toBe("");
   });
 });

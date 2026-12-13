@@ -12,6 +12,8 @@
  *   E2E_FIXED_OTP    if the site sets pyaarepets_dev_fixed_otp
  *   E2E_SCREENSHOTS  optional directory for screenshots
  *   E2E_ADMIN_PASSWORD optional: also checks Administrator login via Frappe's /login into Desk
+ *   E2E_CHAT_PROVIDER, E2E_CHAT_BUSINESS, E2E_CHAT_PASSWORD optional: an approved Service Provider, its
+ *                    business user and password; also checks live chat (needs Frappe's socket.io running)
  *
  * Run: npm run test:e2e
  */
@@ -273,6 +275,40 @@ async function shot(page, name) {
       await p.waitForURL(/\/sign-in/); // back online: the real page loads (guest is sent to sign-in)
       await phone.close();
     });
+
+    if (process.env.E2E_CHAT_PROVIDER) {
+      await check("chat: parent messages a business, both see messages and photos live, with a banner", async () => {
+        const login = async (usr, pwd, options = {}) => {
+          const ctx = await browser.newContext(options);
+          const r = await ctx.request.post(`${BASE}/api/method/login`, { form: { usr, pwd } });
+          if (!r.ok()) throw new Error(`login ${usr}: ${r.status()}`);
+          return ctx.newPage();
+        };
+        const parent = await login(email, reset, devices["Pixel 7"]);
+        const biz = await login(process.env.E2E_CHAT_BUSINESS, process.env.E2E_CHAT_PASSWORD);
+        await biz.goto(`${BASE}/business`);
+        await biz.waitForLoadState("networkidle");
+        await parent.goto(`${BASE}/care/${process.env.E2E_CHAT_PROVIDER}`);
+        await parent.getByRole("button", { name: "Message" }).click();
+        await parent.waitForURL(/\/chats\/CHAT-/);
+        await parent.getByText("No messages yet. Say hello!").waitFor();
+        await parent.getByRole("textbox", { name: "Message" }).fill(`Hello ${stamp}`);
+        await parent.getByRole("button", { name: "Send" }).click();
+        const banner = biz.getByRole("button", { name: /New message from/ });
+        await banner.waitFor({ timeout: 10000 });
+        await shot(biz, "08-chat-banner");
+        await banner.click();
+        await biz.getByText(`Hello ${stamp}`).waitFor();
+        await biz.getByRole("textbox", { name: "Message" }).fill("Hi! How can we help?");
+        await biz.keyboard.press("Enter");
+        await parent.getByText("Hi! How can we help?").waitFor({ timeout: 10000 });
+        await parent.getByLabel("Add photo").setInputFiles(path.join(__dirname, "../public/icons/icon-192.png"));
+        await biz.getByRole("img", { name: "Photo" }).waitFor({ timeout: 10000 });
+        await shot(parent, "09-chat");
+        await parent.context().close();
+        await biz.context().close();
+      });
+    }
 
     if (process.env.E2E_ADMIN_PASSWORD) {
       await check("staff: /app goes to Frappe's standard /login; Administrator reaches Desk", async () => {

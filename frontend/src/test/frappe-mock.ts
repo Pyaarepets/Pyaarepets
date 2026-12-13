@@ -91,6 +91,7 @@ export function signedInParent(handlers: Record<string, Handler> = {}, account: 
     ...loggedInAs(),
     "pyaarepets.api.profile.get_account": () => ok({ ...ACCOUNT, ...account }),
     "pyaarepets.api.profile.get_my_profile": () => ok(PROFILE),
+    "GET Chat": () => data([]),
     ...handlers,
   });
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
@@ -13,6 +13,7 @@ import {
   type Listing,
 } from "@/features/care/api";
 import { RateCard } from "@/features/care/components/RateCard";
+import { useStartChat } from "@/features/chat/api";
 import { VerifiedBadge } from "@/features/care/components/VerifiedBadge";
 import { usePets } from "@/features/pets/api";
 import { formatTime } from "@/lib/format";
@@ -24,6 +25,8 @@ export default function ProviderPage() {
   const { provider: id } = useParams();
   const { data: p, error } = useProvider(id);
   const [panel, setPanel] = useState<"none" | "enquiry" | "report">("none");
+  const navigate = useNavigate();
+  const startChat = useStartChat();
   usePageTitle(p?.business_name ?? "Provider");
 
   if (error) return <ErrorAlert error={error} />;
@@ -74,12 +77,25 @@ export default function ProviderPage() {
         {panel === "none" && (
           <div className="flex flex-wrap gap-3">
             <Button className="flex-1" disabled={!p.accepting_enquiries} onClick={() => setPanel("enquiry")}>
-              <Icon name="chat" className="h-4 w-4" /> Send enquiry
+              <Icon name="calendar" className="h-4 w-4" /> Send enquiry
+            </Button>
+            <Button
+              variant="secondary"
+              loading={startChat.loading}
+              onClick={async () => {
+                const chat = await startChat.call({ service_provider: p.name }).catch(() => null);
+                if (chat) navigate(`/chats/${chat}`);
+              }}
+            >
+              <Icon name="chat" className="h-4 w-4" /> Message
             </Button>
             <Button variant="secondary" onClick={() => setPanel("report")}>
               Report this listing
             </Button>
             {!p.accepting_enquiries && <p className="w-full text-sm text-ink-muted">Not taking new enquiries right now.</p>}
+            <div className="w-full">
+              <ErrorAlert error={startChat.error} />
+            </div>
           </div>
         )}
       </PageBody>

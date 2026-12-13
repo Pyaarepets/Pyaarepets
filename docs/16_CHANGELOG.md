@@ -22,6 +22,11 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Added (FEAT-019, 2026-12-13)
+
+- **Chat** between Pet Parents and businesses. A parent taps **Message** on a provider's page; both sides get a **Chats** tab (with an unread count) listing every conversation with the last message and time. Send text or a photo; messages appear instantly on both sides. New messages show a banner in the app and a browser notification when the tab is in the background (after the user turns notifications on); the bell gets one notice per unread streak. No read ticks or typing indicators (by design).
+- The Enquiries tab and the "Send enquiry" button now use a calendar icon, so they aren't confused with Chats.
+
 #### Fixed (FEAT-018, 2026-12-13)
 - Setting a pet's profile photo no longer fails with "A file with same name already exists" when another pet's profile photo has the same file name (common with iPhone uploads named `image.jpg`) (KI-041).
 

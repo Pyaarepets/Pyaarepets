@@ -1,11 +1,20 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { FrappeProvider } from "frappe-react-sdk";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FrappeError, toFrappeError } from "@/lib/errors";
-import { useFrappeAuthApi, useGetMethod, usePostMethod, useUpload } from "@/lib/frappe";
+import {
+  useDocList,
+  useFrappeAuthApi,
+  useGetMethod,
+  usePostMethod,
+  useRealtime,
+  useRefreshDocs,
+  useUpload,
+} from "@/lib/frappe";
 import { data, frappeError, mockFrappe, ok } from "@/test/frappe-mock";
-import { FrappeWrapper as wrapper } from "@/test/hooks";
+import { FrappeWrapper as wrapper, WithSocket } from "@/test/hooks";
+import { fakeSocket } from "@/test/socket";
 
 describe("shared frappe-react-sdk helpers", () => {
   it("useUpload sets the attached field over REST so the document's controller runs (regression)", async () => {
@@ -104,5 +113,41 @@ describe("shared frappe-react-sdk helpers", () => {
   it("toFrappeError handles unknown values and network errors", () => {
     expect(toFrappeError("boom").message).toMatch(/Something went wrong/);
     expect(toFrappeError({ httpStatus: 0 }).message).toMatch(/Network error/);
+  });
+});
+
+describe("realtime helpers", () => {
+  it("useRealtime calls the latest handler and stops listening on unmount", () => {
+    const live = fakeSocket();
+    const socketWrapper = ({ children }: { children: ReactNode }) =>
+      wrapper({ children: <WithSocket socket={live.socket}>{children}</WithSocket> });
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender, unmount } = renderHook(({ fn }) => useRealtime("chat_message", fn), {
+      wrapper: socketWrapper,
+      initialProps: { fn: first },
+    });
+    rerender({ fn: second });
+    live.push("chat_message", { name: "m1" });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith({ name: "m1" });
+    unmount();
+    expect(live.count("chat_message")).toBe(0);
+  });
+
+  it("useRealtime does nothing without a socket", () => {
+    expect(() => renderHook(() => useRealtime("chat_message", vi.fn()), { wrapper })).not.toThrow();
+  });
+
+  it("useRefreshDocs refetches only the named doctypes", async () => {
+    const api = mockFrappe({ "GET Chat": () => data([]), "GET Pet": () => data([]) });
+    const { result } = renderHook(
+      () => ({ chats: useDocList("Chat"), pets: useDocList("Pet"), refresh: useRefreshDocs("Chat") }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.chats.data && result.current.pets.data).toBeTruthy());
+    act(() => result.current.refresh());
+    await waitFor(() => expect(api.callsTo("GET Chat")).toHaveLength(2));
+    expect(api.callsTo("GET Pet")).toHaveLength(1);
   });
 });

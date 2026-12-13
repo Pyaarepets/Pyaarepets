@@ -5,6 +5,8 @@ import { AuthShell } from "@/components/AuthShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Loading } from "@/components/ui";
 import { SignupDetailsForm } from "@/features/auth/components/SignupDetailsForm";
+import { useUnreadChats } from "@/features/chat/api";
+import { ChatAlerts } from "@/features/chat/components/ChatAlerts";
 import { useAccount } from "@/features/profile/api";
 import { hardNavigate } from "@/lib/navigation";
 
@@ -16,6 +18,7 @@ export function SignedIn() {
   const { pathname, search } = useLocation();
   const { currentUser, isLoading } = useFrappeAuth();
   const { data: account, error } = useAccount(!!currentUser);
+  const unreadChats = useUnreadChats();
 
   if (isLoading) return <Loading />;
   if (!currentUser) return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search)}`} replace />;
@@ -30,15 +33,17 @@ export function SignedIn() {
       </AuthShell>
     );
   }
-  if (!account.is_pet_parent && !pathname.startsWith("/business") && !SHARED_PAGES.has(pathname)) {
+  const shared = SHARED_PAGES.has(pathname) || pathname.startsWith("/chats");
+  if (!account.is_pet_parent && !pathname.startsWith("/business") && !shared) {
     return <Navigate to="/business" replace />;
   }
   return (
-    <AppShell account={account}>
+    <AppShell account={account} badges={{ "/chats": unreadChats }}>
+      <ChatAlerts />
       <Outlet />
     </AppShell>
   );
 }
 
-/** Pages every account type uses. */
+/** Pages every account type uses (and every /chats page). */
 const SHARED_PAGES = new Set(["/account", "/notifications", "/help"]);

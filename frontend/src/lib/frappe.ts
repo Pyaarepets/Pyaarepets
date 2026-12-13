@@ -1,5 +1,5 @@
 // Shared frappe-react-sdk helpers. Feature-specific calls live in each feature's api.ts.
-import { useCallback, useContext } from "react";
+import { useCallback, useContext, useEffect, useRef } from "react";
 import {
   FrappeContext,
   useFrappeCreateDoc,
@@ -106,6 +106,31 @@ export function useUpload() {
     [rawUpload, updateDoc, revalidate],
   );
   return { upload, loading: loading || saving, error: error || saveError };
+}
+
+/** Listen to a realtime event pushed by the server (frappe.publish_realtime); no-op without a socket. */
+export function useRealtime<T>(event: string, handler: (data: T) => void) {
+  const socket = useContext(FrappeContext)?.socket;
+  const latest = useRef(handler);
+  useEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => {
+    if (!socket) return;
+    const listener = (data: T) => latest.current(data);
+    socket.on(event, listener);
+    return () => void socket.off(event, listener);
+  }, [socket, event]);
+}
+
+/** Refresh cached REST lists and documents of these doctypes (e.g. after a realtime update). */
+export function useRefreshDocs(...doctypes: string[]) {
+  const { mutate } = useSWRConfig();
+  const names = doctypes.join("\n");
+  return useCallback(() => {
+    const prefixes = names.split("\n").flatMap((d) => [`doc:${d}?`, `doc:${d}/`]);
+    void mutate((key) => typeof key === "string" && prefixes.some((p) => key.startsWith(p)));
+  }, [mutate, names]);
 }
 
 /** Frappe's built-in auth (email/password login, logout) from the FrappeProvider. */

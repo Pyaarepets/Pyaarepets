@@ -1,0 +1,185 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-12-14 00:23:02.202466",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "chat_section",
+  "naming_series",
+  "service_provider",
+  "provider_name",
+  "provider_user",
+  "provider_unread",
+  "column_break_parent",
+  "pet_parent",
+  "parent_name",
+  "parent_user",
+  "parent_unread",
+  "last_message_section",
+  "last_message",
+  "last_sender",
+  "last_message_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "chat_section",
+   "fieldtype": "Section Break",
+   "label": "Chat"
+  },
+  {
+   "default": "CHAT-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "options": "CHAT-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "fieldname": "service_provider",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Service Provider",
+   "options": "Service Provider",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "provider_name",
+   "fieldtype": "Data",
+   "label": "Provider Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "provider_user",
+   "fieldtype": "Link",
+   "label": "Provider User",
+   "options": "User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "provider_unread",
+   "fieldtype": "Int",
+   "label": "Unread by Provider",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_parent",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pet_parent",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Pet Parent",
+   "options": "Pet Parent",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "parent_name",
+   "fieldtype": "Data",
+   "label": "Pet Parent Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parent_user",
+   "fieldtype": "Link",
+   "label": "Pet Parent User",
+   "options": "User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "parent_unread",
+   "fieldtype": "Int",
+   "label": "Unread by Pet Parent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_message_section",
+   "fieldtype": "Section Break",
+   "label": "Last Message"
+  },
+  {
+   "fieldname": "last_message",
+   "fieldtype": "Data",
+   "label": "Last Message",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_sender",
+   "fieldtype": "Link",
+   "label": "Last Sender",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_message_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Last Message On",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-14 00:26:14.150305",
+ "modified_by": "Administrator",
+ "module": "Providers",
+ "name": "Chat",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Pet Parent",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Service Provider",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "last_message_on",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "provider_name"
+}

@@ -1,1 +1,1 @@
-Test helpers: `server.ts` (MSW fake Frappe server), `frappe-mock.ts` (route `/api/method/*` calls and record them), `render.tsx` (FrappeProvider + router), `setup.ts` (global setup; `hardNavigate` is mocked).
+Test helpers: `server.ts` (MSW fake Frappe server), `frappe-mock.ts` (route `/api/method/*` calls and record them), `render.tsx` (FrappeProvider + router), `hooks.tsx` (FrappeWrapper; `WithSocket` swaps in a socket), `socket.ts` (`fakeSocket`: push realtime events), `setup.ts` (global setup; `hardNavigate` is mocked).

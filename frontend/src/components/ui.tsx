@@ -561,3 +561,16 @@ export function FileButton({
     </label>
   );
 }
+
+/** Small count (e.g. unread messages); nothing when it is zero. */
+export function CountBadge({ count, label }: { count: number; label: string }) {
+  if (!count) return null;
+  return (
+    <span
+      aria-label={`${count} ${label}`}
+      className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold leading-none text-brand-on"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}

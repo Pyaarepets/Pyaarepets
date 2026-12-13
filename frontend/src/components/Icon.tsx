@@ -36,6 +36,7 @@ const PATHS = {
   star: "M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z",
   print: "M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z",
   up: "M6 15l6-6 6 6",
+  send: "M21 3 10 14M21 3l-7 18-4-7-7-4z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

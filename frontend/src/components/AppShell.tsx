@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Icon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
+import { CountBadge } from "@/components/ui";
 import { cx } from "@/lib/cx";
 
 type NavItem = { to: string; label: string; icon: IconName; end?: boolean };
@@ -10,23 +11,27 @@ const PARENT_NAV: NavItem[] = [
   { to: "/home", label: "Home", icon: "home" },
   { to: "/pets", label: "Pets", icon: "paw" },
   { to: "/care", label: "Find care", icon: "search" },
-  { to: "/enquiries", label: "Enquiries", icon: "chat" },
+  { to: "/enquiries", label: "Enquiries", icon: "calendar" },
+  { to: "/chats", label: "Chats", icon: "chat" },
   { to: "/account", label: "Account", icon: "user" },
 ];
 
 const BUSINESS_NAV: NavItem[] = [
   { to: "/business", label: "Dashboard", icon: "store", end: true },
   { to: "/business/listing", label: "Listing", icon: "file" },
-  { to: "/business/enquiries", label: "Enquiries", icon: "chat" },
+  { to: "/business/enquiries", label: "Enquiries", icon: "calendar" },
+  { to: "/chats", label: "Chats", icon: "chat" },
   { to: "/account", label: "Account", icon: "user" },
 ];
 
-/** Signed-in layout: side rail on desktop, bottom tabs on phones. Businesses get their own tabs. */
+/** Signed-in layout: side rail on desktop, bottom tabs on phones. Businesses get their own tabs. `badges`: counts by tab path. */
 export function AppShell({
   account,
+  badges = {},
   children,
 }: {
   account: { is_pet_parent: boolean; is_provider: boolean };
+  badges?: Record<string, number>;
   children: ReactNode;
 }) {
   const { pathname } = useLocation();
@@ -50,8 +55,20 @@ export function AppShell({
         )
       }
     >
-      <Icon name={item.icon} className={compact ? "h-6 w-6" : "h-5 w-5"} />
+      <span className="relative">
+        <Icon name={item.icon} className={compact ? "h-6 w-6" : "h-5 w-5"} />
+        {compact && (
+          <span className="absolute -right-3 -top-1.5">
+            <CountBadge count={badges[item.to] ?? 0} label="unread" />
+          </span>
+        )}
+      </span>
       {item.label}
+      {!compact && (
+        <span className="ml-auto">
+          <CountBadge count={badges[item.to] ?? 0} label="unread" />
+        </span>
+      )}
     </NavLink>
   );
 
