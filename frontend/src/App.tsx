@@ -9,6 +9,8 @@ import UpdatePasswordPage from "@/features/auth/pages/UpdatePasswordPage";
 import BusinessEnquiriesPage from "@/features/business/pages/BusinessEnquiriesPage";
 import BusinessPage from "@/features/business/pages/BusinessPage";
 import ListingPage from "@/features/business/pages/ListingPage";
+import ChatPage from "@/features/chat/pages/ChatPage";
+import ChatsPage from "@/features/chat/pages/ChatsPage";
 import EnquiriesPage from "@/features/care/pages/EnquiriesPage";
 import FindCarePage from "@/features/care/pages/FindCarePage";
 import ProviderPage from "@/features/care/pages/ProviderPage";
@@ -33,6 +35,13 @@ import HelpPage from "@/features/support/pages/HelpPage";
 // Empty = same origin (Frappe serves this app at pyaarepets.com). If the front-end is hosted
 // separately later, set VITE_FRAPPE_URL to the Frappe site URL at build time.
 const FRAPPE_URL = import.meta.env.VITE_FRAPPE_URL ?? "";
+// Realtime (new chat messages) uses Frappe's socket.io namespace, named after the site. The served page
+// sets window.site_name; the Vite dev server (no Jinja) uses VITE_SITE_NAME and VITE_SOCKET_PORT.
+const PAGE_SITE = window.site_name?.startsWith("{{") ? undefined : window.site_name;
+const SITE_NAME = PAGE_SITE || import.meta.env.VITE_SITE_NAME;
+// Only signed-in people get a realtime connection (sign-in and sign-out reload the page). Frappe's
+// user_id cookie is "Guest" for visitors.
+const SIGNED_IN = /(?:^|;\s*)user_id=(?!Guest(?:;|$))[^;]+/.test(document.cookie);
 
 export function AppRoutes() {
   return (
@@ -71,6 +80,8 @@ export function AppRoutes() {
         <Route path="/care" element={<FindCarePage />} />
         <Route path="/care/:provider" element={<ProviderPage />} />
         <Route path="/enquiries" element={<EnquiriesPage />} />
+        <Route path="/chats" element={<ChatsPage />} />
+        <Route path="/chats/:chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/help" element={<HelpPage />} />
         <Route path="/account" element={<AccountPage />} />
@@ -98,7 +109,12 @@ function NotFound() {
 
 export default function App() {
   return (
-    <FrappeProvider url={FRAPPE_URL} enableSocket={false}>
+    <FrappeProvider
+      url={FRAPPE_URL}
+      enableSocket={!!SITE_NAME && SIGNED_IN}
+      siteName={SITE_NAME}
+      socketPort={import.meta.env.VITE_SOCKET_PORT}
+    >
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>

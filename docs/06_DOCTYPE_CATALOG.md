@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Authoritative list of every Frappe DocType in the PyaarePets app: fields, naming, permissions, and controller logic |
 | **Current status** | Active. 13 DocTypes (8 main + 5 child tables) in 3 modules, built and tested on Frappe 16 (FEAT-009, FEAT-013). |
-| **Last updated** | 2026-12-11 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | D-003, D-018 (Frappe 16), D-019 (Pet Parent), [Database Design](05_DATABASE_DESIGN.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md) |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -43,6 +43,10 @@ Agents and developers must register every DocType here **in the same PR** that c
 | Service Provider | Providers | Normal | `SP-.YYYY.-` | Implemented & tested | FEAT-013 |
 | Service Provider Category / Rate / Hours / Evidence / Verification Log | Providers | Child tables | — | Implemented | FEAT-013, FEAT-015 |
 | Service Enquiry | Providers | Normal | `ENQ-.YYYY.-` | Implemented & tested | FEAT-013 |
+| Chat | Providers | Normal | `CHAT-.YYYY.-` | Implemented & tested | FEAT-021 |
+| Chat Message | Providers | Normal | Random (hash) | Implemented & tested | FEAT-021 |
+| Push Subscription | PyaarePets | Normal | Random (hash) | Implemented & tested | FEAT-021 |
+| Web Push Settings | PyaarePets | Single | — | Implemented & tested | FEAT-021 |
 
 Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet documents, evidence, photos), **Notification Log** (in-app notifications), ERPNext **Issue** + **Issue Type** (support cases and listing reports).
 
@@ -125,6 +129,22 @@ Status (system-set only): Draft → Submitted → Under Review → Approved / Mo
 ### Service Enquiry (Providers)
 
 `service_provider` and `pet` (set once; optional since FEAT-015: when a pet is deleted, its enquiries are kept for the provider with `pet` empty and `pet_name` "Deleted pet", and open ones are cancelled, D-044), `pet_parent`, `provider_user`, `provider_name`, `pet_name` (fetched), `service` (Link Service, must be offered by the provider), `message` (5–1000, set once), `preferred_time` (set once), share switches (`share_age`, `share_vaccinations`, `share_allergies`, `share_phone`; set once), `status`, `provider_reply`, `appointment_on` (system-set through `apply_action`), `internal_note` (permlevel 1: only the provider and System Manager can read or write it, so REST never returns it to the parent). Status rules live in `utils/enquiry.py` (unit-tested).
+
+### Chat (Providers)
+
+One conversation between a Pet Parent and a business (D-054). Started only by the Pet Parent (`pyaarepets.api.chat.start_chat`), once per provider, with an Approved provider; not with your own business. Set on insert from the logged-in Pet Parent and the provider: `pet_parent`, `parent_user`, `parent_name`, `service_provider` (set once), `provider_user`, `provider_name`. Summary kept by each new message (read-only): `last_message` (first 140 characters, or "Photo"), `last_sender`, `last_message_on`, and an unread count for each side (`parent_unread`, `provider_unread`); `mark_chat_read` clears the caller's count and sets their `parent_last_read_on` / `provider_last_read_on` (read ticks, D-056). Report and block (D-055): `report_chat` sets `blocked`, `blocked_by` and `reported_on`, plus `report_reason` (Spam / Abusive or rude / Fraud or scam / Other) and `report_note` at permlevel 1 (System Manager only, so the reported person can't read them); a blocked chat takes no new messages from either side and, being the only chat for that pair, stops the parent from starting another with that business. Only a System Manager unblocks it (untick `blocked` in Desk). Only the two participants can read it (permission hooks); nobody but System Manager can edit or delete it. Deleting the Pet Parent deletes their chats and messages.
+
+### Push Subscription (PyaarePets)
+
+One subscribed browser for chat alerts (Web Push, D-056): `user` (set by the server to the logged-in user), `endpoint`, `p256dh`, `auth` (all set once). Created by the web app over REST when the user allows notifications; inserting an endpoint that already exists replaces the old row, so a browser belongs to whoever signed in on it last. Each user sees only their own rows (permission hooks). Rows the push service reports gone (404/410) are deleted when sending.
+
+### Web Push Settings (PyaarePets, Single)
+
+The site's VAPID key pair: `vapid_public_key` (Data) and `vapid_private_key` (Password, stored encrypted). Created once by `after_install` / `after_migrate` (`services.push.ensure_keys`) and never changed: changing it would break every saved subscription. System Manager can read it; nobody edits it.
+
+### Chat Message (Providers)
+
+`chat` (set once), `sender` (the logged-in user, set by the server), `text` (up to 2000 characters, trimmed) and/or `image` (Attach Image: a JPG/PNG/GIF of at most 5 MB that the sender just uploaded, private; Frappe attaches it to the message so only the two participants can open it). Text or photo is required. Messages can't be edited or deleted by users. After insert: updates the chat summary, notifies the receiver in the bell on their first unread message, sends a Web Push alert to each of the receiver's browsers ("New message from …" with the message, first 140 characters, or "Photo"), and pushes the message to both users over Frappe realtime (`chat_message`, `after_commit`). Index on (`chat`, `creation`).
 
 ## 6. DocType Entry Template
 

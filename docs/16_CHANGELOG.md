@@ -22,6 +22,28 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Added (FEAT-021, read ticks and phone alerts, 2026-12-14)
+
+- **Read ticks** on your own chat messages: grey ✓ when sent, teal ✓✓ once the other person has opened the chat, updated live.
+- **Phone alerts** with standard Web Push (no Firebase): after "Turn on notifications", a new message alerts the phone or computer even when PyaarePets is closed ("New message from …" with the message; tap to open the chat). One alert per chat, replaced by the newest; nothing while the app is open (the in-app banner shows instead). iPhones need PyaarePets added to the Home Screen. Logging out stops alerts on that device.
+- Terms, Privacy and Personal Information: "If a chat is reported, our team may read it to review the report." Effective date now 14 December 2026.
+
+#### Added (FEAT-021, report and block, 2026-12-14)
+
+- Chat **Report and block** (⋯ menu in a conversation): pick a reason (Spam, Abusive or rude, Fraud or scam, Other) and add an optional note. The chat closes at once for both sides ("You blocked this chat. Our team will review your report." / "This chat is no longer available."), only for that pet parent and business. Admins get a bell notification, and the PyaarePets Admin dashboard shows a **Reported Chats** count; an admin unblocks by unticking Blocked on the chat in Desk.
+- Older messages load 20 at a time (was 30).
+- The ⋯ menu is now one shared component (pet profile and chat).
+
+#### Changed (FEAT-021 follow-up, 2026-12-14)
+
+- Chat is faster and lighter: opening a chat, sending and receiving now cost one request or none (messages, unread counts and the Chats list update in place instead of reloading everything); earlier messages load one page at a time; photos are shrunk in the browser (max 1600 px JPEG) before upload; only signed-in people open a live connection.
+- Photos in chat can be up to **5 MB** (was 10 MB), checked in the app and on the server.
+- Phones: a conversation fills the screen (no bottom tabs), always opens at the newest message and stays there as photos load or the keyboard opens; Enter adds a line and the Send button sends; the message box uses 16 px text so iPhones don't zoom in.
+
+#### Added (FEAT-021, 2026-12-13)
+
+- **Chat** between Pet Parents and businesses. A parent taps **Message** on a provider's page; both sides get a **Chats** tab (with an unread count) listing every conversation with the last message and time. Send text or a photo; messages appear instantly on both sides. New messages show a banner in the app and a browser notification when the tab is in the background (after the user turns notifications on); the bell gets one notice per unread streak. No read ticks or typing indicators (by design).
+- The Enquiries tab and the "Send enquiry" button now use a calendar icon, so they aren't confused with Chats.
 #### Fixed (FEAT-020, 2026-12-14)
 - Google sign-in that is cancelled, expired, refreshed or refused now returns to Log in with a plain message ("Google sign-in was cancelled. Please try again.", "That Google sign-in has expired. Please try again." …) instead of Frappe's error page or a server error.
 - A disabled account and turned-off Google sign-ups get their own message on Log in.

@@ -68,3 +68,21 @@ export function addDays(iso: string, days: number) {
   d.setDate(d.getDate() + days);
   return todayISO(d);
 }
+
+/** "10:42 am" from a Frappe datetime. */
+export const formatClock = (value: string) => formatTime(value.slice(11, 16));
+
+/** "Today", "Yesterday" or "12 Dec 2026" for a Frappe date or datetime. */
+export function dayLabel(value: string, today = new Date()) {
+  const days = daysUntil(value.slice(0, 10), today);
+  if (days === 0) return "Today";
+  if (days === -1) return "Yesterday";
+  return formatDate(value.slice(0, 10));
+}
+
+/** A chat list time: the time today, "Yesterday", else the date. */
+export function chatTime(value: string | null | undefined, today = new Date()) {
+  if (!value) return "";
+  const label = dayLabel(value, today);
+  return label === "Today" ? formatClock(value) : label;
+}

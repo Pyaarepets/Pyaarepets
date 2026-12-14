@@ -106,6 +106,63 @@ def service_enquiry_query_conditions(user=None, doctype=None):
 	)
 
 
+# Chat and Chat Message: only the two participants
+
+
+def _my_chats_sql(user: str) -> str:
+	user = frappe.db.escape(user)
+	return f"(select `name` from `tabChat` where `parent_user` = {user} or `provider_user` = {user})"
+
+
+def chat_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return True
+	if doc.get("parent_user"):
+		return user in (doc.parent_user, doc.provider_user)
+	return doc.is_new() and (not doc.get("pet_parent") or doc.pet_parent == _pet_parent_of(user))
+
+
+def chat_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return ""
+	user = frappe.db.escape(user)
+	return f"(`tabChat`.`parent_user` = {user} or `tabChat`.`provider_user` = {user})"
+
+
+def chat_message_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return True
+	participants = (
+		frappe.db.get_value("Chat", doc.chat, ["parent_user", "provider_user"]) if doc.chat else None
+	)
+	return bool(participants) and user in participants
+
+
+def chat_message_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return ""
+	return f"`tabChat Message`.`chat` in {_my_chats_sql(user)}"
+
+
+# Push Subscription: each user's own browsers
+
+
+def push_subscription_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	return _has_any_role(user, ADMIN_ROLES) or doc.user == user or (doc.is_new() and not doc.user)
+
+
+def push_subscription_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return ""
+	return f"`tabPush Subscription`.`user` = {frappe.db.escape(user)}"
+
+
 # Issue (ERPNext): website users see only the cases they raised; staff keep their DocPerms
 
 

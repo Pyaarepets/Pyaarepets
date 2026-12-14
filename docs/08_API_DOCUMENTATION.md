@@ -102,7 +102,7 @@ Passwords are set at sign-up and changed only through Forgot password (emailed c
 ### REST first (FEAT-014)
 
 Plain reads and writes use Frappe's standard REST API, `/api/resource/<DocType>` (through frappe-react-sdk), with the permission hooks narrowing every query to the user's own records:
-Pet, Pet Health Record (with `remind_on_due`), Pet Reminder, File (pet documents), Breed, Service, Service Provider (details, services, rate card, hours, evidence), Service Enquiry (create, list, internal note). Uploads use Frappe's `upload_file`.
+Pet, Pet Health Record (with `remind_on_due`), Pet Reminder, File (pet documents), Breed, Service, Service Provider (details, services, rate card, hours, evidence), Service Enquiry (create, list, internal note), Chat (list, one chat), Chat Message (list newest first, send text or photo). Uploads use Frappe's `upload_file`.
 
 Custom methods remain only for actions REST can't express:
 
@@ -116,6 +116,7 @@ Custom methods remain only for actions REST can't express:
 | `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search returns `categories` and `price_from` (lowest rate) in three queries and matches any category; detail includes the rate card and hours |
 | | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |
 | `pyaarepets.api.provider` | `submit_application`, `list_business_enquiries` | Submit for review, inbox with only the details the parent shared (enquiries for a deleted pet show "Deleted pet" and no pet details). `enable_business` was removed: Pet Parents can't list a business (D-045) |
+| `pyaarepets.api.chat` | `start_chat` (POST, Pet Parent: returns the chat with a provider, creating it the first time), `mark_chat_read` (POST, participant: clears their unread count), `report_chat` (POST, participant: `chat`, `reason`, optional `note` up to 1000 characters; blocks the chat for both sides and notifies all System Managers in the bell) | Read ticks: `mark_chat_read` publishes `chat_read` (`{chat, reader, read_on}`) to the other participant. Phone alerts (Web Push): the browser saves its subscription with a REST insert on Push Subscription (`endpoint`, `p256dh`, `auth`); the public VAPID key comes in the served page's boot data (`window.push_key`); each new message is pushed to the receiver's browsers by a background job (`services.push`), and the service worker (`/sw.js`) shows it only when no PyaarePets window is visible | Messages themselves are REST inserts on Chat Message. New messages are pushed to both participants with `frappe.publish_realtime("chat_message", …, user=…)`; the web app listens on Frappe's socket.io (namespace = site name) |
 | `pyaarepets.api.support` | `create_case`, `report_listing`, `list_my_cases` | ERPNext Issues, created with the user's own permissions |
 | Frappe standard | Notification Log `get_notification_logs` / `mark_all_as_read` / `mark_as_read` | Notifications |
 | Desk | `Service Provider.record_decision` | Verifier decisions with a reason |

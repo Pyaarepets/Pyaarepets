@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents the data model, entity relationships, and any migration from the existing Supabase database |
 | **Current status** | Draft. Account and profile model implemented; the business data model is not designed yet. The Supabase schema has not been reviewed. |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-13 |
 | **Dependencies** | [Requirements](03_REQUIREMENTS.md), [System Architecture](04_SYSTEM_ARCHITECTURE.md), D-003, D-004 |
 | **Owner** | Technical Architect (TBD) |
 
@@ -35,7 +35,8 @@ This document gives the logical data model behind the [DocType Catalog](06_DOCTY
 User 1─1 Pet Parent 1─* Pet 1─* Pet Health Record
                               ├─* Pet Reminder (optionally from a Health Record)
                               ├─* Pet Passport Share (one Active at a time)
-                              └─* Service Enquiry *─1 Service Provider *─1 Service Category
+                              ├─* Service Enquiry *─1 Service Provider *─1 Service Category
+                              └─* Chat *─1 Service Provider;  Chat 1─* Chat Message (index chat, creation)
 User 1─1 Service Provider (owner)          Service Provider has child tables: services, hours,
                                            evidence (private Files), verification history
 Files (Frappe File): pet documents and record attachments (private), evidence (private), pet photos (public, D-030)

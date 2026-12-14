@@ -158,6 +158,9 @@ permission_query_conditions = {
 	"Pet Passport Share": "pyaarepets.permissions.pet_record_query_conditions",
 	"Service Provider": "pyaarepets.permissions.service_provider_query_conditions",
 	"Service Enquiry": "pyaarepets.permissions.service_enquiry_query_conditions",
+	"Chat": "pyaarepets.permissions.chat_query_conditions",
+	"Chat Message": "pyaarepets.permissions.chat_message_query_conditions",
+	"Push Subscription": "pyaarepets.permissions.push_subscription_query_conditions",
 	"Issue": "pyaarepets.permissions.issue_query_conditions",
 }
 
@@ -169,6 +172,9 @@ has_permission = {
 	"Pet Passport Share": "pyaarepets.permissions.pet_record_has_permission",
 	"Service Provider": "pyaarepets.permissions.service_provider_has_permission",
 	"Service Enquiry": "pyaarepets.permissions.service_enquiry_has_permission",
+	"Chat": "pyaarepets.permissions.chat_has_permission",
+	"Chat Message": "pyaarepets.permissions.chat_message_has_permission",
+	"Push Subscription": "pyaarepets.permissions.push_subscription_has_permission",
 	"Issue": "pyaarepets.permissions.issue_has_permission",
 	"Dashboard": "pyaarepets.permissions.admin_dashboard_has_permission",
 	"Number Card": "pyaarepets.permissions.admin_dashboard_has_permission",
@@ -333,6 +339,8 @@ website_route_rules = [
 	{"from_route": "/care/<path:app_path>", "to_route": "frontend"},
 	{"from_route": "/care", "to_route": "frontend"},
 	{"from_route": "/enquiries", "to_route": "frontend"},
+	{"from_route": "/chats/<path:app_path>", "to_route": "frontend"},
+	{"from_route": "/chats", "to_route": "frontend"},
 	{"from_route": "/notifications", "to_route": "frontend"},
 	{"from_route": "/help", "to_route": "frontend"},
 	{"from_route": "/account", "to_route": "frontend"},

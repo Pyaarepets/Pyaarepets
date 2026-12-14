@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.utils import get_system_timezone
 
+from pyaarepets.services import push
+
 no_cache = 1
 
 
@@ -28,5 +30,6 @@ def get_boot():
 			"site_name": frappe.local.site,
 			"read_only_mode": frappe.flags.read_only,
 			"system_timezone": get_system_timezone(),
+			"push_key": push.public_key(),  # public VAPID key: browsers need it to subscribe to alerts
 		}
 	)

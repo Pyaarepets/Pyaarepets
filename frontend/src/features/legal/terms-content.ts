@@ -1,7 +1,7 @@
 // Terms & Conditions text supplied by the founder on 2026-11-29 (published verbatim, structured for rendering).
 // Any wording change must be confirmed by the founder first (CLAUDE.md change-control rule).
 
-export const TERMS_EFFECTIVE_DATE = "29 November 2026";
+export const TERMS_EFFECTIVE_DATE = "14 December 2026";
 
 export type TermsBlock = { p: string } | { ul: string[] };
 export type TermsSection = { title: string; blocks: TermsBlock[] };
@@ -279,6 +279,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       { p: "We handle personal information in accordance with our Privacy Policy and applicable laws in India." },
+      { p: "If a chat is reported, our team may read it to review the report." },
       {
         p: "Please review the Privacy Policy to understand how your information is collected, used, stored and shared.",
       },

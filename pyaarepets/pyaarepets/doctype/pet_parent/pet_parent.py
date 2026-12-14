@@ -89,7 +89,9 @@ class PetParent(Document):
 		ensure_unchanged(self, [f for f in SYSTEM_FIELDS if f not in skip])
 
 	def on_trash(self):
-		"""Deleting the profile deletes the parent's pets and their records; providers keep enquiries without them."""
+		"""Deleting the profile deletes the parent's pets, records and chats; providers keep enquiries without them."""
+		for chat in frappe.get_all("Chat", filters={"pet_parent": self.name}, pluck="name"):
+			frappe.delete_doc("Chat", chat)
 		for pet in frappe.get_all("Pet", filters={"pet_parent": self.name}, pluck="name"):
 			frappe.delete_doc("Pet", pet)
 		for name in frappe.get_all("Service Enquiry", filters={"pet_parent": self.name}, pluck="name"):

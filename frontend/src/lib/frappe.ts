@@ -1,5 +1,5 @@
 // Shared frappe-react-sdk helpers. Feature-specific calls live in each feature's api.ts.
-import { useCallback, useContext } from "react";
+import { useCallback, useContext, useEffect, useRef } from "react";
 import {
   FrappeContext,
   useFrappeCreateDoc,
@@ -33,25 +33,31 @@ export function useGetMethod<T>(method: string, params?: Record<string, unknown>
   return { ...res, data: res.data?.message };
 }
 
-/** POST a whitelisted method; `call()` resolves with Frappe's `message`, then cached data refreshes. */
-export function usePostMethod<T>(method: string) {
+/**
+ * POST a whitelisted method; `call()` resolves with Frappe's `message`, then cached data refreshes
+ * (`revalidate: false` skips that when the caller updates the cache itself).
+ */
+export function usePostMethod<T>(method: string, { revalidate: refresh = true } = {}) {
   const post = useFrappePostCall<{ message: T }>(method);
   const revalidate = useRevalidate();
   const { call: rawCall } = post;
   const call = useCallback(
     async (params: Record<string, unknown>) => {
       const { message } = await rawCall(params);
-      revalidate();
+      if (refresh) revalidate();
       return message;
     },
-    [rawCall, revalidate],
+    [rawCall, revalidate, refresh],
   );
   return { ...post, call };
 }
 
+/** The cache key of a useDocList list, to update it in place with SWR's `mutate`. */
+export const docListKey = (doctype: string, args?: object) => `doc:${doctype}?${JSON.stringify(args ?? {})}`;
+
 /** List documents through Frappe's REST API (permission-checked on the server). */
 export function useDocList<T>(doctype: string, args?: GetDocListArgs<T>, enabled = true) {
-  const key = enabled ? `doc:${doctype}?${JSON.stringify(args ?? {})}` : null;
+  const key = enabled ? docListKey(doctype, args) : null;
   return useFrappeGetDocList<T>(doctype, args, key, SWR_OPTIONS);
 }
 
@@ -60,8 +66,17 @@ export function useDoc<T>(doctype: string, name?: string | null) {
   return useFrappeGetDoc<T>(doctype, name ?? undefined, name ? `doc:${doctype}/${name}` : null, SWR_OPTIONS);
 }
 
-/** Create, update and delete through Frappe's REST API; cached data refreshes after each change. */
-export function useDocActions<T>(doctype: string) {
+/** Fetch a list on demand (e.g. the next page), without caching it. */
+export function useLoadDocList<T>(doctype: string) {
+  const ctx = useContext(FrappeContext);
+  return useCallback((args: GetDocListArgs<T>) => ctx!.db.getDocList<T, T>(doctype, args), [ctx, doctype]);
+}
+
+/**
+ * Create, update and delete through Frappe's REST API; cached data refreshes after each change
+ * (`revalidate: false` skips that when the caller updates the cache itself).
+ */
+export function useDocActions<T>(doctype: string, { revalidate: refresh = true } = {}) {
   const { createDoc, loading: creating, error: createError } = useFrappeCreateDoc<T>();
   const { updateDoc, loading: updating, error: updateError } = useFrappeUpdateDoc<T>();
   const { deleteDoc, loading: deleting, error: deleteError } = useFrappeDeleteDoc();
@@ -69,10 +84,10 @@ export function useDocActions<T>(doctype: string) {
   const after = useCallback(
     async <R,>(work: Promise<R>) => {
       const result = await work;
-      revalidate();
+      if (refresh) revalidate();
       return result;
     },
-    [revalidate],
+    [revalidate, refresh],
   );
   return {
     create: useCallback((doc: Partial<T>) => after(createDoc(doctype, doc as T)), [after, createDoc, doctype]),
@@ -106,6 +121,21 @@ export function useUpload() {
     [rawUpload, updateDoc, revalidate],
   );
   return { upload, loading: loading || saving, error: error || saveError };
+}
+
+/** Listen to a realtime event pushed by the server (frappe.publish_realtime); no-op without a socket. */
+export function useRealtime<T>(event: string, handler: (data: T) => void) {
+  const socket = useContext(FrappeContext)?.socket;
+  const latest = useRef(handler);
+  useEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => {
+    if (!socket) return;
+    const listener = (data: T) => latest.current(data);
+    socket.on(event, listener);
+    return () => void socket.off(event, listener);
+  }, [socket, event]);
 }
 
 /** Frappe's built-in auth (email/password login, logout) from the FrappeProvider. */

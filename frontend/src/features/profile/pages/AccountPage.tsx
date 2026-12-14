@@ -7,6 +7,7 @@ import { Sheet } from "@/components/Sheet";
 import { Button, Card, Loading, Switch } from "@/components/ui";
 import { useAccount, useMyProfile, useUpdateProfile, type Account } from "@/features/profile/api";
 import { formatDate } from "@/lib/format";
+import { dropBrowserSubscription } from "@/features/chat/push";
 import { useFrappeAuthApi } from "@/lib/frappe";
 import { hardNavigate } from "@/lib/navigation";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -108,6 +109,7 @@ function LogoutSheet({ account, open, onClose }: { account: Account; open: boole
   async function logout() {
     setBusy(true);
     try {
+      await dropBrowserSubscription().catch(() => undefined); // no chat alerts for this account on this device
       await auth.logout();
     } finally {
       hardNavigate("/sign-in");

@@ -12,6 +12,7 @@ const PATHS = {
   chevron: "M9 18l6-6-6-6",
   lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
   check: "M5 12.5l4.5 4.5L19 7",
+  checks: "M1.5 12.5l4.5 4.5L15.5 7M9 15l2 2L21 7",
   file: "M14 3H6v18h12V7zM14 3v4h4",
   calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   pulse: "M3 12h4l3-7 4 14 3-7h4",
@@ -36,6 +37,7 @@ const PATHS = {
   star: "M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z",
   print: "M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z",
   up: "M6 15l6-6 6 6",
+  send: "M21 3 10 14M21 3l-7 18-4-7-7-4z",
 } as const;
 
 export type IconName = keyof typeof PATHS;
