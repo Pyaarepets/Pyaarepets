@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,11 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Fixed (FEAT-020, 2026-12-14)
+- Google sign-in that is cancelled, expired, refreshed or refused now returns to Log in with a plain message ("Google sign-in was cancelled. Please try again.", "That Google sign-in has expired. Please try again." …) instead of Frappe's error page or a server error.
+- A disabled account and turned-off Google sign-ups get their own message on Log in.
+- A new Pet Parent who signs up with Google from a link (e.g. Reminders) lands on that page after "Almost done", not on Home.
 
 #### Fixed (FEAT-019, 2026-12-13)
 - Log in with an email that has no account now says "No account found for this email" with a **Create an account** link, instead of "Incorrect email or password". A wrong password still says "Incorrect email or password"; a disabled account says it is disabled.

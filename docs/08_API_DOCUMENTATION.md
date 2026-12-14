@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -43,7 +43,7 @@ Web, mobile and integrations use this document to find endpoints without reading
 | `pyaarepets.api.profile.update_my_profile` | POST/PUT | Logged-in Pet Parent | — | Update own editable fields |
 | `login` (Frappe) | POST | Guest | Frappe default | Email + password login (`usr`, `pwd`) |
 | `logout` (Frappe) | POST | Any | — | End session |
-| `frappe.integrations.oauth2_logins.login_via_google` (Frappe) | GET | Guest | — | Google OAuth callback |
+| `frappe.integrations.oauth2_logins.login_via_google` (overridden by `pyaarepets.api.auth.login_via_google`) | GET | Guest | — | Google OAuth callback (same redirect URI). Runs Frappe's Google login; on any failure redirects to `/sign-in?google=<reason>`: `cancelled`, `expired` (unknown/used state, e.g. a refresh), `disabled`, `signup_off`, `failed` (Google refused the code; logged in Error Log) |
 
 ## 5. Endpoint Details
 

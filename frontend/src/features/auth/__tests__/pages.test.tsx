@@ -70,6 +70,26 @@ describe("Login page", () => {
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/home"));
   });
 
+  it.each([
+    ["cancelled", "Google sign-in was cancelled. Please try again."],
+    ["expired", "That Google sign-in has expired. Please try again."],
+    ["disabled", "This account is disabled. Please contact support."],
+    ["signup_off", "Sign-up with Google is turned off right now. Please sign up with your email."],
+    ["failed", "Google sign-in didn't work. Please try again."],
+    ["something-else", "Google sign-in didn't work. Please try again."],
+  ])("explains why Google sign-in came back: %s", async (reason, message) => {
+    mockFrappe({ [PROVIDERS]: () => ok([]) });
+    renderLogin(`/sign-in?google=${reason}`);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it("shows no Google message on a plain visit", async () => {
+    mockFrappe({ [PROVIDERS]: () => ok([]) });
+    renderLogin("/sign-in");
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.queryByText(/Google sign-in/)).not.toBeInTheDocument();
+  });
+
   it("shows a clear message for a wrong password", async () => {
     mockFrappe({
       [PROVIDERS]: () => ok([]),
