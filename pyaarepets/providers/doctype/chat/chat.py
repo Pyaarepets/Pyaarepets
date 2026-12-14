@@ -4,8 +4,9 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, now_datetime
+from frappe.utils import escape_html, now, now_datetime
 
+from pyaarepets.services import push
 from pyaarepets.services.notifications import notify, notify_admins
 
 PARENT, PROVIDER = "parent", "provider"
@@ -29,10 +30,12 @@ class Chat(Document):
 		last_message_on: DF.Datetime | None
 		last_sender: DF.Link | None
 		naming_series: DF.Literal["CHAT-.YYYY.-"]
+		parent_last_read_on: DF.Datetime | None
 		parent_name: DF.Data | None
 		parent_unread: DF.Int
 		parent_user: DF.Link | None
 		pet_parent: DF.Link | None
+		provider_last_read_on: DF.Datetime | None
 		provider_name: DF.Data | None
 		provider_unread: DF.Int
 		provider_user: DF.Link | None
@@ -95,9 +98,12 @@ class Chat(Document):
 				f"{other}_unread": unread + 1,
 			}
 		)
+		sender = self.name_of(PROVIDER if other == PARENT else PARENT)
+		subject, link = _("New message from {0}").format(sender), f"/chats/{self.name}"
 		if not unread:
-			sender = self.name_of(PROVIDER if other == PARENT else PARENT)
-			notify(self.user_of(other), _("New message from {0}").format(sender), self, f"/chats/{self.name}")
+			notify(self.user_of(other), subject, self, link)
+		# Like the bell, the phone alert leaves out the message text (it may hold pet health details).
+		push.push(self.user_of(other), subject, _("Tap to open the chat."), link, self.name)
 
 	def report(self, user: str, reason: str, note: str | None) -> None:
 		"""Block the chat for both sides at once (only an admin can unblock it) and alert the admins."""
@@ -121,6 +127,16 @@ class Chat(Document):
 		notify_admins(_("Chat reported and blocked: {0}").format(_(reason)), self)
 
 	def mark_read(self, user: str) -> None:
-		field = f"{self.side_of(user)}_unread"
-		if self.get(field):
-			self.db_set(field, 0, update_modified=False)
+		"""Clear my unread count and tell the other side when I read their messages (the blue ticks)."""
+		side = self.side_of(user)
+		if not self.get(f"{side}_unread"):
+			return
+		read_on = now()
+		self.db_set({f"{side}_unread": 0, f"{side}_last_read_on": read_on}, update_modified=False)
+		other = self.user_of(PROVIDER if side == PARENT else PARENT)
+		frappe.publish_realtime(
+			"chat_read",
+			{"chat": self.name, "reader": user, "read_on": read_on},
+			user=other,
+			after_commit=True,
+		)

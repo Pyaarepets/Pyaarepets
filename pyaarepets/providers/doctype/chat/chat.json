@@ -14,11 +14,13 @@
   "provider_name",
   "provider_user",
   "provider_unread",
+  "provider_last_read_on",
   "column_break_parent",
   "pet_parent",
   "parent_name",
   "parent_user",
   "parent_unread",
+  "parent_last_read_on",
   "last_message_section",
   "last_message",
   "last_sender",
@@ -184,13 +186,25 @@
    "label": "Note",
    "permlevel": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "provider_last_read_on",
+   "fieldtype": "Datetime",
+   "label": "Provider Last Read On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parent_last_read_on",
+   "fieldtype": "Datetime",
+   "label": "Parent Last Read On",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 22:59:04.832780",
+ "modified": "2026-12-14 23:42:45.458785",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Chat",

@@ -4,7 +4,7 @@ import { useFrappeAuth } from "frappe-react-sdk";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, CountBadge, EmptyState, Loading } from "@/components/ui";
-import { myView, useChats, type Chat } from "@/features/chat/api";
+import { myView, useChats, useSavePush, type Chat } from "@/features/chat/api";
 import { useAccount } from "@/features/profile/api";
 import { cx } from "@/lib/cx";
 import { chatTime } from "@/lib/format";
@@ -88,6 +88,7 @@ function Avatar({ name }: { name: string }) {
 function NotificationPrompt() {
   const supported = typeof window !== "undefined" && "Notification" in window;
   const [permission, setPermission] = useState(supported ? Notification.permission : "denied");
+  const savePush = useSavePush();
   if (permission !== "default") return null;
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-card px-4 py-3">
@@ -95,7 +96,11 @@ function NotificationPrompt() {
       <Button
         variant="secondary"
         className="h-10 px-4 text-sm"
-        onClick={async () => setPermission(await Notification.requestPermission())}
+        onClick={async () => {
+          const answer = await Notification.requestPermission();
+          setPermission(answer);
+          if (answer === "granted") await savePush();
+        }}
       >
         Turn on notifications
       </Button>

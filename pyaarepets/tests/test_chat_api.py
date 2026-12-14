@@ -1,7 +1,10 @@
 """Chat over REST: participants only, both sides see their chats, unread counts, report and block, account deletion."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.client import get as rest_get
+from frappe.client import get_list as rest_get_list
 from frappe.client import insert as rest_insert
 from frappe.client import set_value as rest_set_value
 from frappe.tests import IntegrationTestCase
@@ -47,6 +50,26 @@ class TestChat(IntegrationTestCase):
 		self.send("Hi!")
 		mark_chat_read(self.chat)
 		self.assertEqual(frappe.db.get_value("Chat", self.chat, ["provider_unread", "parent_unread"]), (0, 1))
+
+	def test_reading_records_the_time_and_tells_the_sender(self):
+		self.send("Hello")
+		frappe.set_user(self.provider_user)
+		with patch("frappe.publish_realtime") as publish:
+			mark_chat_read(self.chat)
+			mark_chat_read(self.chat)  # nothing new to read: no second event
+		read_on = frappe.db.get_value("Chat", self.chat, "provider_last_read_on")
+		self.assertIsNotNone(read_on)
+		events = [c for c in publish.call_args_list if c.args[0] == "chat_read"]
+		self.assertEqual(len(events), 1)
+		self.assertEqual(events[0].kwargs["user"], self.parent)
+		self.assertEqual(events[0].args[1]["reader"], self.provider_user)
+		self.assertEqual(str(events[0].args[1]["read_on"]), str(read_on))
+		self.assertIsNone(frappe.db.get_value("Chat", self.chat, "parent_last_read_on"))
+		frappe.set_user(self.parent)  # the sender sees it over REST, as the app reads it
+		listed = rest_get_list("Chat", fields=["name", "provider_last_read_on", "parent_last_read_on"])
+		self.assertEqual(
+			[(c["provider_last_read_on"], c["parent_last_read_on"]) for c in listed], [(read_on, None)]
+		)
 
 	def test_outsiders_cannot_read_or_post(self):
 		self.send("Private")

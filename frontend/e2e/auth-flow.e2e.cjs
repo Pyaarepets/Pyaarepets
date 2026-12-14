@@ -276,8 +276,43 @@ async function shot(page, name) {
       await phone.close();
     });
 
+    await check("chat alerts: the service worker shows a pushed message only while the app is closed", async () => {
+      // Headless Chrome can't show notifications, so record what the worker asks to show.
+      const ctx = await browser.newContext();
+      const p = await ctx.newPage();
+      const cdp = await ctx.newCDPSession(p);
+      let registrationId;
+      cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => {
+        for (const r of e.registrations) if (!r.isDeleted) registrationId = r.registrationId;
+      });
+      await cdp.send("ServiceWorker.enable");
+      await p.goto(`${BASE}/sign-in`);
+      await p.evaluate(() => navigator.serviceWorker.ready);
+      const worker = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
+      await worker.evaluate(() => {
+        self.shown = [];
+        Object.defineProperty(self.registration, "showNotification", { value: async (title, options) => void self.shown.push({ title, ...options }) });
+      });
+      const alert = { title: "New message from Paws & Claws", body: "Tap to open the chat.", url: "/chats/CHAT-1", tag: "CHAT-1" };
+      const deliver = (session) =>
+        session.send("ServiceWorker.deliverPushMessage", { origin: new URL(BASE).origin, registrationId, data: JSON.stringify(alert) });
+      await deliver(cdp);
+      await p.waitForTimeout(500);
+      if ((await worker.evaluate(() => self.shown.length)) !== 0) throw new Error("alert shown while the app is open");
+      const blank = await ctx.newPage();
+      const cdp2 = await ctx.newCDPSession(blank);
+      await cdp2.send("ServiceWorker.enable");
+      await p.close();
+      await deliver(cdp2);
+      await blank.waitForTimeout(800);
+      const [shown] = await worker.evaluate(() => self.shown);
+      if (shown?.title !== alert.title || shown.body !== alert.body || shown.tag !== alert.tag || shown.data?.url !== alert.url)
+        throw new Error(`unexpected alert ${JSON.stringify(shown)}`);
+      await ctx.close();
+    });
+
     if (process.env.E2E_CHAT_PROVIDER) {
-      await check("chat: parent messages a business, both see messages and photos live, with a banner", async () => {
+      await check("chat: parent messages a business, both see messages and photos live, with a banner and read ticks", async () => {
         const login = async (usr, pwd, options = {}) => {
           const ctx = await browser.newContext(options);
           const r = await ctx.request.post(`${BASE}/api/method/login`, { form: { usr, pwd } });
@@ -294,11 +329,13 @@ async function shot(page, name) {
         await parent.getByText("No messages yet. Say hello!").waitFor();
         await parent.getByRole("textbox", { name: "Message" }).fill(`Hello ${stamp}`);
         await parent.getByRole("button", { name: "Send" }).click();
+        await parent.getByRole("img", { name: "Sent" }).waitFor();
         const banner = biz.getByRole("button", { name: /New message from/ });
         await banner.waitFor({ timeout: 10000 });
         await shot(biz, "08-chat-banner");
         await banner.click();
         await biz.getByText(`Hello ${stamp}`).waitFor();
+        await parent.getByRole("img", { name: "Read" }).waitFor({ timeout: 10000 }); // ✓✓ once the business opens it
         await biz.getByRole("textbox", { name: "Message" }).fill("Hi! How can we help?");
         await biz.keyboard.press("Enter");
         await parent.getByText("Hi! How can we help?").waitFor({ timeout: 10000 });

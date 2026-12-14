@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useFrappeAuth } from "frappe-react-sdk";
 import { Icon } from "@/components/Icon";
-import { CHAT_EVENT, useChatCache, type ChatEvent } from "@/features/chat/api";
+import { CHAT_EVENT, READ_EVENT, useChatCache, useSavePush, type ChatEvent, type ReadEvent } from "@/features/chat/api";
+import { notificationsAllowed } from "@/features/chat/push";
 import { useRealtime } from "@/lib/frappe";
 
 const SHOW_MS = 6000;
 
 /**
- * Every pushed message goes into the cached chats (no request). One from the other person also shows a
- * banner in the app, plus a system notification while the tab is in the background (title only: the
- * message text stays inside the app).
+ * Every pushed message and read receipt goes into the cached chats (no request). A message from the other
+ * person also shows a banner in the app. Alerts while the app is in the background or closed come from
+ * Web Push through the service worker; this keeps the browser's subscription saved.
  */
 export function ChatAlerts() {
   const { currentUser } = useFrappeAuth();
@@ -18,20 +19,18 @@ export function ChatAlerts() {
   const navigate = useNavigate();
   const cache = useChatCache();
   const [alert, setAlert] = useState<ChatEvent | null>(null);
+  const savePush = useSavePush();
+
+  useEffect(() => {
+    if (notificationsAllowed()) void savePush();
+  }, [savePush]);
+
+  useRealtime<ReadEvent>(READ_EVENT, cache.setReadOn);
 
   useRealtime<ChatEvent>(CHAT_EVENT, (message) => {
     cache.addMessage(message);
     if (message.sender === currentUser) return;
-    const link = `/chats/${message.chat}`;
-    if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-      const notification = new Notification(`New message from ${message.sender_name}`, { tag: message.chat });
-      notification.onclick = () => {
-        window.focus();
-        navigate(link);
-        notification.close();
-      };
-    }
-    if (pathname !== link) setAlert(message);
+    if (pathname !== `/chats/${message.chat}`) setAlert(message);
   });
 
   useEffect(() => {

@@ -155,7 +155,11 @@ export default function ChatPage() {
                   {newDay && (
                     <p className="my-2 self-center rounded-full bg-sunken px-3 py-1 text-xs font-semibold text-ink-muted">{day}</p>
                   )}
-                  <Bubble message={m} mine={m.sending || m.sender === currentUser} />
+                  <Bubble
+                    message={m}
+                    mine={m.sending || m.sender === currentUser}
+                    read={!!view?.otherReadOn && !!m.creation && m.creation <= view.otherReadOn}
+                  />
                 </li>
               );
             })}
@@ -186,7 +190,7 @@ export default function ChatPage() {
   );
 }
 
-function Bubble({ message, mine }: { message: Shown; mine: boolean | undefined }) {
+function Bubble({ message, mine, read }: { message: Shown; mine: boolean | undefined; read: boolean }) {
   return (
     <div
       className={cx(
@@ -207,8 +211,15 @@ function Bubble({ message, mine }: { message: Shown; mine: boolean | undefined }
         </a>
       )}
       {message.text && <p className="whitespace-pre-wrap break-words">{message.text}</p>}
-      <p className="mt-0.5 text-right text-[11px] text-ink-muted">
+      <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-ink-muted">
         {message.sending ? "Sending…" : message.creation && formatClock(message.creation)}
+        {mine && !message.sending && (
+          <Icon
+            name={read ? "checks" : "check"}
+            label={read ? "Read" : "Sent"}
+            className={cx("h-4 w-4", read ? "text-brand" : "text-ink-muted")}
+          />
+        )}
       </p>
     </div>
   );

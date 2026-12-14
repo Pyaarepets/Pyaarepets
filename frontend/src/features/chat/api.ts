@@ -1,7 +1,9 @@
 // Chat between a Pet Parent and a business: chats and messages over REST, new messages pushed over Frappe's socket.
 // New, sent and read messages update the cached lists in place, so they cost no extra request.
-import { useMemo } from "react";
+// Alerts when the app is closed come from Web Push (see push.ts).
+import { useCallback, useMemo } from "react";
 import { useFrappeAuth, useSWRConfig } from "frappe-react-sdk";
+import { alreadySaved, browserSubscription, markSaved } from "@/features/chat/push";
 import { docListKey, useDoc, useDocActions, useDocList, useLoadDocList, usePostMethod } from "@/lib/frappe";
 
 export type Chat = {
@@ -16,6 +18,9 @@ export type Chat = {
   last_message_on: string | null;
   parent_unread: number;
   provider_unread: number;
+  /** When each side last read the chat: my messages sent before the other side's time show as read. */
+  parent_last_read_on: string | null;
+  provider_last_read_on: string | null;
   /** Set when either side reports the chat; only an admin can unblock it. */
   blocked: 0 | 1;
   blocked_by: string | null;
@@ -33,7 +38,11 @@ export type ChatMessage = {
 /** What the server pushes to both participants when a message is sent. */
 export type ChatEvent = ChatMessage & { sender_name: string };
 
+/** What the server pushes to the sender when the other side reads their messages. */
+export type ReadEvent = { chat: string; reader: string; read_on: string };
+
 export const CHAT_EVENT = "chat_message";
+export const READ_EVENT = "chat_read";
 export const PAGE_SIZE = 20;
 export const MAX_PHOTO_MB = 5;
 export const PHOTO_TYPES = "image/jpeg,image/png,image/gif";
@@ -52,6 +61,8 @@ const CHAT_FIELDS: (keyof Chat)[] = [
   "last_message_on",
   "parent_unread",
   "provider_unread",
+  "parent_last_read_on",
+  "provider_last_read_on",
   "blocked",
   "blocked_by",
 ];
@@ -79,9 +90,14 @@ const isParent = (chat: Chat, me: string | null | undefined) => chat.parent_user
 const unreadField = (chat: Chat, me: string | null | undefined) =>
   isParent(chat, me) ? "parent_unread" : "provider_unread";
 
-/** The other person's name and my unread count, seen from `me`'s side of the chat. */
+/** The other person's name, my unread count and when the other person last read the chat, seen from `me`'s side. */
 export function myView(chat: Chat, me: string | null | undefined) {
-  return { title: isParent(chat, me) ? chat.provider_name : chat.parent_name, unread: chat[unreadField(chat, me)] };
+  const parent = isParent(chat, me);
+  return {
+    title: parent ? chat.provider_name : chat.parent_name,
+    unread: chat[unreadField(chat, me)],
+    otherReadOn: parent ? chat.provider_last_read_on : chat.parent_last_read_on,
+  };
 }
 
 export const useChats = (enabled = true) => useDocList<Chat>("Chat", CHATS_ARGS, enabled);
@@ -96,6 +112,21 @@ export const useSendMessage = () => useDocActions<ChatMessage>("Chat Message", {
 export const useStartChat = () => usePostMethod<string>(CHAT_METHODS.start);
 export const useMarkChatRead = () => usePostMethod<null>(CHAT_METHODS.markRead, { revalidate: false });
 export const useReportChat = () => usePostMethod<null>(CHAT_METHODS.report, { revalidate: false });
+
+/** Sends this browser's push subscription to the server once per tab session (alerts are optional, so errors are ignored). */
+export function useSavePush() {
+  const { create } = useDocActions<unknown>("Push Subscription", { revalidate: false });
+  return useCallback(async () => {
+    try {
+      const subscription = await browserSubscription();
+      if (!subscription || alreadySaved(subscription.endpoint)) return;
+      await create(subscription);
+      markSaved(subscription.endpoint);
+    } catch {
+      // chat works the same without phone alerts
+    }
+  }, [create]);
+}
 
 /** Unread messages across my chats (the badge on the Chats tab). */
 export function useUnreadChats() {
@@ -137,6 +168,14 @@ export function useChatCache() {
       },
       setRead(chat: string) {
         updateChats((list) => list.map((c) => (c.name === chat ? { ...c, [unreadField(c, me)]: 0 } : c)));
+      },
+      /** The other side read the chat: my earlier messages turn to read (✓✓). */
+      setReadOn({ chat, reader, read_on }: ReadEvent) {
+        updateChats((list) =>
+          list.map((c) =>
+            c.name === chat ? { ...c, [c.parent_user === reader ? "parent_last_read_on" : "provider_last_read_on"]: read_on } : c,
+          ),
+        );
       },
       setBlocked(chat: string) {
         updateChats((list) => list.map((c) => (c.name === chat ? { ...c, blocked: 1 as const, blocked_by: me ?? null } : c)));

@@ -464,6 +464,8 @@ EXPECTED_DOCPERMS = {
 	"Service Enquiry": {"Pet Parent": "rwc", "Service Provider": "rw"},
 	"Chat": {"Pet Parent": "rc", "Service Provider": "r"},
 	"Chat Message": {"Pet Parent": "rc", "Service Provider": "rc"},
+	"Push Subscription": {"Pet Parent": "rc", "Service Provider": "rc"},
+	"Web Push Settings": {},
 	"Pet Parent": {"Pet Parent": "rwc"},
 }
 

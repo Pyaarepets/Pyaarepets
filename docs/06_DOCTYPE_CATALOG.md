@@ -45,6 +45,8 @@ Agents and developers must register every DocType here **in the same PR** that c
 | Service Enquiry | Providers | Normal | `ENQ-.YYYY.-` | Implemented & tested | FEAT-013 |
 | Chat | Providers | Normal | `CHAT-.YYYY.-` | Implemented & tested | FEAT-019 |
 | Chat Message | Providers | Normal | Random (hash) | Implemented & tested | FEAT-019 |
+| Push Subscription | PyaarePets | Normal | Random (hash) | Implemented & tested | FEAT-019 |
+| Web Push Settings | PyaarePets | Single | — | Implemented & tested | FEAT-019 |
 
 Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet documents, evidence, photos), **Notification Log** (in-app notifications), ERPNext **Issue** + **Issue Type** (support cases and listing reports).
 
@@ -130,11 +132,19 @@ Status (system-set only): Draft → Submitted → Under Review → Approved / Mo
 
 ### Chat (Providers)
 
-One conversation between a Pet Parent and a business (D-053). Started only by the Pet Parent (`pyaarepets.api.chat.start_chat`), once per provider, with an Approved provider; not with your own business. Set on insert from the logged-in Pet Parent and the provider: `pet_parent`, `parent_user`, `parent_name`, `service_provider` (set once), `provider_user`, `provider_name`. Summary kept by each new message (read-only): `last_message` (first 140 characters, or "Photo"), `last_sender`, `last_message_on`, and an unread count for each side (`parent_unread`, `provider_unread`); `mark_chat_read` clears the caller's count. Report and block (D-054): `report_chat` sets `blocked`, `blocked_by` and `reported_on`, plus `report_reason` (Spam / Abusive or rude / Fraud or scam / Other) and `report_note` at permlevel 1 (System Manager only, so the reported person can't read them); a blocked chat takes no new messages from either side and, being the only chat for that pair, stops the parent from starting another with that business. Only a System Manager unblocks it (untick `blocked` in Desk). Only the two participants can read it (permission hooks); nobody but System Manager can edit or delete it. Deleting the Pet Parent deletes their chats and messages.
+One conversation between a Pet Parent and a business (D-053). Started only by the Pet Parent (`pyaarepets.api.chat.start_chat`), once per provider, with an Approved provider; not with your own business. Set on insert from the logged-in Pet Parent and the provider: `pet_parent`, `parent_user`, `parent_name`, `service_provider` (set once), `provider_user`, `provider_name`. Summary kept by each new message (read-only): `last_message` (first 140 characters, or "Photo"), `last_sender`, `last_message_on`, and an unread count for each side (`parent_unread`, `provider_unread`); `mark_chat_read` clears the caller's count and sets their `parent_last_read_on` / `provider_last_read_on` (read ticks, D-055). Report and block (D-054): `report_chat` sets `blocked`, `blocked_by` and `reported_on`, plus `report_reason` (Spam / Abusive or rude / Fraud or scam / Other) and `report_note` at permlevel 1 (System Manager only, so the reported person can't read them); a blocked chat takes no new messages from either side and, being the only chat for that pair, stops the parent from starting another with that business. Only a System Manager unblocks it (untick `blocked` in Desk). Only the two participants can read it (permission hooks); nobody but System Manager can edit or delete it. Deleting the Pet Parent deletes their chats and messages.
+
+### Push Subscription (PyaarePets)
+
+One subscribed browser for chat alerts (Web Push, D-055): `user` (set by the server to the logged-in user), `endpoint`, `p256dh`, `auth` (all set once). Created by the web app over REST when the user allows notifications; inserting an endpoint that already exists replaces the old row, so a browser belongs to whoever signed in on it last. Each user sees only their own rows (permission hooks). Rows the push service reports gone (404/410) are deleted when sending.
+
+### Web Push Settings (PyaarePets, Single)
+
+The site's VAPID key pair: `vapid_public_key` (Data) and `vapid_private_key` (Password, stored encrypted). Created once by `after_install` / `after_migrate` (`services.push.ensure_keys`) and never changed: changing it would break every saved subscription. System Manager can read it; nobody edits it.
 
 ### Chat Message (Providers)
 
-`chat` (set once), `sender` (the logged-in user, set by the server), `text` (up to 2000 characters, trimmed) and/or `image` (Attach Image: a JPG/PNG/GIF of at most 5 MB that the sender just uploaded, private; Frappe attaches it to the message so only the two participants can open it). Text or photo is required. Messages can't be edited or deleted by users. After insert: updates the chat summary, notifies the receiver in the bell on their first unread message, and pushes the message to both users over Frappe realtime (`chat_message`, `after_commit`). Index on (`chat`, `creation`).
+`chat` (set once), `sender` (the logged-in user, set by the server), `text` (up to 2000 characters, trimmed) and/or `image` (Attach Image: a JPG/PNG/GIF of at most 5 MB that the sender just uploaded, private; Frappe attaches it to the message so only the two participants can open it). Text or photo is required. Messages can't be edited or deleted by users. After insert: updates the chat summary, notifies the receiver in the bell on their first unread message, sends a Web Push alert to each of the receiver's browsers ("New message from …", no message text), and pushes the message to both users over Frappe realtime (`chat_message`, `after_commit`). Index on (`chat`, `creation`).
 
 ## 6. DocType Entry Template
 

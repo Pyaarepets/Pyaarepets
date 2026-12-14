@@ -279,6 +279,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       { p: "We handle personal information in accordance with our Privacy Policy and applicable laws in India." },
+      { p: "If a chat is reported, our team may read it to review the report." },
       {
         p: "Please review the Privacy Policy to understand how your information is collected, used, stored and shared.",
       },

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
 import { hardNavigate } from "@/lib/navigation";
+import { fakePushBrowser } from "@/test/push";
 import { renderWithProviders } from "@/test/render";
 import { ACCOUNT, mockFrappe, ok, PROFILE, signedInParent, signedInProvider } from "@/test/frappe-mock";
 
@@ -53,6 +54,7 @@ describe("account", () => {
   });
 
   it("shows the profile, stats and links, and logs out after confirming", async () => {
+    const push = fakePushBrowser({ subscribed: true });
     const user = userEvent.setup();
     const api = signedInParent({ logout: () => ok(null) });
     renderWithProviders(<AppRoutes />, { route: "/account" });
@@ -72,6 +74,7 @@ describe("account", () => {
     await user.click(within(dialog).getByRole("button", { name: "Log out" }));
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/sign-in"));
     expect(api.callsTo("logout")[0].httpMethod).toBe("POST");
+    expect(push.unsubscribe).toHaveBeenCalled(); // no chat alerts for this account on this device
   });
 
   it("business accounts see no pet-parent preferences", async () => {

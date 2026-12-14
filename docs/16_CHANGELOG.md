@@ -22,6 +22,12 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Added (FEAT-019, read ticks and phone alerts, 2026-12-14)
+
+- **Read ticks** on your own chat messages: grey ✓ when sent, teal ✓✓ once the other person has opened the chat, updated live.
+- **Phone alerts** with standard Web Push (no Firebase): after "Turn on notifications", a new message alerts the phone or computer even when PyaarePets is closed ("New message from …"; tap to open the chat). One alert per chat, replaced by the newest; nothing while the app is open (the in-app banner shows instead). iPhones need PyaarePets added to the Home Screen. Logging out stops alerts on that device.
+- Terms, Privacy and Personal Information: "If a chat is reported, our team may read it to review the report."
+
 #### Added (FEAT-019, report and block, 2026-12-14)
 
 - Chat **Report and block** (⋯ menu in a conversation): pick a reason (Spam, Abusive or rude, Fraud or scam, Other) and add an optional note. The chat closes at once for both sides ("You blocked this chat. Our team will review your report." / "This chat is no longer available."), only for that pet parent and business. Admins get a bell notification, and the PyaarePets Admin dashboard shows a **Reported Chats** count; an admin unblocks by unticking Blocked on the chat in Desk.

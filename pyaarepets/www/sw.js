@@ -1,10 +1,12 @@
 // PyaarePets service worker, served by Frappe at /sw.js so its scope is the whole site.
 // Keeps the React app's built files on the phone and shows an offline page when a page can't load.
 // Pages and API calls always go to the server, so data and sign-in are never served from a cache.
+// Shows chat alerts sent with Web Push while the app is in the background or closed.
 
 const CACHE = "pyaarepets-assets";
 const ASSETS = "/assets/pyaarepets/frontend/assets/"; // Vite's hashed files: never change once built
 const MAX_FILES = 60; // older builds' files are dropped first
+const ICON = "/assets/pyaarepets/frontend/icons/icon-192.png";
 
 const OFFLINE_PAGE = `<!doctype html>
 <html lang="en">
@@ -68,4 +70,41 @@ self.addEventListener("fetch", (event) => {
 	} else if (new URL(request.url).pathname.startsWith(ASSETS)) {
 		event.respondWith(cacheFirst(request));
 	}
+});
+
+async function windows() {
+	return self.clients.matchAll({ type: "window", includeUncontrolled: true });
+}
+
+self.addEventListener("push", (event) => {
+	const alert = event.data ? event.data.json() : {};
+	event.waitUntil(
+		(async () => {
+			// The open app shows its own banner.
+			if ((await windows()).some((w) => w.visibilityState === "visible")) return;
+			await self.registration.showNotification(alert.title || "PyaarePets", {
+				body: alert.body,
+				tag: alert.tag, // one alert per chat, replaced by the newest
+				renotify: true,
+				icon: ICON,
+				badge: ICON,
+				data: { url: alert.url || "/" },
+			});
+		})()
+	);
+});
+
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close();
+	const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
+	event.waitUntil(
+		(async () => {
+			const open = (await windows()).find(
+				(w) => new URL(w.url).origin === self.location.origin
+			);
+			if (!open) return self.clients.openWindow(url);
+			await open.focus();
+			return open.navigate(url);
+		})()
+	);
 });

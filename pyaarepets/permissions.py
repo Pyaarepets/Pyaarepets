@@ -148,6 +148,21 @@ def chat_message_query_conditions(user=None, doctype=None):
 	return f"`tabChat Message`.`chat` in {_my_chats_sql(user)}"
 
 
+# Push Subscription: each user's own browsers
+
+
+def push_subscription_has_permission(doc, ptype=None, user=None):
+	user = user or frappe.session.user
+	return _has_any_role(user, ADMIN_ROLES) or doc.user == user or (doc.is_new() and not doc.user)
+
+
+def push_subscription_query_conditions(user=None, doctype=None):
+	user = user or frappe.session.user
+	if _has_any_role(user, ADMIN_ROLES):
+		return ""
+	return f"`tabPush Subscription`.`user` = {frappe.db.escape(user)}"
+
+
 # Issue (ERPNext): website users see only the cases they raised; staff keep their DocPerms
 
 

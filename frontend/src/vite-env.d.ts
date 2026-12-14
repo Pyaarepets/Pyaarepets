@@ -12,4 +12,6 @@ interface ImportMetaEnv {
 interface Window {
   /** Set by the Frappe-served page (www/frontend.html). */
   site_name?: string;
+  /** The site's public VAPID key for Web Push (set by the served page). */
+  push_key?: string;
 }

@@ -2,12 +2,13 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AppRoutes } from "@/App";
-import { CHAT_EVENT } from "@/features/chat/api";
+import { CHAT_EVENT, READ_EVENT } from "@/features/chat/api";
 import { addDays, todayISO } from "@/lib/format";
 import { renderWithProviders } from "@/test/render";
 import { data, frappeError, ok, PROFILE, signedInParent, signedInProvider } from "@/test/frappe-mock";
 import { LISTING } from "@/test/fixtures";
 import { WithSocket } from "@/test/hooks";
+import { fakePushBrowser, SUBSCRIPTION } from "@/test/push";
 import { fakeSocket } from "@/test/socket";
 
 const ME = PROFILE.email;
@@ -26,6 +27,8 @@ const CHAT = {
   last_message_on: `${TODAY} 10:42:00`,
   parent_unread: 2,
   provider_unread: 0,
+  parent_last_read_on: null as string | null,
+  provider_last_read_on: null as string | null,
   blocked: 0,
   blocked_by: null,
 };
@@ -292,11 +295,11 @@ describe("Chat", () => {
 describe("New message alerts", () => {
   const EVENT = { ...msg("m9", BIZ, "Your slot is confirmed", `${TODAY} 12:00:00`), sender_name: "Paws & Claws Grooming" };
 
-  function start(route: string) {
+  function start(route: string, chats = [{ ...CHAT, parent_unread: 0 }], messages = [EVENT, ...MESSAGES]) {
     const live = fakeSocket();
     const api = signedInParent({
-      "GET Chat": () => data([{ ...CHAT, parent_unread: 0 }]),
-      "GET Chat Message": () => data([EVENT, ...MESSAGES]),
+      "GET Chat": () => data(chats),
+      "GET Chat Message": () => data(messages),
       [`${M}mark_chat_read`]: () => ok(null),
       "pyaarepets.api.pets.get_home": () => ok({ pets: [], reminders: [], records: [] }),
     });
@@ -341,14 +344,46 @@ describe("New message alerts", () => {
     expect(screen.queryByRole("button", { name: /New message from/ })).not.toBeInTheDocument();
   });
 
-  it("shows a system notification without the message text while the tab is hidden", async () => {
-    const notification = vi.fn();
-    vi.stubGlobal("Notification", Object.assign(notification, { permission: "granted" }));
-    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
-    const { live } = start("/chats");
-    await screen.findByRole("list", { name: "Chats" });
-    await waitFor(() => expect(live.count(CHAT_EVENT)).toBe(1));
-    act(() => live.push(CHAT_EVENT, EVENT));
-    expect(notification).toHaveBeenCalledWith("New message from Paws & Claws Grooming", { tag: CHAT.name });
+  it("ticks my messages: ✓ sent, then ✓✓ as soon as the other person reads them, without a request", async () => {
+    const { live, api } = start(`/chats/${CHAT.name}`, [
+      { ...CHAT, parent_unread: 0, provider_last_read_on: `${YESTERDAY} 19:00:00` },
+    ], [msg("m4", ME, "Is 6 pm possible?", `${TODAY} 10:50:00`), ...MESSAGES]);
+    await screen.findByRole("list", { name: "Messages" });
+    const bubble = (text: string) => screen.getByText(text).parentElement!;
+    expect(within(bubble("Hi, can I book a bath?")).getByRole("img", { name: "Read" })).toBeInTheDocument();
+    expect(within(bubble("Is 6 pm possible?")).getByRole("img", { name: "Sent" })).toBeInTheDocument();
+    expect(within(bubble("Sure, is 5 pm ok?")).queryByRole("img")).not.toBeInTheDocument();
+    await waitFor(() => expect(live.count(READ_EVENT)).toBe(1));
+    act(() => live.push(READ_EVENT, { chat: CHAT.name, reader: BIZ, read_on: `${TODAY} 10:55:00` }));
+    expect(within(bubble("Is 6 pm possible?")).getByRole("img", { name: "Read" })).toBeInTheDocument();
+    expect(api.callsTo("GET Chat")).toHaveLength(1);
+  });
+});
+
+describe("Phone alerts (Web Push)", () => {
+  const saved = (api: ReturnType<typeof signedInParent>) => api.callsTo("POST Push Subscription");
+
+  it("saves this browser's subscription once a tab session when notifications are allowed", async () => {
+    const push = fakePushBrowser();
+    const api = signedInParent({ "POST Push Subscription": (d: Record<string, unknown>) => data({ name: "PS-1", ...d }) });
+    const { unmount } = renderWithProviders(<AppRoutes />, { route: "/chats" });
+    await waitFor(() => expect(saved(api)[0]?.data).toEqual(SUBSCRIPTION));
+    const [options] = push.subscribe.mock.calls[0] as unknown as [PushSubscriptionOptionsInit];
+    expect(options.userVisibleOnly).toBe(true);
+    expect((options.applicationServerKey as Uint8Array).length).toBe(65);
+    unmount();
+    renderWithProviders(<AppRoutes />, { route: "/chats" });
+    expect(await screen.findByText("Open a business in Find care and tap Message to start a chat.")).toBeInTheDocument();
+    expect(saved(api)).toHaveLength(1);
+  });
+
+  it("subscribes right after notifications are turned on, and not before", async () => {
+    const push = fakePushBrowser({ permission: "default" });
+    const api = signedInParent({ "POST Push Subscription": (d: Record<string, unknown>) => data({ name: "PS-1", ...d }) });
+    renderWithProviders(<AppRoutes />, { route: "/chats" });
+    await userEvent.click(await screen.findByRole("button", { name: "Turn on notifications" }));
+    expect(push.requestPermission).toHaveBeenCalled();
+    await waitFor(() => expect(saved(api)).toHaveLength(1));
+    expect(push.subscribe).toHaveBeenCalledTimes(1);
   });
 });

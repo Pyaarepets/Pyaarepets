@@ -160,6 +160,7 @@ permission_query_conditions = {
 	"Service Enquiry": "pyaarepets.permissions.service_enquiry_query_conditions",
 	"Chat": "pyaarepets.permissions.chat_query_conditions",
 	"Chat Message": "pyaarepets.permissions.chat_message_query_conditions",
+	"Push Subscription": "pyaarepets.permissions.push_subscription_query_conditions",
 	"Issue": "pyaarepets.permissions.issue_query_conditions",
 }
 
@@ -173,6 +174,7 @@ has_permission = {
 	"Service Enquiry": "pyaarepets.permissions.service_enquiry_has_permission",
 	"Chat": "pyaarepets.permissions.chat_has_permission",
 	"Chat Message": "pyaarepets.permissions.chat_message_has_permission",
+	"Push Subscription": "pyaarepets.permissions.push_subscription_has_permission",
 	"Issue": "pyaarepets.permissions.issue_has_permission",
 	"Dashboard": "pyaarepets.permissions.admin_dashboard_has_permission",
 	"Number Card": "pyaarepets.permissions.admin_dashboard_has_permission",
