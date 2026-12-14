@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Defines user roles and the DocType permission matrix |
 | **Current status** | Active. `Pet Parent` role implemented. Service Provider, Provider Staff and Admin roles are not yet defined. |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-019, D-020 |
 | **Owner** | Technical Architect (TBD) |
 
@@ -37,7 +37,7 @@ This document is the single place to see who can do what. In Frappe, permissions
 | Support Team | Desk (ERPNext standard) | Support agents | Works ERPNext Issues; read-only on Service Provider; never sees pet records. |
 | System Manager | Desk (Frappe standard) | Super admins | Everything. |
 
-DocPerms (pinned by `test_platform.TestDocPerms`): Pet Parent: Pet Parent rwc. Pet / Pet Health Record / Pet Reminder / Pet Passport Share: Pet Parent rwcd. Breed, Service: Pet Parent, Service Provider and Verifier read. Service Category: Verifier read. Service Provider: Verifier rw, Support Team r, Service Provider rwc. Service Enquiry: Pet Parent rwc, Service Provider rw, plus permlevel 1 (internal note) for Service Provider and System Manager. Chat: Pet Parent read+create, Service Provider read. Chat Message: Pet Parent and Service Provider read+create (no write or delete: messages can't be edited). Both are narrowed to the chat's two participants by `chat_has_permission` / `chat_message_has_permission` and their query conditions. ERPNext Issue: Pet Parent and Service Provider read+create (Custom DocPerm added on install), narrowed to their own cases.
+DocPerms (pinned by `test_platform.TestDocPerms`): Pet Parent: Pet Parent rwc. Pet / Pet Health Record / Pet Reminder / Pet Passport Share: Pet Parent rwcd. Breed, Service: Pet Parent, Service Provider and Verifier read. Service Category: Verifier read. Service Provider: Verifier rw, Support Team r, Service Provider rwc. Service Enquiry: Pet Parent rwc, Service Provider rw, plus permlevel 1 (internal note) for Service Provider and System Manager. Chat: Pet Parent read+create, Service Provider read, System Manager rwcd plus permlevel 1 (report reason and note). Chat Message: Pet Parent and Service Provider read+create (no write or delete: messages can't be edited). Both are narrowed to the chat's two participants by `chat_has_permission` / `chat_message_has_permission` and their query conditions. ERPNext Issue: Pet Parent and Service Provider read+create (Custom DocPerm added on install), narrowed to their own cases.
 Status, verification and decision fields are guarded in the controllers, so write permission never lets a user change them. `ignore_permissions` is used in only two places: creating the User at sign-up (a visitor has no permissions yet) and adding the Service Provider role for "List your business" (users can't edit their own roles).
 Record-level hooks (`pyaarepets/permissions.py`) limit every user to their own records: pet data by `pet_parent`, a business by `user`, enquiries to the sending parent and the receiving provider.
 
@@ -63,7 +63,7 @@ System fields (`user`, `email`, `email_verified`, `mobile_verified`, `accepted_t
 | Passwords are stored on the standard Frappe User (set at sign-up, changed only via Forgot password) | `accounts.create_account`, Frappe `update_password` |
 | Profile APIs require a logged-in Pet Parent | `@frappe.whitelist()` (not guest) + `_require_login()` + Pet Parent lookup |
 
-**Admin dashboard (D-050):** the "PyaarePets Admin" Dashboard and its Number Cards and chart (module PyaarePets) open for System Manager only. `admin_dashboard_has_permission` (hooked on Dashboard, Number Card, Dashboard Chart) denies everyone else for this app's modules and leaves other apps' dashboards to Frappe.
+**Admin dashboard (D-050):** the "PyaarePets Admin" Dashboard and its Number Cards and chart (module PyaarePets) open for System Manager only. `admin_dashboard_has_permission` (hooked on Dashboard, Number Card, Dashboard Chart) denies everyone else for this app's modules and leaves other apps' dashboards to Frappe. "Reported Chats" counts blocked chats (D-054).
 
 ## 6. Rules
 

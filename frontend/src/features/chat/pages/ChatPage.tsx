@@ -4,11 +4,13 @@ import { useFrappeAuth } from "frappe-react-sdk";
 import { TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { Button, FileButton, Loading } from "@/components/ui";
+import { Sheet } from "@/components/Sheet";
+import { Button, ChipGroup, FileButton, Loading, MoreMenu, Note, TextAreaField } from "@/components/ui";
 import {
   MAX_PHOTO_MB,
   PAGE_SIZE,
   PHOTO_TYPES,
+  REPORT_REASONS,
   myView,
   useChat,
   useChatCache,
@@ -16,8 +18,10 @@ import {
   useLoadOlderMessages,
   useMarkChatRead,
   useMessages,
+  useReportChat,
   useSendMessage,
   type ChatMessage,
+  type ReportReason,
 } from "@/features/chat/api";
 import { cx } from "@/lib/cx";
 import { dayLabel, formatClock } from "@/lib/format";
@@ -47,6 +51,7 @@ export default function ChatPage() {
   const [olderDone, setOlderDone] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [pending, setPending] = useState<Pending[]>([]);
+  const [reporting, setReporting] = useState(false);
   const loadOlder = useLoadOlderMessages();
   const cache = useChatCache();
   const { call: markRead } = useMarkChatRead();
@@ -114,7 +119,15 @@ export default function ChatPage() {
   if (!chat || !latest) return <Loading />;
   return (
     <div className="flex h-dvh flex-col">
-      <TopBar title={view?.title ?? ""} back="/chats" />
+      <TopBar
+        title={view?.title ?? ""}
+        back="/chats"
+        action={
+          !chat.blocked && (
+            <MoreMenu items={[{ label: "Report and block", icon: "alert", danger: true, onSelect: () => setReporting(true) }]} />
+          )
+        }
+      />
       <div
         ref={scroller}
         data-testid="messages-scroller"
@@ -149,7 +162,26 @@ export default function ChatPage() {
           </ol>
         </div>
       </div>
-      <Composer chat={chat.name} onPending={setPending} onSent={cache.addMessage} />
+      {chat.blocked ? (
+        <div className="border-t border-line bg-page pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto max-w-4xl px-4 py-3 sm:px-6">
+            <Note icon="lock">
+              {chat.blocked_by === currentUser
+                ? "You blocked this chat. Our team will review your report."
+                : "This chat is no longer available."}
+            </Note>
+          </div>
+        </div>
+      ) : (
+        <Composer chat={chat.name} onPending={setPending} onSent={cache.addMessage} onFailed={cache.reload} />
+      )}
+      <ReportSheet
+        open={reporting}
+        chat={chat.name}
+        name={view?.title ?? ""}
+        onClose={() => setReporting(false)}
+        onReported={() => (setReporting(false), cache.setBlocked(chat.name))}
+      />
     </div>
   );
 }
@@ -182,6 +214,62 @@ function Bubble({ message, mine }: { message: Shown; mine: boolean | undefined }
   );
 }
 
+/** Report and block: the chat closes for both sides at once; only an admin can reopen it. */
+function ReportSheet({
+  open,
+  chat,
+  name,
+  onClose,
+  onReported,
+}: {
+  open: boolean;
+  chat: string;
+  name: string;
+  onClose: () => void;
+  onReported: () => void;
+}) {
+  const report = useReportChat();
+  const [reason, setReason] = useState<ReportReason>(REPORT_REASONS[0]);
+  const [note, setNote] = useState("");
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await report.call({ chat, reason, note: note.trim() });
+      onReported();
+    } catch {
+      // shown by ErrorAlert
+    }
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title={`Report and block ${name}?`}>
+      <form noValidate onSubmit={submit} className="space-y-4">
+        <p className="text-sm text-ink-muted">
+          Neither of you will be able to send messages in this chat. Our team will review your report.
+        </p>
+        <ChipGroup label="Reason" options={REPORT_REASONS} value={reason} onChange={setReason} />
+        <TextAreaField
+          label="What happened? (optional)"
+          rows={3}
+          maxLength={1000}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <ErrorAlert error={report.error} />
+        <div className="flex gap-3">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="danger" className="flex-1" loading={report.loading}>
+            Report and block
+          </Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
 /** Phones: Enter adds a line and the Send button sends. Keyboards: Enter sends, Shift+Enter adds a line. */
 const isTouch = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
 
@@ -189,10 +277,12 @@ function Composer({
   chat,
   onPending,
   onSent,
+  onFailed,
 }: {
   chat: string;
   onPending: (update: (list: Pending[]) => Pending[]) => void;
   onSent: (message: ChatMessage) => void;
+  onFailed: () => void;
 }) {
   const { create } = useSendMessage();
   const { upload } = useUpload();
@@ -209,6 +299,7 @@ function Composer({
       return true;
     } catch (e) {
       setError(e);
+      onFailed();
       return false;
     } finally {
       onPending((list) => list.filter((m) => m.key !== key));

@@ -26,6 +26,8 @@ const CHAT = {
   last_message_on: `${TODAY} 10:42:00`,
   parent_unread: 2,
   provider_unread: 0,
+  blocked: 0,
+  blocked_by: null,
 };
 const msg = (name: string, sender: string, text: string | null, creation: string, image: string | null = null) => ({
   name,
@@ -216,7 +218,7 @@ describe("Chat", () => {
 
   it("loads only the earlier page, before the oldest message shown, until there are no more", async () => {
     const user = userEvent.setup();
-    const page = Array.from({ length: 30 }, (_, i) => msg(`p${i}`, BIZ, `Message ${i}`, `${TODAY} 09:${String(59 - i).padStart(2, "0")}:00`));
+    const page = Array.from({ length: 20 }, (_, i) => msg(`p${i}`, BIZ, `Message ${i}`, `${TODAY} 09:${String(59 - i).padStart(2, "0")}:00`));
     const earlier = [msg("e1", ME, "Earlier one", `${YESTERDAY} 08:00:00`)];
     const api = open({
       "GET Chat Message": (d: Record<string, unknown>) => data(String(d.filters).includes("creation") ? earlier : page),
@@ -224,11 +226,51 @@ describe("Chat", () => {
     await user.click(await screen.findByRole("button", { name: "Load earlier messages" }));
     expect(await screen.findByText("Earlier one")).toBeInTheDocument();
     const query = api.callsTo("GET Chat Message").at(-1)!.data;
-    expect(JSON.parse(query.filters as string)).toEqual([["chat", "=", CHAT.name], ["creation", "<", `${TODAY} 09:30:00`]]);
-    expect(query.limit).toBe("30");
-    expect(screen.getByText("Message 29")).toBeInTheDocument();
+    expect(JSON.parse(query.filters as string)).toEqual([["chat", "=", CHAT.name], ["creation", "<", `${TODAY} 09:40:00`]]);
+    expect(query.limit).toBe("20");
+    expect(screen.getByText("Message 19")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load earlier messages" })).not.toBeInTheDocument();
     expect(api.callsTo("GET Chat Message")).toHaveLength(2);
+  });
+
+  it("reports and blocks the chat from the ⋯ menu: the message box closes at once", async () => {
+    const user = userEvent.setup();
+    const api = open({ [`${M}report_chat`]: () => ok(null) });
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Report and block" }));
+    const sheet = screen.getByRole("dialog", { name: "Report and block Paws & Claws Grooming?" });
+    expect(sheet).toHaveTextContent("Neither of you will be able to send messages in this chat.");
+    await user.click(within(sheet).getByRole("radio", { name: "Abusive or rude" }));
+    await user.type(within(sheet).getByLabelText("What happened? (optional)"), " Rude replies ");
+    await user.click(within(sheet).getByRole("button", { name: "Report and block" }));
+    await waitFor(() =>
+      expect(api.callsTo(`${M}report_chat`)[0]?.data).toEqual({ chat: CHAT.name, reason: "Abusive or rude", note: "Rude replies" }),
+    );
+    expect(await screen.findByText("You blocked this chat. Our team will review your report.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.callsTo("GET Chat")).toHaveLength(1);
+  });
+
+  it("shows the other side that the chat is no longer available", async () => {
+    open({ "GET Chat": () => data([{ ...CHAT, blocked: 1, blocked_by: BIZ }]) });
+    expect(await screen.findByText("This chat is no longer available.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
+    expect(screen.getByText("Hi, can I book a bath?")).toBeInTheDocument();
+  });
+
+  it("closes the message box when a send is refused because the other side blocked the chat", async () => {
+    const user = userEvent.setup();
+    let blocked = false;
+    const api = open({
+      "GET Chat": () => data([{ ...CHAT, blocked: blocked ? 1 : 0, blocked_by: blocked ? BIZ : null }]),
+      "POST Chat Message": () => ((blocked = true), frappeError(403, "This chat is no longer available.")),
+    });
+    await user.type(await screen.findByRole("textbox", { name: "Message" }), "Hello?{Enter}");
+    expect(await screen.findAllByText("This chat is no longer available.")).not.toHaveLength(0);
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument());
+    expect(api.callsTo("GET Chat")).toHaveLength(2);
   });
 
   it("opens from Message on a provider's page", async () => {

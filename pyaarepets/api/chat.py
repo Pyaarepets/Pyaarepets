@@ -19,6 +19,14 @@ def start_chat(service_provider: str) -> str:
 
 
 @frappe.whitelist(methods=["POST"])
+def report_chat(chat: str, reason: str, note: str | None = None) -> None:
+	"""Report the chat: it is blocked for both participants until an admin unblocks it."""
+	doc = frappe.get_doc("Chat", chat)
+	doc.check_permission("read")
+	doc.report(frappe.session.user, reason, note)
+
+
+@frappe.whitelist(methods=["POST"])
 def mark_chat_read(chat: str) -> None:
 	"""Clear the logged-in participant's unread count."""
 	doc = frappe.get_doc("Chat", chat)

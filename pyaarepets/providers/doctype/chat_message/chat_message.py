@@ -28,6 +28,8 @@ class ChatMessage(Document):
 	def before_insert(self):
 		"""The sender is the logged-in participant; a message has text, a photo or both."""
 		self.sender = frappe.session.user
+		if frappe.db.get_value("Chat", self.chat, "blocked"):
+			frappe.throw(_("This chat is no longer available."), frappe.PermissionError)
 		self.text = (self.text or "").strip() or None
 		if not self.text and not self.image:
 			frappe.throw(_("Write a message or add a photo."))

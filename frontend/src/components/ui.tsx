@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useState,
   useId,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
@@ -572,5 +573,50 @@ export function CountBadge({ count, label }: { count: number; label: string }) {
     >
       {count > 99 ? "99+" : count}
     </span>
+  );
+}
+
+type MenuItem = { label: string; icon: IconName; danger?: boolean; onSelect: () => void };
+
+/** The ⋯ button and its menu of actions. */
+export function MoreMenu({ items }: { items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label="More actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="grid h-10 w-10 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+      >
+        <Icon name="more" />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lift"
+        >
+          {items.map(({ label, icon, danger, onSelect }) => (
+            <button
+              key={label}
+              type="button"
+              role="menuitem"
+              className={cx(
+                "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] hover:bg-sunken",
+                danger && "text-danger",
+              )}
+              onClick={() => {
+                setOpen(false);
+                onSelect();
+              }}
+            >
+              <Icon name={icon} className={cx("h-4 w-4", !danger && "text-ink-muted")} /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

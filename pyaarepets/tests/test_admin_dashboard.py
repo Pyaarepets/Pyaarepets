@@ -9,7 +9,7 @@ from frappe.desk.doctype.dashboard_chart.dashboard_chart import get as get_chart
 from frappe.desk.doctype.number_card.number_card import get_result
 from frappe.tests import IntegrationTestCase
 
-from pyaarepets.api import support
+from pyaarepets.api import chat, support
 from pyaarepets.tests.utils import make_pet, make_pet_parent, make_provider, random_email
 
 DASHBOARD = "PyaarePets Admin"
@@ -44,6 +44,7 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 				"Total Businesses",
 				"Help Queries Today",
 				"Help Queries Pending",
+				"Reported Chats",
 			],
 		)
 		self.assertEqual([row.chart for row in get_permitted_charts(DASHBOARD)], [CHART])
@@ -98,6 +99,17 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 		frappe.db.set_value("Issue", issue, "status", "Replied")
 		self.assertEqual(count("Help Queries Pending"), pending)
 
+	def test_reported_chats_count_until_an_admin_unblocks(self):
+		reported = count("Reported Chats")
+		provider = make_provider()
+		make_pet_parent(login=True)
+		chat_name = chat.start_chat(provider)
+		chat.report_chat(chat_name, "Spam")
+		frappe.set_user("Administrator")
+		self.assertEqual(count("Reported Chats"), reported + 1)
+		frappe.db.set_value("Chat", chat_name, "blocked", 0)
+		self.assertEqual(count("Reported Chats"), reported)
+
 
 class TestAdminDashboardAccess(IntegrationTestCase):
 	def tearDown(self):
@@ -118,7 +130,7 @@ class TestAdminDashboardAccess(IntegrationTestCase):
 	def test_system_manager_can_open_the_dashboard(self):
 		frappe.set_user(self.make_staff("System Manager"))
 		self.assertTrue(frappe.has_permission("Dashboard", doc=DASHBOARD))
-		self.assertEqual(len(get_permitted_cards(DASHBOARD)), 8)
+		self.assertEqual(len(get_permitted_cards(DASHBOARD)), 9)
 		self.assertEqual(len(get_permitted_charts(DASHBOARD)), 1)
 
 	def test_other_staff_cannot_open_the_dashboard_or_its_cards(self):

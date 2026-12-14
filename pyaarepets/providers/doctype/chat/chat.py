@@ -4,11 +4,14 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import escape_html, now_datetime
 
-from pyaarepets.services.notifications import notify
+from pyaarepets.services.notifications import notify, notify_admins
 
 PARENT, PROVIDER = "parent", "provider"
 PREVIEW_LENGTH = 140
+REPORT_REASONS = ("Spam", "Abusive or rude", "Fraud or scam", "Other")
+NOTE_LENGTH = 1000
 
 
 class Chat(Document):
@@ -20,6 +23,8 @@ class Chat(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		blocked: DF.Check
+		blocked_by: DF.Link | None
 		last_message: DF.Data | None
 		last_message_on: DF.Datetime | None
 		last_sender: DF.Link | None
@@ -31,6 +36,9 @@ class Chat(Document):
 		provider_name: DF.Data | None
 		provider_unread: DF.Int
 		provider_user: DF.Link | None
+		report_note: DF.SmallText | None
+		report_reason: DF.Literal["", "Spam", "Abusive or rude", "Fraud or scam", "Other"]
+		reported_on: DF.Datetime | None
 		service_provider: DF.Link
 	# end: auto-generated types
 
@@ -90,6 +98,27 @@ class Chat(Document):
 		if not unread:
 			sender = self.name_of(PROVIDER if other == PARENT else PARENT)
 			notify(self.user_of(other), _("New message from {0}").format(sender), self, f"/chats/{self.name}")
+
+	def report(self, user: str, reason: str, note: str | None) -> None:
+		"""Block the chat for both sides at once (only an admin can unblock it) and alert the admins."""
+		self.side_of(user)
+		if self.blocked:
+			frappe.throw(_("This chat is already blocked."))
+		if reason not in REPORT_REASONS:
+			frappe.throw(_("Choose a reason."))
+		note = (note or "").strip()
+		if len(note) > NOTE_LENGTH:
+			frappe.throw(_("Keep the note under {0} characters.").format(NOTE_LENGTH))
+		self.db_set(
+			{
+				"blocked": 1,
+				"blocked_by": user,
+				"reported_on": now_datetime(),
+				"report_reason": reason,
+				"report_note": escape_html(note) or None,
+			}
+		)
+		notify_admins(_("Chat reported and blocked: {0}").format(_(reason)), self)
 
 	def mark_read(self, user: str) -> None:
 		field = f"{self.side_of(user)}_unread"

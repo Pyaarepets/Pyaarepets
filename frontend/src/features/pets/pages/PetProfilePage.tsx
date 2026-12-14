@@ -4,7 +4,7 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
-import { Button, ButtonLink, Card, Loading } from "@/components/ui";
+import { Button, ButtonLink, Card, Loading, MoreMenu } from "@/components/ui";
 import {
   useDeleteSummary,
   useOpenReminders,
@@ -20,7 +20,6 @@ import { RecordIcon } from "@/features/pets/components/RecordIcon";
 import { ReminderRow } from "@/features/pets/components/ReminderRow";
 import { recordTitle } from "@/features/pets/records";
 import { petSummary } from "@/features/pets/summary";
-import { cx } from "@/lib/cx";
 import { formatAge, formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
@@ -61,7 +60,12 @@ export default function PetProfilePage() {
         subtitle={petSummary(pet)}
         back="/pets"
         action={
-          <PetMenu onEdit={edit} onDelete={() => setConfirmDelete(true)} />
+          <MoreMenu
+            items={[
+              { label: "Edit details", icon: "edit", onSelect: edit },
+              { label: "Delete pet", icon: "trash", danger: true, onSelect: () => setConfirmDelete(true) },
+            ]}
+          />
         }
       />
 
@@ -302,61 +306,6 @@ function Detail({ term, value }: { term: string; value: string }) {
     <div>
       <dt className="text-sm text-ink-muted">{term}</dt>
       <dd className="font-medium">{value}</dd>
-    </div>
-  );
-}
-
-const MENU_ITEM =
-  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] hover:bg-sunken disabled:opacity-60";
-
-/** The ⋯ menu: Edit and Delete. */
-function PetMenu({
-  onEdit,
-  onDelete,
-}: {
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const pick = (action: () => void) => () => {
-    setOpen(false);
-    action();
-  };
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-label="More actions"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="grid h-10 w-10 place-items-center rounded-full text-ink-muted hover:bg-sunken"
-      >
-        <Icon name="more" />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lift"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className={MENU_ITEM}
-            onClick={pick(onEdit)}
-          >
-            <Icon name="edit" className="h-4 w-4 text-ink-muted" /> Edit details
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={cx(MENU_ITEM, "text-danger")}
-            onClick={pick(onDelete)}
-          >
-            <Icon name="trash" className="h-4 w-4" /> Delete pet
-          </button>
-        </div>
-      )}
     </div>
   );
 }

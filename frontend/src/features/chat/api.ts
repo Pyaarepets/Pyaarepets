@@ -16,6 +16,9 @@ export type Chat = {
   last_message_on: string | null;
   parent_unread: number;
   provider_unread: number;
+  /** Set when either side reports the chat; only an admin can unblock it. */
+  blocked: 0 | 1;
+  blocked_by: string | null;
 };
 
 export type ChatMessage = {
@@ -31,9 +34,11 @@ export type ChatMessage = {
 export type ChatEvent = ChatMessage & { sender_name: string };
 
 export const CHAT_EVENT = "chat_message";
-export const PAGE_SIZE = 30;
+export const PAGE_SIZE = 20;
 export const MAX_PHOTO_MB = 5;
 export const PHOTO_TYPES = "image/jpeg,image/png,image/gif";
+export const REPORT_REASONS = ["Spam", "Abusive or rude", "Fraud or scam", "Other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
 
 const CHAT_FIELDS: (keyof Chat)[] = [
   "name",
@@ -47,6 +52,8 @@ const CHAT_FIELDS: (keyof Chat)[] = [
   "last_message_on",
   "parent_unread",
   "provider_unread",
+  "blocked",
+  "blocked_by",
 ];
 const MESSAGE_FIELDS: (keyof ChatMessage)[] = ["name", "chat", "sender", "text", "image", "creation"];
 
@@ -66,7 +73,7 @@ const messagesArgs = (chat: string, before?: string) => ({
 });
 
 const M = "pyaarepets.api.chat.";
-export const CHAT_METHODS = { start: `${M}start_chat`, markRead: `${M}mark_chat_read` } as const;
+export const CHAT_METHODS = { start: `${M}start_chat`, markRead: `${M}mark_chat_read`, report: `${M}report_chat` } as const;
 
 const isParent = (chat: Chat, me: string | null | undefined) => chat.parent_user === me;
 const unreadField = (chat: Chat, me: string | null | undefined) =>
@@ -88,6 +95,7 @@ export function useLoadOlderMessages() {
 export const useSendMessage = () => useDocActions<ChatMessage>("Chat Message", { revalidate: false });
 export const useStartChat = () => usePostMethod<string>(CHAT_METHODS.start);
 export const useMarkChatRead = () => usePostMethod<null>(CHAT_METHODS.markRead, { revalidate: false });
+export const useReportChat = () => usePostMethod<null>(CHAT_METHODS.report, { revalidate: false });
 
 /** Unread messages across my chats (the badge on the Chats tab). */
 export function useUnreadChats() {
@@ -96,7 +104,7 @@ export function useUnreadChats() {
   return (data ?? []).reduce((total, chat) => total + myView(chat, currentUser).unread, 0);
 }
 
-/** Put a sent or received message into the cached chat and list, and clear my unread count, without refetching. */
+/** Put a sent or received message into the cached chat and list, clear my unread count or block a chat, without refetching. */
 export function useChatCache() {
   const { mutate, cache } = useSWRConfig();
   const { currentUser: me } = useFrappeAuth();
@@ -130,6 +138,11 @@ export function useChatCache() {
       setRead(chat: string) {
         updateChats((list) => list.map((c) => (c.name === chat ? { ...c, [unreadField(c, me)]: 0 } : c)));
       },
+      setBlocked(chat: string) {
+        updateChats((list) => list.map((c) => (c.name === chat ? { ...c, blocked: 1 as const, blocked_by: me ?? null } : c)));
+      },
+      /** Reload the list, e.g. after a send was refused because the other side blocked the chat. */
+      reload: () => void mutate(chatsKey),
     };
   }, [mutate, cache, me]);
 }

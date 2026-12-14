@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Records significant product and technical decisions (ADR-style), including pending ones |
 | **Current status** | Active |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | All docs |
 | **Owner** | Technical Architect (TBD) |
 
@@ -71,6 +71,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-044 | Deleting a pet deletes its health records, reminders, passport links and their files. Enquiries with providers are kept for the provider without the pet (pet link cleared, name shown as "Deleted pet"); open ones are cancelled and the provider is notified. The app lists what will be deleted before the owner confirms | **Accepted** | 2026-12-09 | Founder |
 | D-045 | A Pet Parent account can't list a business: "List your business" is gone for Pet Parents and the server no longer offers a way to add the business role (`enable_business` removed). A business signs up with its own email. Existing accounts that are already both keep working. Narrows D-019 | **Accepted** | 2026-12-09 | Founder |
 | D-046 | UI refresh: smaller corners (6/8/12/10 px) and 44 px controls; required fields get a red *; Home has a soft teal header band; page headers have no divider line; Account shows a profile header with pets/records/joined, grouped rows and a Log out button that asks to confirm in a bottom panel; pet actions (Edit, Delete) are in a ⋯ menu; Add pet asks for age (years and months, stored as an approximate date of birth) and weight (saved as the first weight record); the address stays optional on My profile | **Accepted** | 2026-12-09 | Founder |
+| D-054 | Chat **report and block**: either side can report a chat (reason + optional note); it is blocked at once for both sides and for that pair only (the parent can't start a new chat with that business; other chats are unaffected); all System Managers get a bell notification and "Reported Chats" on the admin dashboard counts blocked chats; only an admin unblocks. Account-wide action (disable or remove a user) is the admin's choice under the Terms. Older messages load 20 at a time. | Accepted | 2026-12-14 | Founder |
 | D-053 | In-app **chat** between a Pet Parent and a business: one chat per parent and business, started by the parent with **Message** on the provider page; businesses see all their chats. Text and photos (JPG/PNG/GIF), simple send and receive: no read ticks, delivered status, typing indicator, editing or deleting. New messages arrive live (Frappe realtime) with an in-app banner, a browser notification while the tab is in the background (title only, no message text), an unread count on the Chats tab, and one bell notification per unread streak. No push when the app is closed | **Accepted** | 2026-12-13 | Founder |
 | D-052 | The web app is also an installable **PWA** (manifest, icons, service worker at `/sw.js` served by Frappe) so it can be used on phones now. Expo apps (D-008) stay the long-term plan for later. No in-app install banner and no push notifications for now; offline = the app's files are cached and an offline page is shown, data is never cached | **Accepted** | 2026-12-13 | Founder |
 | D-051 | Sign-up with email asks a Pet Parent for an **optional** mobile number and address (Address line 1, City, State, Pincode); both stay editable on My profile, where Mobile number is added. The mobile is unverified until an SMS gateway exists (D-015). Google sign-up stays simple: the name comes from the Google account; no password, mobile or address. Businesses give their address in the provider application. Supersedes the mobile part of D-037 and the "address only on My profile" part of D-046 | **Accepted** | 2026-12-11 | Founder |
@@ -143,6 +144,15 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Status:** Accepted (2026-11-29), by the founder (Topic 4)
 - **Decision:** Build dedicated **Android and iOS apps with React Native + Expo**. They reuse the same Frappe backend, business logic, authentication, and APIs. **The web frontend will not be repurposed as the mobile app.**
 - **Consequences:** A third codebase. App store accounts and a release process are needed (Topic 17). React and TypeScript skills are shared with the web app.
+
+### D-054: Chat report and block
+
+- **Status:** Accepted (2026-12-14), by the founder ("block start immediately", "only admin can unblock", "blocked for this chat only … like Instagram and WhatsApp", "one count on my workspace", account action "is admin choice")
+- **Context:** The chat had no way to deal with misuse (KI-044).
+- **Options considered:** block after admin review vs at once; unblock by the reporter vs admin only; block per pair vs platform-wide.
+- **Decision:** At once, per pair, admin-only unblock. Report fields live on the Chat (reason and note at permlevel 1); `report_chat` blocks and notifies System Managers; a "Reported Chats" Number Card on the PyaarePets Admin dashboard. No ERPNext Issue (the chat itself is the record). Disabling or removing an account stays a manual admin action in Desk.
+- **Consequences:** Staff can read reported chats in Desk, so the Privacy Policy needs a line on this (legal text is the founder's to approve). The other side learns of the block when they open the chat or try to send.
+- **Related tasks / PRs:** FEAT-019, Pyaarepets/Pyaarepets#15
 
 ### D-053: Simple in-app chat between Pet Parents and businesses
 

@@ -22,6 +22,12 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Added (FEAT-019, report and block, 2026-12-14)
+
+- Chat **Report and block** (⋯ menu in a conversation): pick a reason (Spam, Abusive or rude, Fraud or scam, Other) and add an optional note. The chat closes at once for both sides ("You blocked this chat. Our team will review your report." / "This chat is no longer available."), only for that pet parent and business. Admins get a bell notification, and the PyaarePets Admin dashboard shows a **Reported Chats** count; an admin unblocks by unticking Blocked on the chat in Desk.
+- Older messages load 20 at a time (was 30).
+- The ⋯ menu is now one shared component (pet profile and chat).
+
 #### Changed (FEAT-019 follow-up, 2026-12-14)
 
 - Chat is faster and lighter: opening a chat, sending and receiving now cost one request or none (messages, unread counts and the Chats list update in place instead of reloading everything); earlier messages load one page at a time; photos are shrunk in the browser (max 1600 px JPEG) before upload; only signed-in people open a live connection.
