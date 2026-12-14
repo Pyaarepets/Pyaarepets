@@ -199,6 +199,22 @@ async function shot(page, name) {
       await page.getByRole("link", { name: "Sign up" }).waitFor();
     });
 
+    await check("unknown email: 'No account found' with a link to sign up", async () => {
+      await page.goto(`${BASE}/sign-in`);
+      await page.getByLabel("Email", { exact: true }).fill(`nobody.${stamp}@example.com`);
+      await page.getByLabel("Password", { exact: true }).fill("any-password-123");
+      await page.getByRole("button", { name: "Log in" }).click();
+      await page.getByText("No account found for this email.").waitFor();
+      if ((await page.getByRole("link", { name: "Create an account" }).count()) < 1) throw new Error("no sign-up link");
+      if (await page.getByText("Incorrect email or password.").count()) throw new Error("showed the wrong-password message");
+    });
+
+    await check("Google sign-in cancelled: back on Log in with a clear message (not Frappe's error page)", async () => {
+      await page.goto(`${BASE}/api/method/frappe.integrations.oauth2_logins.login_via_google?error=access_denied&state=x`);
+      await page.waitForURL(/\/sign-in\?google=cancelled$/);
+      await page.getByText("Google sign-in was cancelled. Please try again.").waitFor();
+    });
+
     await check("wrong password rejected; correct email+password logs in (Frappe built-in)", async () => {
       await page.goto(`${BASE}/sign-in`);
       await page.getByLabel("Email", { exact: true }).fill(email);
@@ -352,9 +368,9 @@ async function shot(page, name) {
         const staff = await (await browser.newContext()).newPage();
         await staff.goto(`${BASE}/app`);
         await staff.waitForURL(/\/login/);
-        await staff.locator("#login_email").fill("Administrator");
-        await staff.locator("#login_password").fill(process.env.E2E_ADMIN_PASSWORD);
-        await staff.locator(".btn-login").first().click();
+        await staff.locator("#login_email:visible").fill("Administrator");
+        await staff.locator("#login_password:visible").fill(process.env.E2E_ADMIN_PASSWORD);
+        await staff.locator(".btn-login:visible").first().click();
         await staff.waitForURL(/\/(app|desk)(\/|$)/);
         await staff.close();
       });

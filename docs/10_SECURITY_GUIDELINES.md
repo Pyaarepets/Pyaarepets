@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Security rules for code, data, credentials, environments, and AI agents |
 | **Current status** | Active. Safety rules in force. Auth controls implemented (§5a). |
-| **Last updated** | 2026-11-29 |
+| **Last updated** | 2026-12-13 |
 | **Dependencies** | [AGENTS.md](../AGENTS.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Deployment](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Technical Architect (TBD) |
 
@@ -53,7 +53,7 @@ This document protects users, pet and owner data, and existing systems.
 | OTP email | Sent through the Default Outgoing Email Account. Frappe **redacts the message body** from Email Queue after sending (verified: the code is not stored). The code is never returned by the API. |
 | Brute force | 5 wrong attempts invalidate the OTP. Frappe IP rate limits apply to every guest endpoint (D-013). |
 | Email abuse | 30 s resend cooldown and at most 5 codes per email per hour, plus IP rate limits |
-| Enumeration | **Accepted trade-off:** login says "No Pet Parent account found" and signup says "already exists", which reveals whether an email is registered (KI-017). Mitigated by rate limits. |
+| Enumeration | **Accepted trade-off:** login says "No account found for this email" (via the rate-limited `auth.account_exists`, called after a failed login), forgot password says "No account found" and signup says "already exists", which reveals whether an email is registered (KI-017). Mitigated by rate limits. |
 | Staff accounts | Email OTP never logs into System Users or users without a Pet Parent record |
 | Signup paths | Frappe website/OAuth self-signup is disabled on install. Email + OTP is the only way to create an account. |
 | Sessions | Frappe's own HttpOnly `sid` cookie; the React app is served by Frappe (same origin) and sends Frappe's CSRF token on every request (D-022). No tokens in browser storage. The short-lived signup ticket lives in `sessionStorage` for up to 10 minutes. |

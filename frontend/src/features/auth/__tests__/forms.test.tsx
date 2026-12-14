@@ -6,22 +6,72 @@ import { SocialLogin } from "@/features/auth/components/SocialLogin";
 import { frappeError, mockFrappe, ok } from "@/test/frappe-mock";
 import { renderWithProviders as render } from "@/test/render";
 
+const EXISTS = "pyaarepets.api.auth.account_exists";
+
 describe("PasswordLoginForm (Frappe built-in login)", () => {
   it("requires email and password", async () => {
     const api = mockFrappe({});
     render(<PasswordLoginForm onSuccess={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(screen.getByText("Enter your email and password.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(screen.getByText("Enter your password.")).toBeInTheDocument();
     expect(api.calls).toHaveLength(0);
   });
 
-  it("shows a friendly message on wrong credentials", async () => {
-    mockFrappe({ login: () => frappeError(401, "Invalid login credentials", "AuthenticationError") });
+  it("says which field is wrong", async () => {
+    const api = mockFrappe({});
     render(<PasswordLoginForm onSuccess={vi.fn()} />);
-    await userEvent.type(screen.getByLabelText("Email"), "a@b.co");
+    await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
+    await userEvent.type(screen.getByLabelText("Password"), "secret-pass");
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(screen.queryByText("Enter your password.")).not.toBeInTheDocument();
+    expect(api.calls).toHaveLength(0);
+  });
+
+  const INVALID = () => ({ status: 401, body: { message: "Invalid login credentials", exc_type: "AuthenticationError" } });
+  async function failLogin(api: ReturnType<typeof mockFrappe>) {
+    render(<PasswordLoginForm onSuccess={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Email"), " A@B.co ");
     await userEvent.type(screen.getByLabelText("Password"), "wrong");
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    return api;
+  }
+
+  it("says the password is wrong when the account exists", async () => {
+    const api = await failLogin(mockFrappe({ login: INVALID, [EXISTS]: () => ok({ exists: true }) }));
     expect(await screen.findByText("Incorrect email or password.")).toBeInTheDocument();
+    expect(api.callsTo(EXISTS)[0].data).toMatchObject({ email: "a@b.co" });
+    expect(screen.queryByText(/No account found/)).not.toBeInTheDocument();
+  });
+
+  it("says there is no account, with a sign-up link, when the email is unknown", async () => {
+    await failLogin(mockFrappe({ login: INVALID, [EXISTS]: () => ok({ exists: false }) }));
+    expect(await screen.findByText(/No account found for this email\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
+    expect(screen.queryByText("Incorrect email or password.")).not.toBeInTheDocument();
+  });
+
+  it("falls back to the usual message when the account check fails", async () => {
+    await failLogin(mockFrappe({ login: INVALID, [EXISTS]: () => frappeError(429, "Too many requests") }));
+    expect(await screen.findByText("Incorrect email or password.")).toBeInTheDocument();
+  });
+
+  it("says a disabled account is disabled", async () => {
+    const api = await failLogin(
+      mockFrappe({ login: () => ({ status: 401, body: { message: "User disabled or missing" } }) }),
+    );
+    expect(await screen.findByText("This account is disabled. Please contact support.")).toBeInTheDocument();
+    expect(api.callsTo(EXISTS)).toHaveLength(0);
+  });
+
+  it("shows Frappe's own message for a locked account", async () => {
+    await failLogin(
+      mockFrappe({
+        login: () => frappeError(403, "Your account has been locked and will resume after 60 seconds", "SecurityException"),
+      }),
+    );
+    expect(await screen.findByText("Your account has been locked and will resume after 60 seconds")).toBeInTheDocument();
   });
 
   it("calls /api/method/login with lower-cased email and reports success", async () => {

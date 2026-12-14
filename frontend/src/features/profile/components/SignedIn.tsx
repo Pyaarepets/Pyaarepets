@@ -29,7 +29,8 @@ export function SignedIn() {
       <AuthShell title="Almost done" subtitle={`Signed in as ${account.user}`}>
         <SignupDetailsForm
           defaultName={account.full_name ?? ""}
-          onDone={(type) => hardNavigate(type === "Service Provider" ? "/business" : "/home")} />
+          // Pet Parents continue to the page they opened; businesses start with their application.
+          onDone={(type) => hardNavigate(type === "Service Provider" ? "/business" : pathname + search)} />
       </AuthShell>
     );
   }

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { PageBody, TopBar } from "@/components/AppShell";
+import { PageBody, PageError, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, Loading, StatusPill } from "@/components/ui";
 import {
@@ -25,7 +25,7 @@ export default function BusinessPage() {
   const { data: account } = useAccount();
   const { data: business, error } = useBusiness(account?.business);
 
-  if (error) return <ErrorAlert error={error} />;
+  if (error) return <PageError title="Pet-care businesses" back="/account" error={error} />;
   if (!account) return <Loading />;
   if (!account.is_provider) {
     return (

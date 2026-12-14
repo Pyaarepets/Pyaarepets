@@ -38,11 +38,12 @@ Web, mobile and integrations use this document to find endpoints without reading
 | `pyaarepets.api.auth.verify_otp` | POST | Guest | 20 / 10 min / IP; 5 wrong attempts per code | Start signup, or allow a password reset |
 | `pyaarepets.api.auth.complete_signup` | POST | Guest + signup token | 10 / 10 min / IP | Create the User (with password) and account, log in |
 | `pyaarepets.api.auth.get_social_login_providers` | GET | Guest | 60 / 10 min / IP | Google authorize URL(s) |
+| `pyaarepets.api.auth.account_exists` | POST | Guest | 20 / 10 min / IP | After a failed login: does an account use this email? |
 | `pyaarepets.api.profile.get_my_profile` | GET | Logged-in Pet Parent | — | Read own Pet Parent record |
 | `pyaarepets.api.profile.update_my_profile` | POST/PUT | Logged-in Pet Parent | — | Update own editable fields |
 | `login` (Frappe) | POST | Guest | Frappe default | Email + password login (`usr`, `pwd`) |
 | `logout` (Frappe) | POST | Any | — | End session |
-| `frappe.integrations.oauth2_logins.login_via_google` (Frappe) | GET | Guest | — | Google OAuth callback |
+| `frappe.integrations.oauth2_logins.login_via_google` (overridden by `pyaarepets.api.auth.login_via_google`) | GET | Guest | — | Google OAuth callback (same redirect URI). Runs Frappe's Google login; on any failure redirects to `/sign-in?google=<reason>`: `cancelled`, `expired` (unknown/used state, e.g. a refresh), `disabled`, `signup_off`, `failed` (Google refused the code; logged in Error Log) |
 
 ## 5. Endpoint Details
 
@@ -69,6 +70,11 @@ Web, mobile and integrations use this document to find endpoints without reading
   - optional, Pet Parent only (ignored for a business): `mobile_no` (Indian mobile, stored as `+91XXXXXXXXXX`, must be unused), `address` (line 1, max 500), `city`, `state`, `pincode` (6 digits). Checked before the User is created, so a bad value creates nothing (D-051).
 - **Response:** `{"status": "logged_in", "user": "<email>"}` + session cookie. The token is consumed only on success.
 - **Errors:** 401 expired or invalid token; 417 validation (name, password, email taken meanwhile, mobile invalid or already registered, pincode).
+
+### POST `pyaarepets.api.auth.account_exists`
+- **Params:** `email`
+- **Response:** `{"exists": true}` or `{"exists": false}`. Invalid email → 417 "Enter a valid email address."
+- Called by the login form only after Frappe's login answers 401 "Invalid login credentials", to show "No account found" instead of "Incorrect email or password" (KI-017 trade-off).
 
 ### GET `pyaarepets.api.auth.get_social_login_providers`
 - **Params:** `redirect_to` (relative path only; otherwise `/profile`)

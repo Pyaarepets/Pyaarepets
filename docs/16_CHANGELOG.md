@@ -44,6 +44,20 @@ No application has been released. Versioning starts at the first release (TBD).
 
 - **Chat** between Pet Parents and businesses. A parent taps **Message** on a provider's page; both sides get a **Chats** tab (with an unread count) listing every conversation with the last message and time. Send text or a photo; messages appear instantly on both sides. New messages show a banner in the app and a browser notification when the tab is in the background (after the user turns notifications on); the bell gets one notice per unread streak. No read ticks or typing indicators (by design).
 - The Enquiries tab and the "Send enquiry" button now use a calendar icon, so they aren't confused with Chats.
+#### Fixed (FEAT-020, 2026-12-14)
+- Google sign-in that is cancelled, expired, refreshed or refused now returns to Log in with a plain message ("Google sign-in was cancelled. Please try again.", "That Google sign-in has expired. Please try again." …) instead of Frappe's error page or a server error.
+- A disabled account and turned-off Google sign-ups get their own message on Log in.
+- A new Pet Parent who signs up with Google from a link (e.g. Reminders) lands on that page after "Almost done", not on Home.
+
+#### Fixed (FEAT-019, 2026-12-13)
+- Log in with an email that has no account now says "No account found for this email" with a **Create an account** link, instead of "Incorrect email or password". A wrong password still says "Incorrect email or password"; a disabled account says it is disabled.
+- Log in says which field is wrong ("Enter a valid email address." / "Enter your password.").
+- A pet or provider that no longer exists shows the page title, a Back button and "We couldn't find this. It may have been deleted, or the link is wrong." instead of "Pet PET-… not found".
+- Listing no longer shows "Loading…" forever for a business that hasn't applied yet; it opens the application.
+- A business phone number with fewer than 10 digits says "Enter a valid phone number with at least 10 digits", and the server now checks it too.
+- Uploading a damaged PDF explains the file can't be opened, instead of "Something went wrong on our side".
+- "Too many attempts" replaces Frappe's "You hit the rate limit…" wording.
+- After proposing a time, the enquiry reply form is cleared.
 
 #### Fixed (FEAT-018, 2026-12-13)
 - Setting a pet's profile photo no longer fails with "A file with same name already exists" when another pet's profile photo has the same file name (common with iPhone uploads named `image.jpg`) (KI-041).

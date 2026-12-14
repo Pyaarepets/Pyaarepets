@@ -2,7 +2,8 @@
 
 Sign-up: email + 6-digit code, then account type, name and password.
 Reset: email + 6-digit code, then Frappe's own ``update_password`` with the returned key.
-Login (email + password, Google) and logout use Frappe's own endpoints.
+Login (email + password, Google) and logout use Frappe's own endpoints; ``account_exists`` explains a failed login
+and ``login_via_google`` sends Google sign-in failures back to the Log in page.
 Guest endpoints are rate limited and reviewed (D-013).
 """
 
@@ -81,6 +82,13 @@ def complete_signup(
 	return {"status": "logged_in", "user": user}
 
 
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=20, seconds=10 * 60)
+def account_exists(email: str) -> dict:
+	"""Whether an account uses this email, so a failed login can say "no account" instead of "wrong password"."""
+	return {"exists": bool(frappe.db.exists("User", accounts.clean_email(email)))}
+
+
 def _reset_key(email: str) -> str:
 	"""A Frappe password reset key for the account (same key as Frappe's reset link, never emailed)."""
 	user = accounts.get_account_user(email)
@@ -88,6 +96,37 @@ def _reset_key(email: str) -> str:
 		frappe.throw(_("No account found for this email. Please sign up first."), frappe.AuthenticationError)
 	link = frappe.get_doc("User", user)._reset_password(send_email=False)
 	return parse_qs(urlparse(link).query)["key"][0]
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
+def login_via_google(code: str | None = None, state: str | None = None):
+	"""Frappe's Google sign-in (same redirect URI); any failure returns to our Log in page with a reason.
+
+	Frappe shows its own error pages here, and a reused code (a refresh) raises a server error.
+	"""
+	from frappe.integrations.oauth2_logins import decoder_compat
+	from frappe.utils.oauth import OAUTH_LOGIN_FLOW_CACHE_PREFIX, login_via_oauth2
+
+	if not code:
+		return _google_failed("cancelled")
+	if not state or frappe.cache.get_value(f"{OAUTH_LOGIN_FLOW_CACHE_PREFIX}:{state}") is None:
+		return _google_failed("expired")
+	try:
+		login_via_oauth2("google", code, state, decoder=decoder_compat)
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error("Google sign-in failed")
+		return _google_failed("failed")
+	if frappe.local.response.get("type") == "page":  # Frappe rendered an error page instead of logging in
+		title = frappe.local.message_title
+		reason = {_("Not Allowed"): "disabled", "Signup is Disabled": "signup_off"}.get(title, "failed")
+		return _google_failed(reason)
+
+
+def _google_failed(reason: str) -> None:
+	frappe.local.response.pop("http_status_code", None)
+	frappe.local.response["type"] = "redirect"
+	frappe.local.response["location"] = f"/sign-in?google={reason}"
 
 
 def _safe_redirect(redirect_to: str | None) -> str:

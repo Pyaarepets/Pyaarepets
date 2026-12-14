@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { CountBadge } from "@/components/ui";
@@ -165,5 +166,17 @@ export function PageBody({
     >
       {children}
     </main>
+  );
+}
+
+/** A page that could not load: its title, a way back and the error. */
+export function PageError({ title, back, error }: { title: string; back?: string; error: unknown }) {
+  return (
+    <>
+      <TopBar title={title} back={back} />
+      <PageBody>
+        <ErrorAlert error={error} />
+      </PageBody>
+    </>
   );
 }

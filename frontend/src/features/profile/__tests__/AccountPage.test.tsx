@@ -5,7 +5,7 @@ import { AppRoutes } from "@/App";
 import { hardNavigate } from "@/lib/navigation";
 import { fakePushBrowser } from "@/test/push";
 import { renderWithProviders } from "@/test/render";
-import { ACCOUNT, mockFrappe, ok, PROFILE, signedInParent, signedInProvider } from "@/test/frappe-mock";
+import { ACCOUNT, data, mockFrappe, ok, PROFILE, signedInParent, signedInProvider } from "@/test/frappe-mock";
 
 const P = "pyaarepets.api.profile.";
 const HOME = "pyaarepets.api.pets.get_home";
@@ -105,5 +105,18 @@ describe("finishing a Google sign-up", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/business"));
     expect(api.callsTo(`${P}complete_setup`)[0].data).toEqual({ full_name: "Kunal Desai", account_type: "Service Provider" });
+  });
+
+  it("a new Pet Parent continues to the page they opened", async () => {
+    const user = userEvent.setup();
+    signedInParent(
+      { [`${P}complete_setup`]: () => ok(ACCOUNT), "GET Pet Reminder": () => data([]), "GET Pet": () => data([]) },
+      { needs_setup: true },
+    );
+    renderWithProviders(<AppRoutes />, { route: "/reminders?tab=done" });
+    expect(await screen.findByRole("heading", { name: "Almost done" })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith("/reminders?tab=done"));
   });
 });

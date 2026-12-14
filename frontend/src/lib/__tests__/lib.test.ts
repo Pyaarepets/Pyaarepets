@@ -118,6 +118,23 @@ describe("parseFrappeError", () => {
   it("uses message for login errors", () => {
     expect(parseFrappeError({ message: "Invalid login credentials" }, 401).message).toBe("Invalid login credentials");
   });
+  it("replaces Frappe's record-not-found text, which names internal IDs", () => {
+    const msg = (m: string) => JSON.stringify([JSON.stringify({ message: m, raise_exception: 1 })]);
+    const frappe = { exc_type: "DoesNotExistError", _server_messages: msg("Pet PET-2026-00001 not found") };
+    expect(parseFrappeError(frappe, 404).message).toBe("We couldn't find this. It may have been deleted, or the link is wrong.");
+    const ours = { exc_type: "DoesNotExistError", _server_messages: msg("This provider isn't available on PyaarePets.") };
+    expect(parseFrappeError(ours, 404).message).toBe("This provider isn't available on PyaarePets.");
+  });
+
+  it("explains a damaged PDF upload instead of blaming the server", () => {
+    const body = { exc_type: "PdfReadError", exception: "pypdf.errors.PdfReadError: EOF marker not found" };
+    expect(parseFrappeError(body, 500).message).toBe("This PDF can't be opened. It may be damaged. Please upload a different file.");
+  });
+
+  it("replaces Frappe's rate-limit text with a plain one", () => {
+    const body = { exc_type: "TooManyRequestsError", _server_messages: JSON.stringify([JSON.stringify({ message: "You hit the rate limit because of too many requests. Please try after sometime." })]) };
+    expect(parseFrappeError(body, 429).message).toBe("Too many attempts. Please wait a few minutes and try again.");
+  });
 });
 
 describe("formatMobileForDisplay", () => {

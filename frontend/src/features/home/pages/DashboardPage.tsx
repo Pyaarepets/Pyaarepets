@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { PageBody, TopBar } from "@/components/AppShell";
-import { ErrorAlert } from "@/components/ErrorAlert";
+import { PageBody, PageError, TopBar } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
 import { Button, ButtonLink, EmptyState, Loading, StatusPill } from "@/components/ui";
@@ -35,7 +34,7 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const { data: home, error } = useHome();
   const [picking, setPicking] = useState<PetAction | null>(null);
-  if (error) return <ErrorAlert error={error} />;
+  if (error) return <PageError title="Home" error={error} />;
   if (!home) return <Loading />;
   const petName = (id: string) =>
     home.pets.find((p) => p.name === id)?.pet_name;

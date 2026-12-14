@@ -4,11 +4,12 @@ Run: bench --site <test-site> run-tests --app pyaarepets
 Email delivery and session creation are stubbed; Redis cache and the database are real.
 """
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 from frappe.core.doctype.user.user import _get_user_for_update_password
 from frappe.tests import IntegrationTestCase
+from frappe.utils.oauth import create_oauth_state
 from frappe.utils.password import check_password
 
 from pyaarepets.api import auth
@@ -297,6 +298,105 @@ class TestCompleteSignup(AuthTestCase):
 				existing = self.signup(account_type=account_type)
 				with self.assertRaisesRegex(frappe.ValidationError, f"already registered {message}"):
 					auth.send_otp(existing, "signup")
+
+
+class TestAccountExists(AuthTestCase):
+	def test_tells_known_from_unknown_email(self):
+		email = random_email()
+		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Known"}).insert(
+			ignore_permissions=True
+		)
+		self.assertEqual(auth.account_exists(f"  {email.upper()} "), {"exists": True})
+		self.assertEqual(auth.account_exists(random_email()), {"exists": False})
+
+	def test_invalid_email_rejected(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "valid email"):
+			auth.account_exists("not-an-email")
+
+
+class TestGoogleLogin(IntegrationTestCase):
+	"""Frappe's real Google sign-in runs; only Google's answer (the user info) is faked."""
+
+	def setUp(self):
+		frappe.set_user("Guest")
+		frappe.local.response = frappe._dict()
+		frappe.local.login_manager = MagicMock()
+		if not frappe.db.exists("Social Login Key", "google"):
+			key = frappe.new_doc("Social Login Key")
+			key.social_login_provider = "Google"
+			key.get_social_login_provider("Google", initialize=True)
+			key.client_id, key.client_secret = "test-client", "test-secret"
+			key.insert(ignore_permissions=True)
+		frappe.db.set_value("Social Login Key", "google", "sign_ups", "Allow")
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def sign_in(self, email: str, code="code", state=None, error: Exception | None = None):
+		info = {
+			"id": "g-1",
+			"email": email,
+			"verified_email": True,
+			"given_name": "Gita",
+			"family_name": "Shah",
+		}
+		with patch("frappe.utils.oauth.get_info_via_oauth", return_value=info, side_effect=error) as google:
+			auth.login_via_google(
+				code=code, state=create_oauth_state("/reminders") if state is None else state
+			)
+		return google, frappe.local.response
+
+	def assertSentBack(self, response, reason):
+		self.assertEqual((response.type, response.location), ("redirect", f"/sign-in?google={reason}"))
+		self.assertNotIn("http_status_code", response)
+
+	def test_new_user_is_created_and_logged_in(self):
+		email = random_email()
+		_, response = self.sign_in(email.upper())
+		self.assertEqual((response.type, response.location), ("redirect", "/reminders"))
+		self.assertEqual(frappe.db.get_value("User", email, "user_type"), "Website User")
+		frappe.local.login_manager.login_as.assert_called_once_with(email)
+
+	def test_existing_user_logs_into_the_same_account(self):
+		email = random_email()
+		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Asha"}).insert(
+			ignore_permissions=True
+		)
+		_, response = self.sign_in(email)
+		self.assertEqual(response.location, "/reminders")
+		self.assertEqual(frappe.db.get_value("User", email, "first_name"), "Asha")
+
+	def test_cancelled_at_google(self):
+		google, response = self.sign_in(random_email(), code=None)
+		self.assertSentBack(response, "cancelled")
+		google.assert_not_called()
+
+	def test_expired_or_reused_attempt_never_reaches_google(self):
+		google, response = self.sign_in(random_email(), state="not-a-real-state")
+		self.assertSentBack(response, "expired")
+		google.assert_not_called()
+
+	def test_google_refuses_the_code(self):
+		email = random_email()
+		_, response = self.sign_in(email, error=KeyError("access_token"))
+		self.assertSentBack(response, "failed")
+		self.assertFalse(frappe.db.exists("User", email))
+
+	def test_disabled_account(self):
+		email = random_email()
+		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Asha", "enabled": 0}).insert(
+			ignore_permissions=True
+		)
+		_, response = self.sign_in(email)
+		self.assertSentBack(response, "disabled")
+		frappe.local.login_manager.login_as.assert_not_called()
+
+	def test_sign_ups_turned_off(self):
+		frappe.db.set_value("Social Login Key", "google", "sign_ups", "Deny")
+		email = random_email()
+		_, response = self.sign_in(email)
+		self.assertSentBack(response, "signup_off")
+		self.assertFalse(frappe.db.exists("User", email))
 
 
 class TestRedirect(AuthTestCase):
