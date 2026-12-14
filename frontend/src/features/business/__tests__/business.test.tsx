@@ -62,6 +62,23 @@ describe("Business application", () => {
     expect(screen.queryByRole("link", { name: "Listing" })).not.toBeInTheDocument();
   });
 
+  it("Listing sends a business with no application yet to the business page", async () => {
+    signedInProvider(CATEGORIES, null as unknown as string);
+    renderWithProviders(<AppRoutes />, { route: "/business/listing" });
+    expect(await screen.findByRole("button", { name: "Start application" })).toBeInTheDocument();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+  });
+
+  it("a phone number that is too short gets its own message", async () => {
+    const user = userEvent.setup();
+    const api = signedInProvider(CATEGORIES, null as unknown as string);
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    await user.type(await screen.findByLabelText("Phone"), "123");
+    await user.click(screen.getByRole("button", { name: "Start application" }));
+    expect(screen.getByLabelText("Phone")).toHaveAccessibleDescription("Enter a valid phone number with at least 10 digits");
+    expect(api.callsTo("POST Service Provider")).toHaveLength(0);
+  });
+
   it("a business account starts its application over REST", async () => {
     const user = userEvent.setup();
     const api = signedInProvider({ ...CATEGORIES, "POST Service Provider": () => data(business()) }, null as unknown as string);
@@ -164,6 +181,9 @@ describe("Approved business", () => {
     await user.click(screen.getByRole("button", { name: "Send reply" }));
     await user.type(screen.getByLabelText("Propose a time (optional)"), "2026-12-07T10:30");
     await user.click(screen.getByRole("button", { name: "Propose time" }));
+    // Once sent, the form is empty again and ready for the next reply.
+    await waitFor(() => expect(screen.getByLabelText("Propose a time (optional)")).toHaveValue(""));
+    expect(screen.getByRole("button", { name: "Send reply" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Internal note"), "Prefers towel dry");
     await user.click(screen.getByRole("button", { name: "Save note" }));
     await waitFor(() => expect(api.callsTo("PUT Service Enquiry/ENQ-Submitted")[0]?.data).toEqual({ internal_note: "Prefers towel dry" }));

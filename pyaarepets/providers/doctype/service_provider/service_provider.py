@@ -1,6 +1,8 @@
 # Copyright (c) 2026, PyaarePets and contributors
 # For license information, please see license.txt
 
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -145,6 +147,9 @@ class ServiceProvider(Document):
 		if not 2 <= len(self.business_name) <= 100:
 			frappe.throw(_("Business name must be between 2 and 100 characters."))
 		self.area = clean_text(self.area)
+		self.phone = (self.phone or "").strip()
+		if len(re.sub(r"\D", "", self.phone)) < 10:
+			frappe.throw(_("Enter a valid phone number with at least 10 digits."), title=_("Invalid Phone"))
 		self.pincode = (self.pincode or "").strip() or None
 		if self.pincode and not is_valid_pincode(self.pincode):
 			frappe.throw(_("Enter a valid 6-digit pincode."), title=_("Invalid Pincode"))

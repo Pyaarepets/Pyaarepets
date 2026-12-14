@@ -92,6 +92,7 @@ function EnquiryDetail({ enquiry: e }: { enquiry: InboxEnquiry }) {
     try {
       await update.call({ name: e.name, action, reply: reply.trim() || null, appointment_on: when ? `${when.replace("T", " ")}:00` : null });
       setReply("");
+      setWhen("");
     } catch {
       // shown by ErrorAlert
     }

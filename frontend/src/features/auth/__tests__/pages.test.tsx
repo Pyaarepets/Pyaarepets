@@ -71,7 +71,11 @@ describe("Login page", () => {
   });
 
   it("shows a clear message for a wrong password", async () => {
-    mockFrappe({ [PROVIDERS]: () => ok([]), login: () => frappeError(401, "Invalid login credentials", "AuthenticationError") });
+    mockFrappe({
+      [PROVIDERS]: () => ok([]),
+      login: () => frappeError(401, "Invalid login credentials", "AuthenticationError"),
+      "pyaarepets.api.auth.account_exists": () => ok({ exists: true }),
+    });
     renderLogin();
     await passwordLogin("a@b.co");
     expect(await screen.findByText("Incorrect email or password.")).toBeInTheDocument();

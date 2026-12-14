@@ -2,7 +2,7 @@
 
 Sign-up: email + 6-digit code, then account type, name and password.
 Reset: email + 6-digit code, then Frappe's own ``update_password`` with the returned key.
-Login (email + password, Google) and logout use Frappe's own endpoints.
+Login (email + password, Google) and logout use Frappe's own endpoints; ``account_exists`` explains a failed login.
 Guest endpoints are rate limited and reviewed (D-013).
 """
 
@@ -79,6 +79,13 @@ def complete_signup(
 	)
 	signup_ticket.consume(signup_token)
 	return {"status": "logged_in", "user": user}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=20, seconds=10 * 60)
+def account_exists(email: str) -> dict:
+	"""Whether an account uses this email, so a failed login can say "no account" instead of "wrong password"."""
+	return {"exists": bool(frappe.db.exists("User", accounts.clean_email(email)))}
 
 
 def _reset_key(email: str) -> str:

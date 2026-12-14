@@ -22,6 +22,16 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Fixed (FEAT-019, 2026-12-13)
+- Log in with an email that has no account now says "No account found for this email" with a **Create an account** link, instead of "Incorrect email or password". A wrong password still says "Incorrect email or password"; a disabled account says it is disabled.
+- Log in says which field is wrong ("Enter a valid email address." / "Enter your password.").
+- A pet or provider that no longer exists shows the page title, a Back button and "We couldn't find this. It may have been deleted, or the link is wrong." instead of "Pet PET-… not found".
+- Listing no longer shows "Loading…" forever for a business that hasn't applied yet; it opens the application.
+- A business phone number with fewer than 10 digits says "Enter a valid phone number with at least 10 digits", and the server now checks it too.
+- Uploading a damaged PDF explains the file can't be opened, instead of "Something went wrong on our side".
+- "Too many attempts" replaces Frappe's "You hit the rate limit…" wording.
+- After proposing a time, the enquiry reply form is cleared.
+
 #### Fixed (FEAT-018, 2026-12-13)
 - Setting a pet's profile photo no longer fails with "A file with same name already exists" when another pet's profile photo has the same file name (common with iPhone uploads named `image.jpg`) (KI-041).
 

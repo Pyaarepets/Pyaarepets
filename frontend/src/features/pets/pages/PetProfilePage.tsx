@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { PageBody, TopBar } from "@/components/AppShell";
+import { PageBody, PageError, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
@@ -36,7 +36,7 @@ export default function PetProfilePage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   usePageTitle(pet?.pet_name ?? "Pet");
 
-  if (error) return <ErrorAlert error={error} />;
+  if (error) return <PageError title="Pet" back="/pets" error={error} />;
   if (!pet) return <Loading />;
 
   const missing = pet.missing_details?.split(", ").filter(Boolean) ?? [];

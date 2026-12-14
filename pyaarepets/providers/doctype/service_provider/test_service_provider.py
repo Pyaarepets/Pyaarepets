@@ -141,6 +141,8 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 			{"rates": [{"service": "Not a service", "amount": 150}]},
 			{"rates": [{"service": "Full groom", "amount": 400}, {"service": "Full groom", "amount": 500}]},
 			{"pincode": "012345"},
+			{"phone": "12345"},
+			{"phone": "not a phone"},
 		):
 			with self.subTest(values=values), self.assertRaises(frappe.ValidationError):
 				make_provider(status="Draft", **values)

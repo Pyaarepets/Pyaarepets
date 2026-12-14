@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { PageBody, TopBar } from "@/components/AppShell";
-import { ErrorAlert } from "@/components/ErrorAlert";
+import { Navigate } from "react-router-dom";
+import { PageBody, PageError, TopBar } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { Button, Card, Loading, compactControl } from "@/components/ui";
 import { categoryNames, useBusiness, useBusinessActions, useServices, type Business } from "@/features/business/api";
@@ -18,7 +18,9 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 export default function ListingPage() {
   const { data: account } = useAccount();
   const { data: business, error } = useBusiness(account?.business);
-  if (error) return <ErrorAlert error={error} />;
+  if (error) return <PageError title="Listing" back="/business" error={error} />;
+  // No application yet: the business page is where it starts.
+  if (account && !account.business) return <Navigate to="/business" replace />;
   if (!business) return <Loading />;
   return (
     <>

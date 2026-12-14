@@ -29,11 +29,14 @@ export const AUTH_METHODS = {
   verifyOtp: "pyaarepets.api.auth.verify_otp",
   completeSignup: "pyaarepets.api.auth.complete_signup",
   socialProviders: "pyaarepets.api.auth.get_social_login_providers",
+  accountExists: "pyaarepets.api.auth.account_exists",
   updatePassword: "frappe.core.doctype.user.user.update_password",
 } as const;
 
 export const useSendOtp = () => usePostMethod<SendOtpResult>(AUTH_METHODS.sendOtp);
 export const useVerifyOtp = () => usePostMethod<VerifyOtpResult>(AUTH_METHODS.verifyOtp);
+/** After a failed login: does any account use this email? */
+export const useAccountExists = () => usePostMethod<{ exists: boolean }>(AUTH_METHODS.accountExists);
 export const useCompleteSignup = () =>
   usePostMethod<{ status: "logged_in"; user: string }>(AUTH_METHODS.completeSignup);
 
