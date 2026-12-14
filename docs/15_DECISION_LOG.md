@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Records significant product and technical decisions (ADR-style), including pending ones |
 | **Current status** | Active |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | All docs |
 | **Owner** | Technical Architect (TBD) |
 
@@ -72,6 +72,7 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-045 | A Pet Parent account can't list a business: "List your business" is gone for Pet Parents and the server no longer offers a way to add the business role (`enable_business` removed). A business signs up with its own email. Existing accounts that are already both keep working. Narrows D-019 | **Accepted** | 2026-12-09 | Founder |
 | D-046 | UI refresh: smaller corners (6/8/12/10 px) and 44 px controls; required fields get a red *; Home has a soft teal header band; page headers have no divider line; Account shows a profile header with pets/records/joined, grouped rows and a Log out button that asks to confirm in a bottom panel; pet actions (Edit, Delete) are in a ⋯ menu; Add pet asks for age (years and months, stored as an approximate date of birth) and weight (saved as the first weight record); the address stays optional on My profile | **Accepted** | 2026-12-09 | Founder |
 | D-052 | The web app is also an installable **PWA** (manifest, icons, service worker at `/sw.js` served by Frappe) so it can be used on phones now. Expo apps (D-008) stay the long-term plan for later. No in-app install banner and no push notifications for now; offline = the app's files are cached and an offline page is shown, data is never cached | **Accepted** | 2026-12-13 | Founder |
+| D-053 | Google sign-in failures return to our Log in page with a plain message. Frappe's Google callback is overridden with the standard `override_whitelisted_methods` hook (same redirect URI, Frappe's login logic unchanged); only the error handling differs | **Accepted** | 2026-12-14 | Founder |
 | D-051 | Sign-up with email asks a Pet Parent for an **optional** mobile number and address (Address line 1, City, State, Pincode); both stay editable on My profile, where Mobile number is added. The mobile is unverified until an SMS gateway exists (D-015). Google sign-up stays simple: the name comes from the Google account; no password, mobile or address. Businesses give their address in the provider application. Supersedes the mobile part of D-037 and the "address only on My profile" part of D-046 | **Accepted** | 2026-12-11 | Founder |
 | D-050 | The admin dashboard is a standard Frappe **Dashboard** ("PyaarePets Admin": Number Cards + Dashboard Chart) in Desk, not React. Only System Managers can open it. "Signed up today" = Pet Parent created today; "pending help" = Issue status Open (no staff reply yet), support cases and listing reports counted together | **Accepted** | 2026-12-11 | Founder |
 | D-049 | Deleting a User (in Desk) deletes their Pet Parent profile and all their pet data: pets, health records, reminders, passport links and files. Providers keep their enquiries without the pet parent ("Deleted account"); open ones are cancelled | **Accepted** | 2026-12-10 | Founder |

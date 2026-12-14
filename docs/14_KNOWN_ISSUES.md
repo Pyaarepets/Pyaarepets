@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Register of open bugs, limitations, risks, and documentation gaps |
 | **Current status** | Active |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -66,6 +66,7 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-041 | Bug | Medium | Setting a profile photo fails with "A file with same name … already exists" when another pet's profile photo (any family) already has the same file name. Frappe moves the file from `private/files` to `public/files` and refuses if the name is taken there. iPhones upload most photos as `image.jpg`, so this is likely in real use. Found by the existing test `test_set_profile_photo_makes_it_public` (fails in the 2026-12-13 baseline) and reproduced on a clean site. | Profile photo can't be set; adding a pet with a photo may fail | Fixed (founder go-ahead 2026-12-13): `services/pet_photos.py` moves the photo to public files under a free name when its name is taken (records of the same upload follow; undone on rollback). Regression test `test_profile_photo_with_the_name_of_another_pets_public_photo` | **Resolved** | 2026-12-13 |
 | KI-042 | Bug | Medium | Found in the FEAT-019 walkthrough: Listing showed "Loading…" forever for a business account with no application; a short business phone was told "Add a phone number" and the server accepted any phone; missing pets/providers showed Frappe's "Pet PET-… not found" with no way back. | Confusing screens | Fixed (FEAT-019): Listing opens the application; phone checked on client and server (at least 10 digits); `PageError` with title, Back and a plain message | **Resolved** | 2026-12-13 |
 | KI-043 | Limitation | Low | Frappe answers a damaged PDF upload with a server error (500 `PdfReadError`). | Upload fails | The app now says the PDF can't be opened and asks for a different file (FEAT-019). Frappe core behaviour; nothing to change on the server | **Resolved** | 2026-12-13 |
+| KI-044 | Bug | Medium | Found while testing Google sign-in (2026-12-14): a cancelled, expired or refused Google sign-in, a disabled account or sign-ups turned off showed Frappe's own error pages (with a button to Frappe's /login), and refreshing the callback link gave a server error (500 `KeyError: access_token`). | Google sign-in | Frappe's callback is overridden (same redirect URI); every failure returns to our Log in page with a plain message (FEAT-020) | **Resolved** | 2026-12-14 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions
