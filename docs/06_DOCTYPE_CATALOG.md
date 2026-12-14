@@ -43,10 +43,10 @@ Agents and developers must register every DocType here **in the same PR** that c
 | Service Provider | Providers | Normal | `SP-.YYYY.-` | Implemented & tested | FEAT-013 |
 | Service Provider Category / Rate / Hours / Evidence / Verification Log | Providers | Child tables | — | Implemented | FEAT-013, FEAT-015 |
 | Service Enquiry | Providers | Normal | `ENQ-.YYYY.-` | Implemented & tested | FEAT-013 |
-| Chat | Providers | Normal | `CHAT-.YYYY.-` | Implemented & tested | FEAT-019 |
-| Chat Message | Providers | Normal | Random (hash) | Implemented & tested | FEAT-019 |
-| Push Subscription | PyaarePets | Normal | Random (hash) | Implemented & tested | FEAT-019 |
-| Web Push Settings | PyaarePets | Single | — | Implemented & tested | FEAT-019 |
+| Chat | Providers | Normal | `CHAT-.YYYY.-` | Implemented & tested | FEAT-021 |
+| Chat Message | Providers | Normal | Random (hash) | Implemented & tested | FEAT-021 |
+| Push Subscription | PyaarePets | Normal | Random (hash) | Implemented & tested | FEAT-021 |
+| Web Push Settings | PyaarePets | Single | — | Implemented & tested | FEAT-021 |
 
 Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet documents, evidence, photos), **Notification Log** (in-app notifications), ERPNext **Issue** + **Issue Type** (support cases and listing reports).
 
@@ -132,11 +132,11 @@ Status (system-set only): Draft → Submitted → Under Review → Approved / Mo
 
 ### Chat (Providers)
 
-One conversation between a Pet Parent and a business (D-053). Started only by the Pet Parent (`pyaarepets.api.chat.start_chat`), once per provider, with an Approved provider; not with your own business. Set on insert from the logged-in Pet Parent and the provider: `pet_parent`, `parent_user`, `parent_name`, `service_provider` (set once), `provider_user`, `provider_name`. Summary kept by each new message (read-only): `last_message` (first 140 characters, or "Photo"), `last_sender`, `last_message_on`, and an unread count for each side (`parent_unread`, `provider_unread`); `mark_chat_read` clears the caller's count and sets their `parent_last_read_on` / `provider_last_read_on` (read ticks, D-055). Report and block (D-054): `report_chat` sets `blocked`, `blocked_by` and `reported_on`, plus `report_reason` (Spam / Abusive or rude / Fraud or scam / Other) and `report_note` at permlevel 1 (System Manager only, so the reported person can't read them); a blocked chat takes no new messages from either side and, being the only chat for that pair, stops the parent from starting another with that business. Only a System Manager unblocks it (untick `blocked` in Desk). Only the two participants can read it (permission hooks); nobody but System Manager can edit or delete it. Deleting the Pet Parent deletes their chats and messages.
+One conversation between a Pet Parent and a business (D-054). Started only by the Pet Parent (`pyaarepets.api.chat.start_chat`), once per provider, with an Approved provider; not with your own business. Set on insert from the logged-in Pet Parent and the provider: `pet_parent`, `parent_user`, `parent_name`, `service_provider` (set once), `provider_user`, `provider_name`. Summary kept by each new message (read-only): `last_message` (first 140 characters, or "Photo"), `last_sender`, `last_message_on`, and an unread count for each side (`parent_unread`, `provider_unread`); `mark_chat_read` clears the caller's count and sets their `parent_last_read_on` / `provider_last_read_on` (read ticks, D-056). Report and block (D-055): `report_chat` sets `blocked`, `blocked_by` and `reported_on`, plus `report_reason` (Spam / Abusive or rude / Fraud or scam / Other) and `report_note` at permlevel 1 (System Manager only, so the reported person can't read them); a blocked chat takes no new messages from either side and, being the only chat for that pair, stops the parent from starting another with that business. Only a System Manager unblocks it (untick `blocked` in Desk). Only the two participants can read it (permission hooks); nobody but System Manager can edit or delete it. Deleting the Pet Parent deletes their chats and messages.
 
 ### Push Subscription (PyaarePets)
 
-One subscribed browser for chat alerts (Web Push, D-055): `user` (set by the server to the logged-in user), `endpoint`, `p256dh`, `auth` (all set once). Created by the web app over REST when the user allows notifications; inserting an endpoint that already exists replaces the old row, so a browser belongs to whoever signed in on it last. Each user sees only their own rows (permission hooks). Rows the push service reports gone (404/410) are deleted when sending.
+One subscribed browser for chat alerts (Web Push, D-056): `user` (set by the server to the logged-in user), `endpoint`, `p256dh`, `auth` (all set once). Created by the web app over REST when the user allows notifications; inserting an endpoint that already exists replaces the old row, so a browser belongs to whoever signed in on it last. Each user sees only their own rows (permission hooks). Rows the push service reports gone (404/410) are deleted when sending.
 
 ### Web Push Settings (PyaarePets, Single)
 
