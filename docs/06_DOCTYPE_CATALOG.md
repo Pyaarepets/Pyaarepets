@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Authoritative list of every Frappe DocType in the PyaarePets app: fields, naming, permissions, and controller logic |
 | **Current status** | Active. 13 DocTypes (8 main + 5 child tables) in 3 modules, built and tested on Frappe 16 (FEAT-009, FEAT-013). |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | D-003, D-018 (Frappe 16), D-019 (Pet Parent), [Database Design](05_DATABASE_DESIGN.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md) |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -134,7 +134,7 @@ One conversation between a Pet Parent and a business (D-053). Started only by th
 
 ### Chat Message (Providers)
 
-`chat` (set once), `sender` (the logged-in user, set by the server), `text` (up to 2000 characters, trimmed) and/or `image` (Attach Image: a JPG/PNG/GIF the sender just uploaded, private; Frappe attaches it to the message so only the two participants can open it). Text or photo is required. Messages can't be edited or deleted by users. After insert: updates the chat summary, notifies the receiver in the bell on their first unread message, and pushes the message to both users over Frappe realtime (`chat_message`, `after_commit`). Index on (`chat`, `creation`).
+`chat` (set once), `sender` (the logged-in user, set by the server), `text` (up to 2000 characters, trimmed) and/or `image` (Attach Image: a JPG/PNG/GIF of at most 5 MB that the sender just uploaded, private; Frappe attaches it to the message so only the two participants can open it). Text or photo is required. Messages can't be edited or deleted by users. After insert: updates the chat summary, notifies the receiver in the bell on their first unread message, and pushes the message to both users over Frappe realtime (`chat_message`, `after_commit`). Index on (`chat`, `creation`).
 
 ## 6. DocType Entry Template
 

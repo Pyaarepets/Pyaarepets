@@ -39,6 +39,9 @@ const FRAPPE_URL = import.meta.env.VITE_FRAPPE_URL ?? "";
 // sets window.site_name; the Vite dev server (no Jinja) uses VITE_SITE_NAME and VITE_SOCKET_PORT.
 const PAGE_SITE = window.site_name?.startsWith("{{") ? undefined : window.site_name;
 const SITE_NAME = PAGE_SITE || import.meta.env.VITE_SITE_NAME;
+// Only signed-in people get a realtime connection (sign-in and sign-out reload the page). Frappe's
+// user_id cookie is "Guest" for visitors.
+const SIGNED_IN = /(?:^|;\s*)user_id=(?!Guest(?:;|$))[^;]+/.test(document.cookie);
 
 export function AppRoutes() {
   return (
@@ -108,7 +111,7 @@ export default function App() {
   return (
     <FrappeProvider
       url={FRAPPE_URL}
-      enableSocket={!!SITE_NAME}
+      enableSocket={!!SITE_NAME && SIGNED_IN}
       siteName={SITE_NAME}
       socketPort={import.meta.env.VITE_SOCKET_PORT}
     >

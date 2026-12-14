@@ -8,8 +8,10 @@ import {
   useFrappeAuthApi,
   useGetMethod,
   usePostMethod,
+  docListKey,
+  useDocActions,
+  useLoadDocList,
   useRealtime,
-  useRefreshDocs,
   useUpload,
 } from "@/lib/frappe";
 import { data, frappeError, mockFrappe, ok } from "@/test/frappe-mock";
@@ -139,15 +141,29 @@ describe("realtime helpers", () => {
     expect(() => renderHook(() => useRealtime("chat_message", vi.fn()), { wrapper })).not.toThrow();
   });
 
-  it("useRefreshDocs refetches only the named doctypes", async () => {
-    const api = mockFrappe({ "GET Chat": () => data([]), "GET Pet": () => data([]) });
+  it("revalidate: false leaves other cached data alone; useLoadDocList fetches without caching", async () => {
+    const api = mockFrappe({
+      "GET Pet": () => data([]),
+      "POST Chat Message": () => data({ name: "m1" }),
+      "pyaarepets.api.chat.mark_chat_read": () => ok(null),
+      "GET Chat Message": () => data([{ name: "m0" }]),
+    });
     const { result } = renderHook(
-      () => ({ chats: useDocList("Chat"), pets: useDocList("Pet"), refresh: useRefreshDocs("Chat") }),
+      () => ({
+        pets: useDocList("Pet"),
+        send: useDocActions("Chat Message", { revalidate: false }),
+        read: usePostMethod("pyaarepets.api.chat.mark_chat_read", { revalidate: false }),
+        load: useLoadDocList("Chat Message"),
+      }),
       { wrapper },
     );
-    await waitFor(() => expect(result.current.chats.data && result.current.pets.data).toBeTruthy());
-    act(() => result.current.refresh());
-    await waitFor(() => expect(api.callsTo("GET Chat")).toHaveLength(2));
+    await waitFor(() => expect(result.current.pets.data).toBeTruthy());
+    await act(async () => {
+      await result.current.send.create({ text: "hi" });
+      await result.current.read.call({ chat: "C1" });
+    });
+    expect(await result.current.load({ limit: 30 })).toEqual([{ name: "m0" }]);
     expect(api.callsTo("GET Pet")).toHaveLength(1);
+    expect(docListKey("Chat", { limit: 1 })).toBe('doc:Chat?{"limit":1}');
   });
 });

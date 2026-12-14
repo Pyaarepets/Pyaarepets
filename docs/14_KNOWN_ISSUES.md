@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Register of open bugs, limitations, risks, and documentation gaps |
 | **Current status** | Active |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -67,6 +67,7 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-042 | Limitation | Low | Dates and times from Frappe (server time zone, Asia/Kolkata) are shown as if they were in the browser's time zone, across the app (chat times, "Today"/"Yesterday", enquiry and notification times). Correct for users in India; off by the time difference elsewhere. | Wrong times for users outside IST | Convert using the site time zone (boot `system_timezone`) in `lib/format.ts` if users abroad matter | Open | 2026-12-13 |
 | KI-043 | Limitation | Medium | No chat alert when PyaarePets is fully closed: the banner and browser notification need an open tab. The receiver gets one bell notification per unread streak, seen on their next visit; no email or push. | Slow replies when people aren't in the app | Add push notifications (web push or the Expo apps) — needs a founder decision | Open | 2026-12-13 |
 | KI-044 | Gap | Low | Chat has no block or report. A parent can use "Report this listing" on the provider page; a business can't block or report a parent. | Abuse can only be handled by staff in Desk | Add block/report to chat if needed | Open | 2026-12-13 |
+| KI-046 | Bug | Low | Text fields across the app use 15 px text, so iPhones zoom in when one is focused (iOS zooms below 16 px). The chat message box uses 16 px; other forms are unchanged. | Small zoom jump on iPhones in forms | Use 16 px for inputs on small screens (UI change: needs founder approval) | Open | 2026-12-14 |
 | KI-045 | Limitation | Low | The Chats list loads the 100 most recent chats; the unread badge counts only those. Chat names (business name, parent name) are copied when the chat starts and don't follow later renames. | Very busy businesses; stale names after a rename | Paginate the list / refresh names on rename when needed | Open | 2026-12-13 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 

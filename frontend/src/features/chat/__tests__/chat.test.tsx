@@ -127,17 +127,64 @@ describe("Chat", () => {
     expect(api.callsTo("POST Chat Message")).toHaveLength(2);
   });
 
-  it("scrolls to the newest message, also where scrolling returns a Promise", async () => {
+  it("opens at the newest message and follows my new ones", async () => {
     const user = userEvent.setup();
-    const scroll = vi.fn().mockResolvedValue(undefined);
-    Element.prototype.scrollIntoView = scroll;
-    onTestFinished(() => void delete (Element.prototype as Partial<Element>).scrollIntoView);
+    const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+    onTestFinished(() => height.mockRestore());
     open({ "POST Chat Message": (d: Record<string, unknown>) => data(msg("m4", ME, d.text as string, `${TODAY} 11:00:00`)) });
-    await screen.findByRole("list", { name: "Messages" });
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "end" }));
+    const scroller = await screen.findByTestId("messages-scroller");
+    await waitFor(() => expect(scroller.scrollTop).toBe(900));
+    scroller.scrollTop = 0; // reading history
+    height.mockReturnValue(1000);
     await user.type(screen.getByRole("textbox", { name: "Message" }), "Next{Enter}");
     expect(await screen.findByText("Next")).toBeInTheDocument();
-    await waitFor(() => expect(scroll.mock.calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(scroller.scrollTop).toBe(1000));
+  });
+
+  it("stays at the bottom when sizes change (photos loading, keyboard opening)", async () => {
+    let resized = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+    onTestFinished(() => height.mockRestore());
+    open();
+    const scroller = await screen.findByTestId("messages-scroller");
+    await waitFor(() => expect(scroller.scrollTop).toBe(900));
+    height.mockReturnValue(1200);
+    act(() => resized());
+    expect(scroller.scrollTop).toBe(1200);
+  });
+
+  it("on phones, Enter adds a line and only the Send button sends", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)" }));
+    const api = open({ "POST Chat Message": (d: Record<string, unknown>) => data(msg("m4", ME, d.text as string, `${TODAY} 11:00:00`)) });
+    const box = await screen.findByRole("textbox", { name: "Message" });
+    await user.type(box, "One{Enter}Two");
+    expect(box).toHaveValue("One\nTwo");
+    expect(api.callsTo("POST Chat Message")).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(api.callsTo("POST Chat Message")[0]?.data).toEqual({ chat: CHAT.name, text: "One\nTwo" }));
+  });
+
+  it("opening and sending cost one request each: nothing else is refetched", async () => {
+    const user = userEvent.setup();
+    const api = open({ "POST Chat Message": (d: Record<string, unknown>) => data(msg("m4", ME, d.text as string, `${TODAY} 11:00:00`)) });
+    await waitFor(() => expect(api.callsTo(`${M}mark_chat_read`)).toHaveLength(1));
+    await user.type(await screen.findByRole("textbox", { name: "Message" }), "Quick one{Enter}");
+    expect(await screen.findByText("Quick one")).toBeInTheDocument();
+    expect(api.callsTo(`GET Chat/${CHAT.name}`)).toHaveLength(0); // taken from the Chats list
+    for (const call of ["GET Chat", "GET Chat Message", "pyaarepets.api.profile.get_account"]) {
+      expect(api.callsTo(call), call).toHaveLength(1);
+    }
   });
 
   it("keeps the text and shows why when sending fails", async () => {
@@ -150,7 +197,7 @@ describe("Chat", () => {
     expect(within(screen.getByRole("list", { name: "Messages" })).queryByText("Hello")).not.toBeInTheDocument();
   });
 
-  it("uploads a photo privately, then sends it; refuses photos over 10 MB", async () => {
+  it("uploads a photo privately, then sends it; refuses photos over 5 MB", async () => {
     const user = userEvent.setup();
     const api = open({
       upload_file: () => ok({ name: "F-1", file_url: "/private/files/coat.png" }),
@@ -161,19 +208,27 @@ describe("Chat", () => {
     await waitFor(() => expect(api.callsTo("POST Chat Message")[0]?.data).toEqual({ chat: CHAT.name, image: "/private/files/coat.png" }));
     expect(api.callsTo("upload_file")).toHaveLength(1);
     const big = new File(["x"], "big.png", { type: "image/png" });
-    Object.defineProperty(big, "size", { value: 11 * 1024 * 1024 });
+    Object.defineProperty(big, "size", { value: 6 * 1024 * 1024 });
     await user.upload(input, big);
-    expect(await screen.findByText("Photos can be up to 10 MB.")).toBeInTheDocument();
+    expect(await screen.findByText("Photos can be up to 5 MB.")).toBeInTheDocument();
     expect(api.callsTo("upload_file")).toHaveLength(1);
   });
 
-  it("loads earlier messages when there are more", async () => {
+  it("loads only the earlier page, before the oldest message shown, until there are no more", async () => {
     const user = userEvent.setup();
     const page = Array.from({ length: 30 }, (_, i) => msg(`p${i}`, BIZ, `Message ${i}`, `${TODAY} 09:${String(59 - i).padStart(2, "0")}:00`));
-    const api = open({}, page);
+    const earlier = [msg("e1", ME, "Earlier one", `${YESTERDAY} 08:00:00`)];
+    const api = open({
+      "GET Chat Message": (d: Record<string, unknown>) => data(String(d.filters).includes("creation") ? earlier : page),
+    });
     await user.click(await screen.findByRole("button", { name: "Load earlier messages" }));
-    await waitFor(() => expect(api.callsTo("GET Chat Message").at(-1)?.data.limit).toBe("60"));
-    expect(screen.getByText("Message 0")).toBeInTheDocument();
+    expect(await screen.findByText("Earlier one")).toBeInTheDocument();
+    const query = api.callsTo("GET Chat Message").at(-1)!.data;
+    expect(JSON.parse(query.filters as string)).toEqual([["chat", "=", CHAT.name], ["creation", "<", `${TODAY} 09:30:00`]]);
+    expect(query.limit).toBe("30");
+    expect(screen.getByText("Message 29")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load earlier messages" })).not.toBeInTheDocument();
+    expect(api.callsTo("GET Chat Message")).toHaveLength(2);
   });
 
   it("opens from Message on a provider's page", async () => {
@@ -198,9 +253,9 @@ describe("New message alerts", () => {
   function start(route: string) {
     const live = fakeSocket();
     const api = signedInParent({
-      "GET Chat": () => data([CHAT]),
-      [`GET Chat/${CHAT.name}`]: () => data({ ...CHAT, parent_unread: 0 }),
-      "GET Chat Message": () => data(MESSAGES),
+      "GET Chat": () => data([{ ...CHAT, parent_unread: 0 }]),
+      "GET Chat Message": () => data([EVENT, ...MESSAGES]),
+      [`${M}mark_chat_read`]: () => ok(null),
       "pyaarepets.api.pets.get_home": () => ok({ pets: [], reminders: [], records: [] }),
     });
     renderWithProviders(
@@ -212,18 +267,27 @@ describe("New message alerts", () => {
     return { live, api };
   }
 
-  it("shows a banner that opens the chat and refreshes the chat list", async () => {
+  it("shows a banner that opens the chat, and updates the list and badge without a request", async () => {
     const user = userEvent.setup();
     const { live, api } = start("/chats");
-    await screen.findByRole("list", { name: "Chats" });
+    const list = await screen.findByRole("list", { name: "Chats" });
     await waitFor(() => expect(live.count(CHAT_EVENT)).toBe(1));
-    const before = api.callsTo("GET Chat").length;
     act(() => live.push(CHAT_EVENT, EVENT));
     const banner = await screen.findByRole("button", { name: /New message from Paws & Claws Grooming/ });
     expect(banner).toHaveTextContent("Your slot is confirmed");
-    await waitFor(() => expect(api.callsTo("GET Chat").length).toBeGreaterThan(before));
+    expect(within(list).getByRole("link")).toHaveTextContent("Your slot is confirmed");
+    expect(within(list).getByLabelText("1 unread")).toBeInTheDocument();
+    expect(api.callsTo("GET Chat")).toHaveLength(1);
     await user.click(banner);
-    expect(await screen.findByRole("list", { name: "Messages" })).toBeInTheDocument();
+    expect(await screen.findByText("Your slot is confirmed", { selector: "p" })).toBeInTheDocument();
+  });
+
+  it("loads the list once when a message starts a chat it doesn't have yet", async () => {
+    const { live, api } = start("/chats");
+    await screen.findByRole("list", { name: "Chats" });
+    await waitFor(() => expect(live.count(CHAT_EVENT)).toBe(1));
+    act(() => live.push(CHAT_EVENT, { ...EVENT, chat: "CHAT-NEW" }));
+    await waitFor(() => expect(api.callsTo("GET Chat")).toHaveLength(2));
   });
 
   it("stays quiet for my own messages and for the chat that is open", async () => {

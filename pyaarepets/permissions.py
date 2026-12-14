@@ -127,7 +127,8 @@ def chat_query_conditions(user=None, doctype=None):
 	user = user or frappe.session.user
 	if _has_any_role(user, ADMIN_ROLES):
 		return ""
-	return f"`tabChat`.`name` in {_my_chats_sql(user)}"
+	user = frappe.db.escape(user)
+	return f"(`tabChat`.`parent_user` = {user} or `tabChat`.`provider_user` = {user})"
 
 
 def chat_message_has_permission(doc, ptype=None, user=None):

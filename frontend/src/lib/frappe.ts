@@ -33,25 +33,31 @@ export function useGetMethod<T>(method: string, params?: Record<string, unknown>
   return { ...res, data: res.data?.message };
 }
 
-/** POST a whitelisted method; `call()` resolves with Frappe's `message`, then cached data refreshes. */
-export function usePostMethod<T>(method: string) {
+/**
+ * POST a whitelisted method; `call()` resolves with Frappe's `message`, then cached data refreshes
+ * (`revalidate: false` skips that when the caller updates the cache itself).
+ */
+export function usePostMethod<T>(method: string, { revalidate: refresh = true } = {}) {
   const post = useFrappePostCall<{ message: T }>(method);
   const revalidate = useRevalidate();
   const { call: rawCall } = post;
   const call = useCallback(
     async (params: Record<string, unknown>) => {
       const { message } = await rawCall(params);
-      revalidate();
+      if (refresh) revalidate();
       return message;
     },
-    [rawCall, revalidate],
+    [rawCall, revalidate, refresh],
   );
   return { ...post, call };
 }
 
+/** The cache key of a useDocList list, to update it in place with SWR's `mutate`. */
+export const docListKey = (doctype: string, args?: object) => `doc:${doctype}?${JSON.stringify(args ?? {})}`;
+
 /** List documents through Frappe's REST API (permission-checked on the server). */
 export function useDocList<T>(doctype: string, args?: GetDocListArgs<T>, enabled = true) {
-  const key = enabled ? `doc:${doctype}?${JSON.stringify(args ?? {})}` : null;
+  const key = enabled ? docListKey(doctype, args) : null;
   return useFrappeGetDocList<T>(doctype, args, key, SWR_OPTIONS);
 }
 
@@ -60,8 +66,17 @@ export function useDoc<T>(doctype: string, name?: string | null) {
   return useFrappeGetDoc<T>(doctype, name ?? undefined, name ? `doc:${doctype}/${name}` : null, SWR_OPTIONS);
 }
 
-/** Create, update and delete through Frappe's REST API; cached data refreshes after each change. */
-export function useDocActions<T>(doctype: string) {
+/** Fetch a list on demand (e.g. the next page), without caching it. */
+export function useLoadDocList<T>(doctype: string) {
+  const ctx = useContext(FrappeContext);
+  return useCallback((args: GetDocListArgs<T>) => ctx!.db.getDocList<T, T>(doctype, args), [ctx, doctype]);
+}
+
+/**
+ * Create, update and delete through Frappe's REST API; cached data refreshes after each change
+ * (`revalidate: false` skips that when the caller updates the cache itself).
+ */
+export function useDocActions<T>(doctype: string, { revalidate: refresh = true } = {}) {
   const { createDoc, loading: creating, error: createError } = useFrappeCreateDoc<T>();
   const { updateDoc, loading: updating, error: updateError } = useFrappeUpdateDoc<T>();
   const { deleteDoc, loading: deleting, error: deleteError } = useFrappeDeleteDoc();
@@ -69,10 +84,10 @@ export function useDocActions<T>(doctype: string) {
   const after = useCallback(
     async <R,>(work: Promise<R>) => {
       const result = await work;
-      revalidate();
+      if (refresh) revalidate();
       return result;
     },
-    [revalidate],
+    [revalidate, refresh],
   );
   return {
     create: useCallback((doc: Partial<T>) => after(createDoc(doctype, doc as T)), [after, createDoc, doctype]),
@@ -121,16 +136,6 @@ export function useRealtime<T>(event: string, handler: (data: T) => void) {
     socket.on(event, listener);
     return () => void socket.off(event, listener);
   }, [socket, event]);
-}
-
-/** Refresh cached REST lists and documents of these doctypes (e.g. after a realtime update). */
-export function useRefreshDocs(...doctypes: string[]) {
-  const { mutate } = useSWRConfig();
-  const names = doctypes.join("\n");
-  return useCallback(() => {
-    const prefixes = names.split("\n").flatMap((d) => [`doc:${d}?`, `doc:${d}/`]);
-    void mutate((key) => typeof key === "string" && prefixes.some((p) => key.startsWith(p)));
-  }, [mutate, names]);
 }
 
 /** Frappe's built-in auth (email/password login, logout) from the FrappeProvider. */

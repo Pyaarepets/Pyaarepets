@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 
 TEXT_LENGTH = 2000
+MAX_PHOTO_MB = 5
 IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "gif")
 
 
@@ -36,15 +37,18 @@ class ChatMessage(Document):
 			self.validate_image()
 
 	def validate_image(self):
-		"""Only a JPG, PNG or GIF the sender just uploaded (Frappe then attaches it to this message)."""
+		"""Only a JPG, PNG or GIF up to 5 MB that the sender just uploaded (Frappe then attaches it to this message)."""
 		if self.image.rsplit(".", 1)[-1].lower() not in IMAGE_EXTENSIONS:
 			frappe.throw(_("Add a JPG, PNG or GIF photo."), title=_("Not a photo"))
-		uploaded = frappe.db.exists(
+		size = frappe.db.get_value(
 			"File",
 			{"file_url": self.image, "owner": self.sender, "attached_to_doctype": ("is", "not set")},
+			"file_size",
 		)
-		if not uploaded:
+		if size is None:
 			frappe.throw(_("Upload the photo again."))
+		if size > MAX_PHOTO_MB * 1024 * 1024:
+			frappe.throw(_("Photos can be up to {0} MB.").format(MAX_PHOTO_MB))
 
 	def after_insert(self):
 		"""Update the chat and push the message to both participants' open apps."""

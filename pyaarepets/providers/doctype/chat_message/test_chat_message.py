@@ -76,6 +76,12 @@ class IntegrationTestChatMessage(IntegrationTestCase):
 		frappe.set_user(make_pet_parent())
 		self.assertFalse(file.has_permission("read"))
 
+	def test_photo_up_to_5_mb(self):
+		big = self.upload()
+		big.db_set("file_size", 5 * 1024 * 1024 + 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "up to 5 MB"):
+			self.send(image=big.file_url)
+
 	def test_photo_must_be_the_senders_own_new_image(self):
 		with self.assertRaises(frappe.ValidationError):
 			self.send(image=self.upload("notes.txt", b"text").file_url)

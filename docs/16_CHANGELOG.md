@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-14 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,12 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Changed (FEAT-019 follow-up, 2026-12-14)
+
+- Chat is faster and lighter: opening a chat, sending and receiving now cost one request or none (messages, unread counts and the Chats list update in place instead of reloading everything); earlier messages load one page at a time; photos are shrunk in the browser (max 1600 px JPEG) before upload; only signed-in people open a live connection.
+- Photos in chat can be up to **5 MB** (was 10 MB), checked in the app and on the server.
+- Phones: a conversation fills the screen (no bottom tabs), always opens at the newest message and stays there as photos load or the keyboard opens; Enter adds a line and the Send button sends; the message box uses 16 px text so iPhones don't zoom in.
 
 #### Added (FEAT-019, 2026-12-13)
 

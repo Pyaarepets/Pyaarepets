@@ -1,6 +1,8 @@
 // Chat between a Pet Parent and a business: chats and messages over REST, new messages pushed over Frappe's socket.
-import { useFrappeAuth } from "frappe-react-sdk";
-import { useDoc, useDocActions, useDocList, usePostMethod } from "@/lib/frappe";
+// New, sent and read messages update the cached lists in place, so they cost no extra request.
+import { useMemo } from "react";
+import { useFrappeAuth, useSWRConfig } from "frappe-react-sdk";
+import { docListKey, useDoc, useDocActions, useDocList, useLoadDocList, usePostMethod } from "@/lib/frappe";
 
 export type Chat = {
   name: string;
@@ -30,7 +32,7 @@ export type ChatEvent = ChatMessage & { sender_name: string };
 
 export const CHAT_EVENT = "chat_message";
 export const PAGE_SIZE = 30;
-export const MAX_PHOTO_MB = 10;
+export const MAX_PHOTO_MB = 5;
 export const PHOTO_TYPES = "image/jpeg,image/png,image/gif";
 
 const CHAT_FIELDS: (keyof Chat)[] = [
@@ -48,39 +50,86 @@ const CHAT_FIELDS: (keyof Chat)[] = [
 ];
 const MESSAGE_FIELDS: (keyof ChatMessage)[] = ["name", "chat", "sender", "text", "image", "creation"];
 
+const CHATS_ARGS = {
+  fields: CHAT_FIELDS,
+  orderBy: { field: "last_message_on" as const, order: "desc" as const },
+  limit: 100,
+};
+/** The newest page of a chat's messages, newest first; `before` gives the page before that time. */
+const messagesArgs = (chat: string, before?: string) => ({
+  fields: MESSAGE_FIELDS,
+  filters: before
+    ? [["chat", "=", chat] as ["chat", "=", string], ["creation", "<", before] as ["creation", "<", string]]
+    : [["chat", "=", chat] as ["chat", "=", string]],
+  orderBy: { field: "creation" as const, order: "desc" as const },
+  limit: PAGE_SIZE,
+});
+
 const M = "pyaarepets.api.chat.";
 export const CHAT_METHODS = { start: `${M}start_chat`, markRead: `${M}mark_chat_read` } as const;
 
+const isParent = (chat: Chat, me: string | null | undefined) => chat.parent_user === me;
+const unreadField = (chat: Chat, me: string | null | undefined) =>
+  isParent(chat, me) ? "parent_unread" : "provider_unread";
+
 /** The other person's name and my unread count, seen from `me`'s side of the chat. */
 export function myView(chat: Chat, me: string | null | undefined) {
-  const isParent = chat.parent_user === me;
-  return {
-    title: isParent ? chat.provider_name : chat.parent_name,
-    unread: isParent ? chat.parent_unread : chat.provider_unread,
-  };
+  return { title: isParent(chat, me) ? chat.provider_name : chat.parent_name, unread: chat[unreadField(chat, me)] };
 }
 
-export const useChats = (enabled = true) =>
-  useDocList<Chat>(
-    "Chat",
-    { fields: CHAT_FIELDS, orderBy: { field: "last_message_on", order: "desc" }, limit: 100 },
-    enabled,
-  );
+export const useChats = (enabled = true) => useDocList<Chat>("Chat", CHATS_ARGS, enabled);
 export const useChat = (name?: string) => useDoc<Chat>("Chat", name);
-/** The newest `limit` messages, newest first. */
-export const useMessages = (chat: string | undefined, limit: number) =>
-  useDocList<ChatMessage>(
-    "Chat Message",
-    { fields: MESSAGE_FIELDS, filters: [["chat", "=", chat ?? ""]], orderBy: { field: "creation", order: "desc" }, limit },
-    !!chat,
-  );
-export const useSendMessage = () => useDocActions<ChatMessage>("Chat Message");
+export const useMessages = (chat: string) => useDocList<ChatMessage>("Chat Message", messagesArgs(chat), !!chat);
+/** Loads the page of messages sent before `before`. */
+export function useLoadOlderMessages() {
+  const load = useLoadDocList<ChatMessage>("Chat Message");
+  return (chat: string, before: string) => load(messagesArgs(chat, before));
+}
+export const useSendMessage = () => useDocActions<ChatMessage>("Chat Message", { revalidate: false });
 export const useStartChat = () => usePostMethod<string>(CHAT_METHODS.start);
-export const useMarkChatRead = () => usePostMethod<null>(CHAT_METHODS.markRead);
+export const useMarkChatRead = () => usePostMethod<null>(CHAT_METHODS.markRead, { revalidate: false });
 
 /** Unread messages across my chats (the badge on the Chats tab). */
 export function useUnreadChats() {
   const { currentUser } = useFrappeAuth();
   const { data } = useChats(!!currentUser);
   return (data ?? []).reduce((total, chat) => total + myView(chat, currentUser).unread, 0);
+}
+
+/** Put a sent or received message into the cached chat and list, and clear my unread count, without refetching. */
+export function useChatCache() {
+  const { mutate, cache } = useSWRConfig();
+  const { currentUser: me } = useFrappeAuth();
+  return useMemo(() => {
+    const chatsKey = docListKey("Chat", CHATS_ARGS);
+    const updateChats = (update: (chats: Chat[]) => Chat[]) =>
+      void mutate(chatsKey, (chats?: Chat[]) => chats && update(chats), { revalidate: false });
+    return {
+      addMessage(message: ChatMessage) {
+        const { name, chat, sender, text, image, creation } = message;
+        const saved = { name, chat, sender, text, image, creation };
+        void mutate(
+          docListKey("Chat Message", messagesArgs(chat)),
+          (list?: ChatMessage[]) => (list && !list.some((m) => m.name === name) ? [saved, ...list] : list),
+          { revalidate: false },
+        );
+        const chats = (cache.get(chatsKey)?.data as Chat[] | undefined) ?? [];
+        const known = chats.find((c) => c.name === chat);
+        if (!known) return void mutate(chatsKey); // a new chat: load the list once
+        if (known.last_message_on && known.last_message_on >= creation) return; // already counted
+        const field = unreadField(known, me);
+        const updated = {
+          ...known,
+          last_message: text ?? "Photo",
+          last_sender: sender,
+          last_message_on: creation,
+          [field]: sender === me ? known[field] : known[field] + 1,
+        };
+        updateChats((list) => [updated, ...list.filter((c) => c.name !== chat)]);
+      },
+      setRead(chat: string) {
+        updateChats((list) => list.map((c) => (c.name === chat ? { ...c, [unreadField(c, me)]: 0 } : c)));
+      },
+    };
+  }, [mutate, cache, me]);
 }

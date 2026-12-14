@@ -39,6 +39,8 @@ export function AppShell({
     (account.is_provider && pathname.startsWith("/business")) || !account.is_pet_parent
       ? BUSINESS_NAV
       : PARENT_NAV;
+  // A conversation fills the screen on phones, like other chat apps: no bottom tabs.
+  const fullScreen = /^\/chats\/./.test(pathname);
   const link = (item: NavItem, compact: boolean) => (
     <NavLink
       key={item.to}
@@ -80,13 +82,15 @@ export function AppShell({
           {nav.map((item) => link(item, false))}
         </nav>
       </aside>
-      <div className="pb-24 md:pb-10">{children}</div>
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-      >
-        {nav.map((item) => link(item, true))}
-      </nav>
+      <div className={fullScreen ? undefined : "pb-24 md:pb-10"}>{children}</div>
+      {!fullScreen && (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        >
+          {nav.map((item) => link(item, true))}
+        </nav>
+      )}
     </div>
   );
 }

@@ -2,25 +2,26 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useFrappeAuth } from "frappe-react-sdk";
 import { Icon } from "@/components/Icon";
-import { CHAT_EVENT, type ChatEvent } from "@/features/chat/api";
-import { useRealtime, useRefreshDocs } from "@/lib/frappe";
+import { CHAT_EVENT, useChatCache, type ChatEvent } from "@/features/chat/api";
+import { useRealtime } from "@/lib/frappe";
 
 const SHOW_MS = 6000;
 
 /**
- * New messages from the other person: refresh chats, then show a banner in the app, plus a system
- * notification while the tab is in the background (title only: message text stays inside the app).
+ * Every pushed message goes into the cached chats (no request). One from the other person also shows a
+ * banner in the app, plus a system notification while the tab is in the background (title only: the
+ * message text stays inside the app).
  */
 export function ChatAlerts() {
   const { currentUser } = useFrappeAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const refresh = useRefreshDocs("Chat", "Chat Message");
+  const cache = useChatCache();
   const [alert, setAlert] = useState<ChatEvent | null>(null);
 
   useRealtime<ChatEvent>(CHAT_EVENT, (message) => {
+    cache.addMessage(message);
     if (message.sender === currentUser) return;
-    refresh();
     const link = `/chats/${message.chat}`;
     if (document.hidden && "Notification" in window && Notification.permission === "granted") {
       const notification = new Notification(`New message from ${message.sender_name}`, { tag: message.chat });

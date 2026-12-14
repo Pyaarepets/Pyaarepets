@@ -52,7 +52,7 @@ function ChatRow({ chat, me }: { chat: Chat; me: string | null | undefined }) {
     ? `${chat.last_sender === me ? "You: " : ""}${chat.last_message}`
     : "No messages yet";
   return (
-    <li>
+    <li className="[contain-intrinsic-size:auto_4.5rem] [content-visibility:auto]">
       <Link to={`/chats/${chat.name}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-sunken">
         <Avatar name={title} />
         <span className="min-w-0 flex-1">
