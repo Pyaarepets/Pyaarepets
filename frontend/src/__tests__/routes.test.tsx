@@ -11,7 +11,7 @@ describe("routes served by Frappe at pyaarepets.com", () => {
   it("terms page shows the founder-supplied Terms & Conditions in full", () => {
     at("/terms");
     expect(screen.getByRole("heading", { level: 1, name: "Terms & Conditions" })).toBeInTheDocument();
-    expect(screen.getByText("Effective date: 29 November 2026")).toBeInTheDocument();
+    expect(screen.getByText("Effective date: 14 December 2026")).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toHaveLength(TERMS_SECTIONS.length + 1);
     expect(headings[0]).toBe("1. About PyaarePets");

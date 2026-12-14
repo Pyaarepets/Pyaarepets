@@ -144,7 +144,7 @@ The site's VAPID key pair: `vapid_public_key` (Data) and `vapid_private_key` (Pa
 
 ### Chat Message (Providers)
 
-`chat` (set once), `sender` (the logged-in user, set by the server), `text` (up to 2000 characters, trimmed) and/or `image` (Attach Image: a JPG/PNG/GIF of at most 5 MB that the sender just uploaded, private; Frappe attaches it to the message so only the two participants can open it). Text or photo is required. Messages can't be edited or deleted by users. After insert: updates the chat summary, notifies the receiver in the bell on their first unread message, sends a Web Push alert to each of the receiver's browsers ("New message from …", no message text), and pushes the message to both users over Frappe realtime (`chat_message`, `after_commit`). Index on (`chat`, `creation`).
+`chat` (set once), `sender` (the logged-in user, set by the server), `text` (up to 2000 characters, trimmed) and/or `image` (Attach Image: a JPG/PNG/GIF of at most 5 MB that the sender just uploaded, private; Frappe attaches it to the message so only the two participants can open it). Text or photo is required. Messages can't be edited or deleted by users. After insert: updates the chat summary, notifies the receiver in the bell on their first unread message, sends a Web Push alert to each of the receiver's browsers ("New message from …" with the message, first 140 characters, or "Photo"), and pushes the message to both users over Frappe realtime (`chat_message`, `after_commit`). Index on (`chat`, `creation`).
 
 ## 6. DocType Entry Template
 

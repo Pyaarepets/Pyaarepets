@@ -25,8 +25,8 @@ No application has been released. Versioning starts at the first release (TBD).
 #### Added (FEAT-019, read ticks and phone alerts, 2026-12-14)
 
 - **Read ticks** on your own chat messages: grey ✓ when sent, teal ✓✓ once the other person has opened the chat, updated live.
-- **Phone alerts** with standard Web Push (no Firebase): after "Turn on notifications", a new message alerts the phone or computer even when PyaarePets is closed ("New message from …"; tap to open the chat). One alert per chat, replaced by the newest; nothing while the app is open (the in-app banner shows instead). iPhones need PyaarePets added to the Home Screen. Logging out stops alerts on that device.
-- Terms, Privacy and Personal Information: "If a chat is reported, our team may read it to review the report."
+- **Phone alerts** with standard Web Push (no Firebase): after "Turn on notifications", a new message alerts the phone or computer even when PyaarePets is closed ("New message from …" with the message; tap to open the chat). One alert per chat, replaced by the newest; nothing while the app is open (the in-app banner shows instead). iPhones need PyaarePets added to the Home Screen. Logging out stops alerts on that device.
+- Terms, Privacy and Personal Information: "If a chat is reported, our team may read it to review the report." Effective date now 14 December 2026.
 
 #### Added (FEAT-019, report and block, 2026-12-14)
 

@@ -87,12 +87,13 @@ class Chat(Document):
 		return self.parent_user if side == PARENT else self.provider_user
 
 	def record_message(self, message) -> None:
-		"""Update the list preview and the receiver's unread count; notify them on their first unread message."""
+		"""Update the list preview and the receiver's unread count; alert their phones, and the bell on their first unread message."""
 		other = PROVIDER if self.side_of(message.sender) == PARENT else PARENT
 		unread = self.get(f"{other}_unread") or 0
+		preview = (message.text or _("Photo"))[:PREVIEW_LENGTH]
 		self.db_set(
 			{
-				"last_message": (message.text or _("Photo"))[:PREVIEW_LENGTH],
+				"last_message": preview,
 				"last_sender": message.sender,
 				"last_message_on": message.creation,
 				f"{other}_unread": unread + 1,
@@ -102,8 +103,7 @@ class Chat(Document):
 		subject, link = _("New message from {0}").format(sender), f"/chats/{self.name}"
 		if not unread:
 			notify(self.user_of(other), subject, self, link)
-		# Like the bell, the phone alert leaves out the message text (it may hold pet health details).
-		push.push(self.user_of(other), subject, _("Tap to open the chat."), link, self.name)
+		push.push(self.user_of(other), subject, preview, link, self.name)
 
 	def report(self, user: str, reason: str, note: str | None) -> None:
 		"""Block the chat for both sides at once (only an admin can unblock it) and alert the admins."""

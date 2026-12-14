@@ -1,7 +1,7 @@
 // Terms & Conditions text supplied by the founder on 2026-11-29 (published verbatim, structured for rendering).
 // Any wording change must be confirmed by the founder first (CLAUDE.md change-control rule).
 
-export const TERMS_EFFECTIVE_DATE = "29 November 2026";
+export const TERMS_EFFECTIVE_DATE = "14 December 2026";
 
 export type TermsBlock = { p: string } | { ul: string[] };
 export type TermsSection = { title: string; blocks: TermsBlock[] };

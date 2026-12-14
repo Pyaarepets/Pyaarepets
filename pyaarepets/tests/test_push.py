@@ -69,7 +69,7 @@ class TestPush(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			frappe.get_doc("Push Subscription", mine["name"]).check_permission("read")
 
-	def test_a_new_message_alerts_the_receivers_browsers_without_its_text(self):
+	def test_every_new_message_alerts_the_receivers_browsers_with_its_text(self):
 		frappe.set_user(self.provider_user)
 		subscribe()
 		subscribe("https://updates.push.services.mozilla.com/wpush/v2/laptop")
@@ -82,15 +82,14 @@ class TestPush(IntegrationTestCase):
 			json.loads(payload),
 			{
 				"title": "New message from Asha Patel",
-				"body": "Tap to open the chat.",
+				"body": "My dog has a skin rash",
 				"url": f"/chats/{self.chat}",
 				"tag": self.chat,
 			},
 		)
 		self.assertEqual(webpush.call_args.kwargs["vapid_claims"]["sub"], "mailto:pyaarepetsweb@gmail.com")
-		self.assertEqual(
-			self.send("Second message").call_count, 2
-		)  # every message, not only the first unread
+		self.assertEqual(self.send("x" * 200).call_count, 2)  # every message, not only the first unread
+		self.assertEqual(json.loads(self.send("x" * 200).call_args.args[1])["body"], "x" * 140)
 
 	def test_nothing_is_sent_to_users_without_a_browser_subscribed(self):
 		subscribe()  # the sender's own browser

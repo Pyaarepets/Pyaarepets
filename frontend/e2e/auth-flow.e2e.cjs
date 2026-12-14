@@ -293,7 +293,7 @@ async function shot(page, name) {
         self.shown = [];
         Object.defineProperty(self.registration, "showNotification", { value: async (title, options) => void self.shown.push({ title, ...options }) });
       });
-      const alert = { title: "New message from Paws & Claws", body: "Tap to open the chat.", url: "/chats/CHAT-1", tag: "CHAT-1" };
+      const alert = { title: "New message from Paws & Claws", body: "Is 5 pm free?", url: "/chats/CHAT-1", tag: "CHAT-1" };
       const deliver = (session) =>
         session.send("ServiceWorker.deliverPushMessage", { origin: new URL(BASE).origin, registrationId, data: JSON.stringify(alert) });
       await deliver(cdp);
