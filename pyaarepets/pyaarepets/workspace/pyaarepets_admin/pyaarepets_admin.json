@@ -1,0 +1,157 @@
+{
+ "charts": [
+  {
+   "chart_name": "Pets by Type",
+   "label": "Pets by Type"
+  }
+ ],
+ "content": "[{\"id\": \"pp00000001\", \"type\": \"header\", \"data\": {\"text\": \"\\u003cspan class=\\\"h4\\\"\\u003e\\u003cb\\u003ePet Parents\\u003c/b\\u003e\\u003c/span\\u003e\", \"col\": 12}}, {\"id\": \"pp00000002\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Pet Parents Signed Up Today\", \"col\": 4}}, {\"id\": \"pp00000003\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Pet Parents\", \"col\": 4}}, {\"id\": \"pp00000004\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Pets\", \"col\": 4}}, {\"id\": \"pp00000005\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Pets by Type\", \"col\": 12}}, {\"id\": \"pp00000006\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pet Parents\", \"col\": 3}}, {\"id\": \"pp00000007\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pets\", \"col\": 3}}, {\"id\": \"pp00000008\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"pp00000009\", \"type\": \"header\", \"data\": {\"text\": \"\\u003cspan class=\\\"h4\\\"\\u003e\\u003cb\\u003eBusinesses\\u003c/b\\u003e\\u003c/span\\u003e\", \"col\": 12}}, {\"id\": \"pp00000010\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Businesses Joined Today\", \"col\": 4}}, {\"id\": \"pp00000011\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Businesses Awaiting Review\", \"col\": 4}}, {\"id\": \"pp00000012\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Businesses Needing More Info\", \"col\": 4}}, {\"id\": \"pp00000013\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Live Businesses\", \"col\": 4}}, {\"id\": \"pp00000014\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Suspended Businesses\", \"col\": 4}}, {\"id\": \"pp00000015\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Businesses\", \"col\": 4}}, {\"id\": \"pp00000016\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Businesses\", \"col\": 3}}, {\"id\": \"pp00000017\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"pp00000018\", \"type\": \"header\", \"data\": {\"text\": \"\\u003cspan class=\\\"h4\\\"\\u003e\\u003cb\\u003eEnquiries\\u003c/b\\u003e\\u003c/span\\u003e\", \"col\": 12}}, {\"id\": \"pp00000019\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Enquiries Today\", \"col\": 6}}, {\"id\": \"pp00000020\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Enquiries Awaiting Business Reply\", \"col\": 6}}, {\"id\": \"pp00000021\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Enquiries\", \"col\": 3}}, {\"id\": \"pp00000022\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"pp00000023\", \"type\": \"header\", \"data\": {\"text\": \"\\u003cspan class=\\\"h4\\\"\\u003e\\u003cb\\u003eHelp &amp; Support\\u003c/b\\u003e\\u003c/span\\u003e\", \"col\": 12}}, {\"id\": \"pp00000024\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Help Queries Today\", \"col\": 4}}, {\"id\": \"pp00000025\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Help Queries Pending\", \"col\": 4}}, {\"id\": \"pp00000026\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Listing Reports Open\", \"col\": 4}}, {\"id\": \"pp00000027\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Help queries\", \"col\": 3}}, {\"id\": \"pp00000028\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"pp00000029\", \"type\": \"header\", \"data\": {\"text\": \"\\u003cspan class=\\\"h4\\\"\\u003e\\u003cb\\u003eSafety &amp; Accounts\\u003c/b\\u003e\\u003c/span\\u003e\", \"col\": 12}}, {\"id\": \"pp00000030\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Reported Chats\", \"col\": 4}}, {\"id\": \"pp00000031\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Account Deletion Requests\", \"col\": 4}}, {\"id\": \"pp00000032\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Deactivated Accounts\", \"col\": 4}}, {\"id\": \"pp00000033\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Chats\", \"col\": 3}}, {\"id\": \"pp00000034\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Deletion requests\", \"col\": 3}}, {\"id\": \"pp00000035\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Users\", \"col\": 3}}, {\"id\": \"pp00000036\", \"type\": \"spacer\", \"data\": {\"col\": 12}}]",
+ "creation": "2026-12-16 02:12:09.384921",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "hide_custom": 0,
+ "icon": "chart-bar",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "PyaarePets Admin",
+ "link_type": "DocType",
+ "links": [],
+ "modified": "2026-12-16 02:17:27.349036",
+ "modified_by": "Administrator",
+ "module": "PyaarePets",
+ "name": "PyaarePets Admin",
+ "number_cards": [
+  {
+   "label": "Pet Parents Signed Up Today",
+   "number_card_name": "Pet Parents Signed Up Today"
+  },
+  {
+   "label": "Total Pet Parents",
+   "number_card_name": "Total Pet Parents"
+  },
+  {
+   "label": "Total Pets",
+   "number_card_name": "Total Pets"
+  },
+  {
+   "label": "Businesses Joined Today",
+   "number_card_name": "Businesses Joined Today"
+  },
+  {
+   "label": "Businesses Awaiting Review",
+   "number_card_name": "Businesses Awaiting Review"
+  },
+  {
+   "label": "Businesses Needing More Info",
+   "number_card_name": "Businesses Needing More Info"
+  },
+  {
+   "label": "Live Businesses",
+   "number_card_name": "Live Businesses"
+  },
+  {
+   "label": "Suspended Businesses",
+   "number_card_name": "Suspended Businesses"
+  },
+  {
+   "label": "Total Businesses",
+   "number_card_name": "Total Businesses"
+  },
+  {
+   "label": "Enquiries Today",
+   "number_card_name": "Enquiries Today"
+  },
+  {
+   "label": "Enquiries Awaiting Business Reply",
+   "number_card_name": "Enquiries Awaiting Business Reply"
+  },
+  {
+   "label": "Help Queries Today",
+   "number_card_name": "Help Queries Today"
+  },
+  {
+   "label": "Help Queries Pending",
+   "number_card_name": "Help Queries Pending"
+  },
+  {
+   "label": "Listing Reports Open",
+   "number_card_name": "Listing Reports Open"
+  },
+  {
+   "label": "Reported Chats",
+   "number_card_name": "Reported Chats"
+  },
+  {
+   "label": "Account Deletion Requests",
+   "number_card_name": "Account Deletion Requests"
+  },
+  {
+   "label": "Deactivated Accounts",
+   "number_card_name": "Deactivated Accounts"
+  }
+ ],
+ "owner": "Administrator",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 0.0,
+ "shortcuts": [
+  {
+   "doc_view": "List",
+   "label": "Pet Parents",
+   "link_to": "Pet Parent",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Pets",
+   "link_to": "Pet",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Businesses",
+   "link_to": "Service Provider",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Enquiries",
+   "link_to": "Service Enquiry",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Help queries",
+   "link_to": "Issue",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Chats",
+   "link_to": "Chat",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Deletion requests",
+   "link_to": "Personal Data Deletion Request",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Users",
+   "link_to": "User",
+   "type": "DocType"
+  }
+ ],
+ "standard": 1,
+ "title": "PyaarePets Admin",
+ "type": "Workspace"
+}

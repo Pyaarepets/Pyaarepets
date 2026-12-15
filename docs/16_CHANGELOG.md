@@ -22,6 +22,10 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Changed (FEAT-023, 2026-12-15)
+
+- **Admin dashboard in sections**: Desk → PyaarePets Admin is now a workspace with Pet Parents, Businesses, Enquiries, Help & Support and Safety & Accounts. New counts: businesses needing more info, live and suspended businesses, enquiries today, enquiries awaiting the business's reply, open listing reports. Help queries no longer include listing reports, and "pending" now also counts cases On Hold.
+
 #### Changed and fixed (BUG-002, 2026-12-15)
 
 - **Business details** (was the Listing tab) is now under Account; the business tab bar is Dashboard, Enquiries, Chats, Account.
