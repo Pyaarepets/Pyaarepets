@@ -1,29 +1,31 @@
 import type { ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { CountBadge } from "@/components/ui";
+import { isBusinessView } from "@/lib/account";
 import { cx } from "@/lib/cx";
 
-type NavItem = { to: string; label: string; icon: IconName; end?: boolean };
+/** `also`: other paths that belong to the tab (the Inbox covers chats and enquiries). */
+type NavItem = { to: string; label: string; icon: IconName; end?: boolean; also?: string[] };
 
 const PARENT_NAV: NavItem[] = [
   { to: "/home", label: "Home", icon: "home" },
   { to: "/pets", label: "Pets", icon: "paw" },
   { to: "/care", label: "Find care", icon: "search" },
-  { to: "/enquiries", label: "Enquiries", icon: "calendar" },
-  { to: "/chats", label: "Chats", icon: "chat" },
+  { to: "/chats", label: "Inbox", icon: "chat", also: ["/enquiries"] },
   { to: "/account", label: "Account", icon: "user" },
 ];
 
 const BUSINESS_NAV: NavItem[] = [
   { to: "/business", label: "Dashboard", icon: "store", end: true },
   { to: "/business/listing", label: "Listing", icon: "file" },
-  { to: "/business/enquiries", label: "Enquiries", icon: "calendar" },
-  { to: "/chats", label: "Chats", icon: "chat" },
+  { to: "/chats", label: "Inbox", icon: "chat", also: ["/business/enquiries"] },
   { to: "/account", label: "Account", icon: "user" },
 ];
+
+
 
 /** Signed-in layout: side rail on desktop, bottom tabs on phones. Businesses get their own tabs. `badges`: counts by tab path. */
 export function AppShell({
@@ -36,32 +38,26 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { pathname } = useLocation();
-  const nav =
-    (account.is_provider && pathname.startsWith("/business")) || !account.is_pet_parent
-      ? BUSINESS_NAV
-      : PARENT_NAV;
+  const nav = isBusinessView(account, pathname) ? BUSINESS_NAV : PARENT_NAV;
   // A conversation fills the screen on phones, like other chat apps: no bottom tabs.
   const fullScreen = /^\/chats\/./.test(pathname);
+  const isActive = (item: NavItem) =>
+    [item.to, ...(item.also ?? [])].some((path) => pathname === path || (!item.end && pathname.startsWith(`${path}/`)));
   const link = (item: NavItem, compact: boolean) => (
-    <NavLink
+    <Link
       key={item.to}
       to={item.to}
-      end={item.end}
-      className={({ isActive }) =>
-        cx(
-          "flex items-center rounded-xl font-semibold transition",
-          compact
-            ? "flex-1 flex-col gap-0.5 py-2 text-[11px]"
-            : "gap-3 px-3 py-2.5 text-[15px]",
-          isActive ? "text-brand-text" : "text-ink-muted hover:text-ink",
-          isActive && !compact && "bg-brand-tint",
-        )
+      aria-current={isActive(item) ? "page" : undefined}
+      className={
+        compact
+          ? cx("flex flex-1 flex-col items-center gap-1 pb-1.5 pt-2 text-xs font-semibold transition", isActive(item) ? "text-brand-text" : "text-ink/70 hover:text-ink")
+          : cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition", isActive(item) ? "bg-brand-tint text-brand-text" : "text-ink-muted hover:text-ink")
       }
     >
-      <span className="relative">
+      <span className={cx("relative", compact && "grid h-8 w-14 place-items-center rounded-full transition", compact && isActive(item) && "bg-brand-tint")}>
         <Icon name={item.icon} className={compact ? "h-6 w-6" : "h-5 w-5"} />
         {compact && (
-          <span className="absolute -right-3 -top-1.5">
+          <span className="absolute -top-1 right-1.5">
             <CountBadge count={badges[item.to] ?? 0} label="unread" />
           </span>
         )}
@@ -72,7 +68,7 @@ export function AppShell({
           <CountBadge count={badges[item.to] ?? 0} label="unread" />
         </span>
       )}
-    </NavLink>
+    </Link>
   );
 
   return (

@@ -299,6 +299,13 @@ export function Switch({
 }
 
 /** Segmented tabs (role="tablist"); the caller renders the selected panel. */
+const TAB_LIST = "flex gap-1 overflow-x-auto rounded-xl bg-sunken p-1";
+const tabClass = (active: boolean) =>
+  cx(
+    "flex h-9 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold transition",
+    active ? "bg-card text-ink shadow-card" : "text-ink-muted hover:text-ink",
+  );
+
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -311,7 +318,7 @@ export function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto rounded-xl bg-sunken p-1">
+    <div role="tablist" aria-label={label} className={TAB_LIST}>
       {tabs.map((t) => (
         <button
           key={t.value}
@@ -319,15 +326,26 @@ export function Tabs<T extends string>({
           role="tab"
           aria-selected={t.value === value}
           onClick={() => onChange(t.value)}
-          className={cx(
-            "h-9 min-w-fit flex-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold transition",
-            t.value === value ? "bg-card text-ink shadow-card" : "text-ink-muted hover:text-ink",
-          )}
+          className={tabClass(t.value === value)}
         >
           {t.label}
         </button>
       ))}
     </div>
+  );
+}
+
+/** A tab row where every tab is its own page (a link), with an optional count. */
+export function LinkTabs({ tabs, current, label }: { tabs: { value: string; label: string; to: string; count?: number; countLabel?: string }[]; current: string; label: string }) {
+  return (
+    <nav aria-label={label} className={TAB_LIST}>
+      {tabs.map((t) => (
+        <Link key={t.value} to={t.to} aria-current={t.value === current ? "page" : undefined} className={tabClass(t.value === current)}>
+          {t.label}
+          <CountBadge count={t.count ?? 0} label={t.countLabel ?? "new"} />
+        </Link>
+      ))}
+    </nav>
   );
 }
 

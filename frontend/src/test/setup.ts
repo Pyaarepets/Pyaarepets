@@ -5,6 +5,8 @@ import { server } from "./server";
 
 // Full page loads are asserted through this mock (jsdom cannot navigate).
 vi.mock("@/lib/navigation", () => ({ hardNavigate: vi.fn() }));
+// jsdom has no layout, so no scrolling.
+Element.prototype.scrollIntoView = () => undefined;
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {

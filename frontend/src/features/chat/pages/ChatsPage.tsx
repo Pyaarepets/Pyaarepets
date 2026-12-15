@@ -1,48 +1,45 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { PageBody, TopBar } from "@/components/AppShell";
+import { Link, useLocation } from "react-router-dom";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, CountBadge, EmptyState, Loading } from "@/components/ui";
 import { myView, useChats, useSavePush, type Chat } from "@/features/chat/api";
+import { InboxLayout } from "@/features/inbox/components/InboxLayout";
 import { useAccount } from "@/features/profile/api";
 import { cx } from "@/lib/cx";
 import { chatTime } from "@/lib/format";
+import { isBusinessView } from "@/lib/account";
 import { sessionUser } from "@/lib/frappe";
-import { usePageTitle } from "@/lib/usePageTitle";
 
-/** All my chats, latest first: other person, last message, time and unread count. */
+/** Inbox, Chats tab: all my chats, latest first: other person, last message, time and unread count. */
 export default function ChatsPage() {
-  usePageTitle("Chats");
+  const { pathname } = useLocation();
   const currentUser = sessionUser();
   const { data, error } = useChats();
   const { data: account } = useAccount(true);
 
   return (
-    <>
-      <TopBar title="Chats" />
-      <PageBody>
-        <NotificationPrompt />
-        <ErrorAlert error={error} />
-        {!data && !error && <Loading />}
-        {data && !data.length && (
-          <EmptyState icon="chat" title="No chats yet">
-            {account?.is_pet_parent
-              ? "Open a business in Find care and tap Message to start a chat."
-              : "Messages from pet parents will appear here."}
-          </EmptyState>
-        )}
-        {!!data?.length && (
-          <ul
-            aria-label="Chats"
-            className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card"
-          >
-            {data.map((chat) => (
-              <ChatRow key={chat.name} chat={chat} me={currentUser} />
-            ))}
-          </ul>
-        )}
-      </PageBody>
-    </>
+    <InboxLayout tab="chats" business={!!account && isBusinessView(account, pathname)}>
+      <NotificationPrompt />
+      <ErrorAlert error={error} />
+      {!data && !error && <Loading />}
+      {data && !data.length && (
+        <EmptyState icon="chat" title="No chats yet">
+          {account?.is_pet_parent
+            ? "Open a business in Find care and tap Message to start a chat."
+            : "Messages from pet parents will appear here."}
+        </EmptyState>
+      )}
+      {!!data?.length && (
+        <ul
+          aria-label="Chats"
+          className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card"
+        >
+          {data.map((chat) => (
+            <ChatRow key={chat.name} chat={chat} me={currentUser} />
+          ))}
+        </ul>
+      )}
+    </InboxLayout>
   );
 }
 

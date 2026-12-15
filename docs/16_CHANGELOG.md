@@ -22,6 +22,13 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Added and changed (FEAT-023, Inbox and age, 2026-12-15)
+
+- **Inbox**: Chats, Enquiries and Appointments are now one Inbox tab with a count on each; the Inbox badge counts unread messages plus enquiries waiting for you (a time to confirm, or a new enquiry to answer).
+- **Bottom tabs**: five for Pet Parents (Home, Pets, Find care, Inbox, Account), four for businesses; larger, with a highlighted pill on the current tab.
+- **Pet age** in years and months (e.g. "1 yr 4 months"); no birth date needed.
+- **Breeds**: 30 common dog and 9 cat breeds to choose from.
+
 #### Added and changed (FEAT-022, UX review round, 2026-12-15)
 
 - **Delete my account** on Account: type DELETE; the account is turned off and you're logged out straight away, you get an email to confirm, and our team then deletes your data. Admins see "Account Deletion Requests" and "Deactivated Accounts" on the dashboard.
