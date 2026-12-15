@@ -155,7 +155,7 @@ export default function TermsPage() {
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lift print:hidden"
+          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-page shadow-lift print:hidden"
         >
           <Icon name="up" className="h-4 w-4" /> Back to top
         </button>

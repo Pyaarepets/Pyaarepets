@@ -19,7 +19,6 @@ const PARENT_NAV: NavItem[] = [
 
 const BUSINESS_NAV: NavItem[] = [
   { to: "/business", label: "Dashboard", icon: "store", end: true },
-  { to: "/business/listing", label: "Listing", icon: "file" },
   { to: "/business/enquiries", label: "Enquiries", icon: "calendar" },
   { to: "/chats", label: "Chats", icon: "chat" },
   { to: "/account", label: "Account", icon: "user" },

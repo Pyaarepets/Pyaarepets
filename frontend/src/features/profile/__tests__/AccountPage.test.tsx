@@ -34,10 +34,11 @@ describe("signed-in routes", () => {
     signedInProvider({ "pyaarepets.api.care.list_categories": () => ok([]) }, null as unknown as string);
     renderWithProviders(<AppRoutes />, { route: "/home" });
     expect(await screen.findByRole("heading", { name: "List your business" })).toBeInTheDocument();
-    for (const name of ["Dashboard", "Listing", "Account"]) {
+    for (const name of ["Dashboard", "Enquiries", "Account"]) {
       expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     }
     expect(screen.queryByRole("link", { name: "Pets" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Listing" })).not.toBeInTheDocument();
   });
 });
 
@@ -112,6 +113,7 @@ describe("account", () => {
     signedInProvider();
     renderWithProviders(<AppRoutes />, { route: "/account" });
     expect(await screen.findByRole("link", { name: /Your business/ })).toHaveAttribute("href", "/business");
+    expect(screen.getByRole("link", { name: "Business details" })).toHaveAttribute("href", "/business/listing");
     expect(screen.queryByRole("switch", { name: "Reminder emails" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Profile and password" })).not.toBeInTheDocument();
   });

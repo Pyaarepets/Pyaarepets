@@ -21,6 +21,7 @@ describe("Help & support", () => {
     renderWithProviders(<AppRoutes />, { route: "/help" });
     expect(await screen.findByText("No cases yet.")).toBeInTheDocument();
     expect(screen.queryByText(/Grievance officer/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/card numbers/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(screen.getByLabelText("Subject")).toHaveAccessibleDescription("Add a short subject");
     await user.type(screen.getByLabelText("Subject"), "Provider not responding");

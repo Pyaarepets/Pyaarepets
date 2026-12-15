@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Defines the design system, branding, and UX rules for all PyaarePets interfaces |
 | **Current status** | Draft. **No brand assets or designs exist in the repository.** |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-15 |
 | **Dependencies** | [Product Vision](01_PRODUCT_VISION.md) personas, frontend decision in [Architecture](04_SYSTEM_ARCHITECTURE.md) |
 | **Owner** | TBD (Design) |
 
@@ -30,7 +30,7 @@ No logos, colour palette, typography, wireframes, or design files have been prov
 
 ### Design v3.1 tokens (FEAT-013)
 
-The web app uses the M1.1 v3.1 design tokens: teal brand `#0F766E` (deep `#0B4F4A`), amber accent `#F59E0B`, warm page `#FAF8F5`, ink `#16233A`, with a matching dark theme (system setting). Fonts: Figtree and Noto Sans Gujarati (bundled, SIL OFL). Tokens are CSS variables in `frontend/src/index.css`, mapped to Tailwind names in `tailwind.config.js` (`bg-brand`, `text-ink-muted`, `bg-card`, …). Sample photos from the design preview are **not** used (rights not cleared); pets show their own photo or an initial.
+The web app uses the M1.1 v3.1 design tokens: teal brand `#0F766E` (deep `#0B4F4A`), amber accent `#F59E0B`, warm page `#FAF8F5`, ink `#16233A`, with a matching dark theme (system setting). Fonts: Figtree and Noto Sans Gujarati (bundled, SIL OFL). Tokens are CSS variables in `frontend/src/index.css`, mapped to Tailwind names in `tailwind.config.js` (`bg-brand`, `text-ink-muted`, `bg-card`, …). `ink` is dark in light mode and light in dark mode: pair `bg-ink` with `text-page` (never `text-white`); dimming behind sheets and over photos uses `bg-scrim`, which stays dark in both themes. Sample photos from the design preview are **not** used (rights not cleared); pets show their own photo or an initial.
 
 ## 4. Interfaces
 

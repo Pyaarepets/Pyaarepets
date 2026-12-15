@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Alert, Button, Card, Note, SelectField, StatusPill, TextAreaField, TextField } from "@/components/ui";
+import { Alert, Button, Card, SelectField, StatusPill, TextAreaField, TextField } from "@/components/ui";
 import { SUPPORT_TOPICS, useCreateCase, useMyCases } from "@/features/support/api";
 import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -70,7 +70,6 @@ export default function HelpPage() {
             <SelectField label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)} options={SUPPORT_TOPICS} />
             <TextField label="Subject" value={subject} maxLength={140} onChange={(e) => setSubject(e.target.value)} error={errors.subject} />
             <TextAreaField label="Message" value={message} maxLength={5000} onChange={(e) => setMessage(e.target.value)} error={errors.message} />
-            <Note>Don't include passwords or full card numbers.</Note>
             <ErrorAlert error={create.error} />
             <Button type="submit" loading={create.loading}>
               Send

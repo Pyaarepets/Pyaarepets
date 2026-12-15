@@ -254,7 +254,7 @@ function ProfilePhoto({
         className="h-full w-full object-cover"
       />
       {count > 1 && (
-        <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-ink/70 px-2.5 py-1 text-xs font-semibold text-white">
+        <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-scrim/70 px-2.5 py-1 text-xs font-semibold text-white">
           <Icon name="image" className="h-3.5 w-3.5" /> {plural(count, "photo")}
         </span>
       )}

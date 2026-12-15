@@ -146,7 +146,7 @@ function Dashboard({ business }: { business: Business }) {
             <h2 className="font-semibold">Complete your listing</h2>
             <p className="mt-1 text-sm text-ink-muted">{todo.join(" · ")}</p>
             <Link to="/business/listing" className="mt-3 inline-block font-semibold text-brand-text">
-              Edit listing
+              Edit business details
             </Link>
           </Card>
         )}

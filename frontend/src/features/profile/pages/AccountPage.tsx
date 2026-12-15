@@ -58,6 +58,7 @@ export default function AccountPage() {
 
         <nav aria-label="Account links" className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
           {account.is_pet_parent && <Row to="/my-profile" icon="lock" title="Profile and password" />}
+          {account.business && <Row to="/business/listing" icon="file" title="Business details" />}
           <Row to="/notifications" icon="bell" title="Notifications" />
           <Row to="/help" icon="info" title="Help & support" />
           <Row to="/terms" icon="file" title="Terms & privacy" />

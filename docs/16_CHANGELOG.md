@@ -22,6 +22,12 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Changed and fixed (BUG-002, 2026-12-15)
+
+- **Business details** (was the Listing tab) is now under Account; the business tab bar is Dashboard, Enquiries, Chats, Account.
+- **Dark mode**: the Terms "Back to top" button, the photo-count badge and the dimmed background behind panels now read correctly.
+- **Help & support**: removed the "Don't include passwords or full card numbers." note.
+
 #### Fixed (BUG-001, 2026-12-15)
 
 - **Back arrow** at the top of a page now returns to the page you came from (as the browser's Back button does), e.g. from an enquiry opened in Notifications back to Notifications. Opened directly from a link, it still goes to the parent page. After saving a health record, Back no longer reopens the finished form.

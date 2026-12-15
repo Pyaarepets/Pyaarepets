@@ -26,7 +26,7 @@ export function Sheet({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-6">
-      <div aria-hidden="true" className="absolute inset-0 bg-ink/40" onClick={onClose} />
+      <div aria-hidden="true" className="absolute inset-0 bg-scrim/40" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
