@@ -39,6 +39,15 @@ class TestInstall(IntegrationTestCase):
 		install.after_migrate()  # migrate keeps services staff deleted
 		self.assertFalse(frappe.db.exists("Service", "Pet sitting visit"))
 
+	def test_install_adds_default_breeds_once(self):
+		install.add_default_breeds()
+		for species, breeds in install.DEFAULT_BREEDS.items():
+			for breed in breeds:
+				self.assertEqual(frappe.db.get_value("Breed", breed, "species"), species)
+		frappe.delete_doc("Breed", "Mixed breed cat")
+		install.after_migrate()  # migrate keeps breeds staff deleted
+		self.assertFalse(frappe.db.exists("Breed", "Mixed breed cat"))
+
 	def test_issue_types_seeded(self):
 		install.ensure_records()
 		install.ensure_records()  # idempotent

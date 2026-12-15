@@ -20,28 +20,38 @@ const MICROCHIP = /^[0-9A-Za-z]{9,15}$/;
 
 type Values = Pick<Pet, "pet_name" | "species" | "breed" | "sex" | "date_of_birth" | "microchip_id">;
 
-/** Whole years between `dob` and today, as a string for the input. */
-function ageFrom(dob: string | null) {
-  if (!dob) return "";
+type Age = { years: string; months: string };
+
+/** Whole years and months between `dob` and today, as strings for the inputs. */
+function ageFrom(dob: string | null): Age {
+  if (!dob) return { years: "", months: "" };
   const [y, m, d] = dob.split("-").map(Number);
   const now = new Date();
   const total = (now.getFullYear() - y) * 12 + now.getMonth() + 1 - m - (now.getDate() < d ? 1 : 0);
-  return String(Math.floor(total / 12));
+  return { years: String(Math.floor(total / 12)), months: String(total % 12) };
 }
 
-/** Approximate date of birth (YYYY-MM-DD) for an age in years. */
-function dobFromAge(years: number) {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - years);
-  return d.toLocaleDateString("en-CA");
+/** Approximate date of birth (YYYY-MM-DD) for an age; the day is kept inside the month (31 Mar − 1 month = 28/29 Feb). */
+function dobFromAge(years: number, months: number) {
+  const now = new Date();
+  const total = now.getFullYear() * 12 + now.getMonth() - years * 12 - months;
+  const year = Math.floor(total / 12);
+  const month = total % 12;
+  const day = Math.min(now.getDate(), new Date(year, month + 1, 0).getDate());
+  return new Date(year, month, day).toLocaleDateString("en-CA");
 }
+
+const wholeIn = (value: string, max: number) => {
+  const n = Number(value || 0);
+  return Number.isInteger(n) && n >= 0 && n <= max;
+};
 
 /** Add a pet (no `pet`, with an optional photo) or edit one. The server repeats every check. */
 export function PetForm({ pet, onSaved, onCancel }: { pet?: Pet; onSaved: (pet: Pet) => void; onCancel: () => void }) {
   const { create, update, loading, error } = usePetActions();
   const records = useRecordActions();
   const initialAge = useMemo(() => ageFrom(pet?.date_of_birth ?? null), [pet?.date_of_birth]);
-  const [age, setAge] = useState(initialAge);
+  const [age, setAge] = useState<Age>(initialAge);
   const [weight, setWeight] = useState("");
   const [values, setValues] = useState<Values>({
     pet_name: pet?.pet_name ?? "",
@@ -56,9 +66,9 @@ export function PetForm({ pet, onSaved, onCancel }: { pet?: Pet; onSaved: (pet: 
   const upload = useUpload();
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   const { data: breeds } = useBreeds(values.species);
-  const changeAge = (e: { target: { value: string } }) => {
-    setAge(e.target.value);
-    setErrors((x) => withoutKey(x, "age"));
+  const changeAge = (part: keyof Age) => (e: { target: { value: string } }) => {
+    setAge((a) => ({ ...a, [part]: e.target.value }));
+    setErrors((x) => withoutKey(x, part));
   };
   const set = (field: keyof Values) => (e: { target: { value: string } }) => {
     setValues((v) => ({ ...v, [field]: e.target.value || null, ...(field === "species" ? { breed: null } : {}) }));
@@ -70,15 +80,17 @@ export function PetForm({ pet, onSaved, onCancel }: { pet?: Pet; onSaved: (pet: 
     const name = values.pet_name.trim();
     const chip = (values.microchip_id ?? "").replace(/\s/g, "");
     const found: Record<string, string> = {};
-    const years = Number(age || 0);
     const kg = Number(weight);
     if (!name || name.length > 40) found.pet_name = "Add your pet's name (1–40 characters)";
-    if (!Number.isInteger(years) || years < 0 || years > 40) found.age = "Enter an age from 0 to 40 years";
+    if (!wholeIn(age.years, 40)) found.years = "Enter 0 to 40 years";
+    if (!wholeIn(age.months, 11)) found.months = "Enter 0 to 11 months";
     if (weight && !(kg > 0 && kg <= 200)) found.weight = "Enter a weight between 0.01 and 200 kg";
     if (chip && !MICROCHIP.test(chip)) found.microchip_id = "A microchip ID has 9 to 15 letters or digits";
     setErrors(found);
     if (Object.keys(found).length) return;
-    const date_of_birth = age === initialAge ? values.date_of_birth : age ? dobFromAge(years) : null;
+    const unchanged = age.years === initialAge.years && age.months === initialAge.months;
+    const given = age.years !== "" || age.months !== "";
+    const date_of_birth = unchanged ? values.date_of_birth : given ? dobFromAge(Number(age.years || 0), Number(age.months || 0)) : null;
     const doc = { ...values, date_of_birth, pet_name: name, microchip_id: chip || null };
     try {
       if (pet) return onSaved(await update(pet.name, doc));
@@ -138,18 +150,14 @@ export function PetForm({ pet, onSaved, onCancel }: { pet?: Pet; onSaved: (pet: 
           />
         )}
       </div>
-      <TextField
-        label="Age in years (optional)"
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={40}
-        placeholder="e.g. 3"
-        value={age}
-        onChange={changeAge}
-        error={errors.age}
-        hint="A guess is fine. We use it for age-based reminders."
-      />
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">Age (optional)</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Years" type="number" inputMode="numeric" min={0} max={40} placeholder="e.g. 2" value={age.years} onChange={changeAge("years")} error={errors.years} />
+          <TextField label="Months" type="number" inputMode="numeric" min={0} max={11} placeholder="e.g. 3" value={age.months} onChange={changeAge("months")} error={errors.months} />
+        </div>
+        <p className="mt-1.5 text-sm text-ink-muted">A guess is fine. We use it for age-based reminders.</p>
+      </fieldset>
       <TextField
         label="Microchip ID (optional)"
         value={values.microchip_id ?? ""}

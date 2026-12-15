@@ -88,12 +88,16 @@ export const useSearchProviders = (category: string, area: string, query = "") =
 export const useProvider = (name?: string) => useGetMethod<Listing>(CARE_METHODS.provider, { name }, !!name);
 export const useReportListing = () => usePostMethod<{ name: string }>(CARE_METHODS.report);
 
-export const useMyEnquiries = () =>
-  useDocList<Enquiry>("Service Enquiry", {
-    fields: ["name", "service_provider", "provider_name", "service", "pet", "pet_name", "status", "provider_reply", "appointment_on", "creation"],
-    orderBy: { field: "modified", order: "desc" },
-    limit: 200,
-  });
+export const useMyEnquiries = (enabled = true) =>
+  useDocList<Enquiry>(
+    "Service Enquiry",
+    {
+      fields: ["name", "service_provider", "provider_name", "service", "pet", "pet_name", "status", "provider_reply", "appointment_on", "creation"],
+      orderBy: { field: "modified", order: "desc" },
+      limit: 200,
+    },
+    enabled,
+  );
 export const useEnquiryActions = () => useDocActions<Enquiry>("Service Enquiry");
 /** Status changes for either side; the server checks who may do what. */
 export const useUpdateEnquiry = () => usePostMethod<Enquiry>(CARE_METHODS.updateEnquiry);

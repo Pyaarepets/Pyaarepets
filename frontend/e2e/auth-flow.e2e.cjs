@@ -330,7 +330,7 @@ async function shot(page, name) {
     });
 
     if (process.env.E2E_CHAT_PROVIDER) {
-      await check("chat: parent messages a business, both see messages and photos live, with a banner and read ticks", async () => {
+      await check("chat: parent messages a business, both see messages and photos live, with a banner and read ticks; the Inbox tab holds chats and enquiries", async () => {
         const login = async (usr, pwd, options = {}) => {
           const ctx = await browser.newContext(options);
           const r = await ctx.request.post(`${BASE}/api/method/login`, { form: { usr, pwd } });
@@ -360,6 +360,12 @@ async function shot(page, name) {
         await parent.getByLabel("Add photo").setInputFiles(path.join(__dirname, "../public/icons/icon-192.png"));
         await biz.getByRole("img", { name: "Photo" }).waitFor({ timeout: 10000 });
         await shot(parent, "09-chat");
+        await parent.goto(`${BASE}/home`);
+        await parent.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Inbox/ }).click();
+        await parent.waitForURL(/\/chats$/);
+        await parent.getByRole("heading", { name: "Inbox" }).waitFor();
+        await parent.getByRole("navigation", { name: "Inbox" }).getByRole("link", { name: /^Enquiries/ }).click();
+        await parent.waitForURL(/\/enquiries$/);
         await parent.context().close();
         await biz.context().close();
       });

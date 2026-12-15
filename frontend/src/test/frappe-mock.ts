@@ -92,6 +92,9 @@ export function signedInParent(handlers: Record<string, Handler> = {}, account: 
     "pyaarepets.api.profile.get_account": () => ok({ ...ACCOUNT, ...account }),
     "pyaarepets.api.profile.get_my_profile": () => ok(PROFILE),
     "GET Chat": () => data([]),
+    // The Inbox badge's enquiry lists (parent and business).
+    "GET Service Enquiry": () => data([]),
+    "pyaarepets.api.provider.list_business_enquiries": () => ok([]),
     ...handlers,
   });
 }

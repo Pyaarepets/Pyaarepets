@@ -38,8 +38,9 @@ export function formatAge(dob: string | null | undefined, today = new Date()) {
   const born = toDate(dob);
   let months = (today.getFullYear() - born.getFullYear()) * 12 + today.getMonth() - born.getMonth();
   if (today.getDate() < born.getDate()) months -= 1;
-  if (months >= 12) return `${Math.floor(months / 12)} yr${months >= 24 ? "s" : ""}`;
-  if (months >= 1) return `${months} month${months > 1 ? "s" : ""}`;
+  const monthText = (n: number) => `${n} month${n > 1 ? "s" : ""}`;
+  if (months >= 12) return `${Math.floor(months / 12)} yr${months >= 24 ? "s" : ""}${months % 12 ? ` ${monthText(months % 12)}` : ""}`;
+  if (months >= 1) return monthText(months);
   const weeks = Math.max(0, Math.floor((today.getTime() - born.getTime()) / (7 * 86_400_000)));
   return `${weeks} week${weeks === 1 ? "" : "s"}`;
 }
