@@ -80,6 +80,7 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-055 | Limitation | Low | When a **business** account's deletion completes, its chats stay (the listing is suspended and contact fields redacted); a Pet Parent's chats are deleted with their profile. | Old business chats remain for the parents | Decide whether to delete or anonymise business chats | Open | 2026-12-15 |
 | KI-056 | Limitation | Low | Main JS bundle is still 447 kB (143 kB gzip) after lazy-loading pages; most is React, the SDK and socket.io. | Slower first load on 3G | Review once real traffic data exists | Open | 2026-12-15 |
 | KI-057 | Limitation | Low | Delete my account needs a working outgoing Email Account (Frappe emails the confirmation link); without one the user sees "We couldn't send the confirmation email" and nothing changes. | No self-service deletion if email is down | Keep the site's outgoing email configured | Open | 2026-12-15 |
+| KI-058 | Limitation | Low | Tabs and filters (Enquiries, business Enquiries, Reminders, Timeline) are kept in page state, not the URL, so leaving the page and coming back opens the first tab again. | Minor: re-pick the tab after Back | Put the tab in the URL (`?tab=`) if the founder wants it | Open | 2026-12-15 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions

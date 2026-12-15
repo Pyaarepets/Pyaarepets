@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { Button, EmptyState, Loading, Note } from "@/components/ui";
+import { Button, EmptyState, Loading } from "@/components/ui";
 import { useMarkAllRead, useMarkRead, useNotifications, type Notification } from "@/features/notifications/api";
 import { cx } from "@/lib/cx";
 import { formatDateTime } from "@/lib/format";
@@ -70,7 +70,6 @@ export default function NotificationsPage() {
             ))}
           </ul>
         )}
-        <Note icon="lock">Emails and notifications never include health details, only a prompt to open PyaarePets.</Note>
       </PageBody>
     </>
   );

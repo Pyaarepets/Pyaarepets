@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
@@ -96,7 +96,7 @@ export function AppShell({
   );
 }
 
-/** Page title bar: optional back link, title, subtitle and an action on the right; `band` = the tinted header of the main tabs. */
+/** Page title bar: optional back link (the previous page; `back` when the page was opened directly), title, subtitle and an action on the right; `band` = the tinted header of the main tabs. */
 export function TopBar({
   title,
   subtitle,
@@ -112,6 +112,8 @@ export function TopBar({
   action?: ReactNode;
   band?: boolean;
 }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   return (
     <header
       className={
@@ -127,6 +129,13 @@ export function TopBar({
         {back && (
           <Link
             to={back}
+            onClick={(e) => {
+              // Opened from inside the app: return to that page, like the browser's Back button.
+              if (location.key !== "default") {
+                e.preventDefault();
+                navigate(-1);
+              }
+            }}
             aria-label="Back"
             className="-ml-2 mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken"
           >

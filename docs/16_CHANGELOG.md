@@ -22,6 +22,11 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Fixed (BUG-001, 2026-12-15)
+
+- **Back arrow** at the top of a page now returns to the page you came from (as the browser's Back button does), e.g. from an enquiry opened in Notifications back to Notifications. Opened directly from a link, it still goes to the parent page. After saving a health record, Back no longer reopens the finished form.
+- **Notifications**: removed the "Emails and notifications never include health details" note.
+
 #### Added and changed (FEAT-022, UX review round, 2026-12-15)
 
 - **Delete my account** on Account: type DELETE; the account is turned off and you're logged out straight away, you get an email to confirm, and our team then deletes your data. Admins see "Account Deletion Requests" and "Deactivated Accounts" on the dashboard.
