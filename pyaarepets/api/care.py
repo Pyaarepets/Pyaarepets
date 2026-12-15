@@ -22,9 +22,9 @@ def list_categories():
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=120, seconds=60)
-def search_providers(category: str | None = None, area: str | None = None):
+def search_providers(category: str | None = None, area: str | None = None, query: str | None = None):
 	return {
-		"providers": providers.search(category, area),
+		"providers": providers.search(category, area, query),
 		"areas": frappe.get_all(
 			"Service Provider",
 			filters={"status": "Approved"},

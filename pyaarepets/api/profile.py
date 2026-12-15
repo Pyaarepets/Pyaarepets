@@ -1,6 +1,7 @@
 """Account and Pet Parent profile for the logged-in user (web and mobile)."""
 
 import frappe
+from frappe import _
 from frappe.utils import getdate
 
 from pyaarepets.services import accounts
@@ -29,9 +30,9 @@ def serialize(doc) -> dict:
 	data = {field: doc.get(field) for field in PUBLIC_FIELDS}
 	for field in ("email_verified", "notify_reminders", "notify_enquiries"):
 		data[field] = bool(doc.get(field))
-	pets = frappe.get_all("Pet", filters={"pet_parent": doc.name}, pluck="name")
-	data["pets"] = len(pets)
-	data["records"] = frappe.db.count("Pet Health Record", {"pet": ("in", pets)}) if pets else 0
+	record_counts = frappe.get_all("Pet", filters={"pet_parent": doc.name}, pluck="record_count")
+	data["pets"] = len(record_counts)
+	data["records"] = sum(record_counts)
 	data["joined"] = str(getdate(doc.creation))
 	return data
 
@@ -95,3 +96,13 @@ def complete_setup(full_name: str, account_type: str):
 	"""Finish a Google sign-up: choose Pet Parent or business and give the name."""
 	accounts.setup_account(accounts.require_login(), full_name, account_type)
 	return get_account()
+
+
+@frappe.whitelist(methods=["POST"])
+def request_account_deletion(confirm: str):
+	"""Deactivate my account and ask staff to delete my data; ``confirm`` must be the word DELETE."""
+	user = accounts.require_login()
+	if (confirm or "").strip().upper() != "DELETE":
+		frappe.throw(_("Type DELETE to confirm."))
+	accounts.request_deletion(user)
+	return {"ok": True}

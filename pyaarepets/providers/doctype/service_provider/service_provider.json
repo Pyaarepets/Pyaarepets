@@ -79,6 +79,7 @@
    "label": "Owner Account",
    "options": "User",
    "reqd": 1,
+   "search_index": 1,
    "set_only_once": 1
   },
   {
@@ -93,7 +94,8 @@
    "in_standard_filter": 1,
    "label": "Status",
    "options": "Draft\nSubmitted\nUnder Review\nMore Info Needed\nApproved\nRejected\nSuspended",
-   "read_only": 1
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "default": "1",
@@ -284,7 +286,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-09 12:20:59.937045",
+ "modified": "2026-12-15 23:28:07.079095",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider",

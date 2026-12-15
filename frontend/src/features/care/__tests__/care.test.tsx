@@ -37,6 +37,31 @@ describe("Find care", () => {
     await waitFor(() => expect(api.callsTo(`${C}search_providers`).at(-1)?.data).toEqual({ category: "Grooming", area: "Vesu" }));
   });
 
+  it("searches by business name once typing pauses and keeps the last results on screen meanwhile", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const api = signedInParent({
+      [`${C}list_categories`]: () => ok([]),
+      [`${C}search_providers`]: async (q) => {
+        if (q.query) await new Promise<void>((resolve) => (release = resolve));
+        return ok({ providers: q.query === "zzz" ? [] : [CARD], areas: [] });
+      },
+    });
+    renderWithProviders(<AppRoutes />, { route: "/care" });
+    expect(await screen.findByText("1 provider found")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Search by business name"), " zzz ");
+    await waitFor(() => expect(api.callsTo(`${C}search_providers`).at(-1)?.data).toEqual({ query: "zzz" }));
+    // one search for the whole word, not one per key
+    expect(api.callsTo(`${C}search_providers`).filter((c) => c.data.query)).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Paws & Claws Grooming/ })).toBeInTheDocument();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByRole("heading", { name: "No providers here yet" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show all of Surat" }));
+    expect(screen.getByLabelText("Search by business name")).toHaveValue("");
+    expect(await screen.findByText("1 provider found")).toBeInTheDocument();
+  });
+
   it("shows an empty state that resets the filters", async () => {
     signedInParent({
       [`${C}list_categories`]: () => ok([]),
@@ -44,7 +69,7 @@ describe("Find care", () => {
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });
     expect(await screen.findByRole("heading", { name: "No providers here yet" })).toBeInTheDocument();
-    expect(screen.getByText("Try another area or category.")).toBeInTheDocument();
+    expect(screen.getByText("Try another name, area or category.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show all of Surat" })).toBeInTheDocument();
   });
 });

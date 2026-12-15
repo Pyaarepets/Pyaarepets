@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Records significant product and technical decisions (ADR-style), including pending ones |
 | **Current status** | Active |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Dependencies** | All docs |
 | **Owner** | Technical Architect (TBD) |
 
@@ -71,6 +71,8 @@ This document preserves *why* things are the way they are. Agents must not rever
 | D-044 | Deleting a pet deletes its health records, reminders, passport links and their files. Enquiries with providers are kept for the provider without the pet (pet link cleared, name shown as "Deleted pet"); open ones are cancelled and the provider is notified. The app lists what will be deleted before the owner confirms | **Accepted** | 2026-12-09 | Founder |
 | D-045 | A Pet Parent account can't list a business: "List your business" is gone for Pet Parents and the server no longer offers a way to add the business role (`enable_business` removed). A business signs up with its own email. Existing accounts that are already both keep working. Narrows D-019 | **Accepted** | 2026-12-09 | Founder |
 | D-046 | UI refresh: smaller corners (6/8/12/10 px) and 44 px controls; required fields get a red *; Home has a soft teal header band; page headers have no divider line; Account shows a profile header with pets/records/joined, grouped rows and a Log out button that asks to confirm in a bottom panel; pet actions (Edit, Delete) are in a ⋯ menu; Add pet asks for age (years and months, stored as an approximate date of birth) and weight (saved as the first weight record); the address stays optional on My profile | **Accepted** | 2026-12-09 | Founder |
+| D-058 | **Delete my account** uses Frappe's standard Personal Data Deletion Request: the user types DELETE, the account is deactivated and logged out at once, admins get a notification, Frappe emails a confirmation link, and an admin completes it in Desk (pet data deleted, business listing suspended, personal fields anonymised). Two approved `ignore_permissions` exceptions: inserting the request and disabling one's own User. | Accepted | 2026-12-15 | Founder (U7) |
+| D-059 | UX review round: reminders keep **Mark done** with a **Snooze** menu (1/3/7 days, Dismiss); one **Passport** page replaces Passport + Share; Find care searches by **business name**; default services per category are seeded once at install; pages are lazy-loaded. | Accepted | 2026-12-15 | Founder (U3, U8, U9, U10) |
 | D-057 | Chat live updates (Frappe socket.io) **stay on**, with no on/off switch: idle connections are cheap at the pilot's scale and Web Push doesn't use them. Revisit if thousands of people are online at the same time. | Accepted | 2026-12-14 | Founder |
 | D-056 | Chat **read ticks** (✓ sent, teal ✓✓ read, live) and **phone alerts with standard Web Push** (VAPID keys in a Single DocType, `pywebpush`, a Push Subscription row per browser, the service worker shows the alert), no Firebase/FCM account. Alerts show the message (first 140 characters, or "Photo"; founder, 2026-12-14). Reverses D-054's "no read receipts". | Accepted | 2026-12-14 | Founder |
 | D-055 | Chat **report and block**: either side can report a chat (reason + optional note); it is blocked at once for both sides and for that pair only (the parent can't start a new chat with that business; other chats are unaffected); all System Managers get a bell notification and "Reported Chats" on the admin dashboard counts blocked chats; only an admin unblocks. Account-wide action (disable or remove a user) is the admin's choice under the Terms. Older messages load 20 at a time. | Accepted | 2026-12-14 | Founder |
@@ -147,6 +149,14 @@ This document preserves *why* things are the way they are. Agents must not rever
 - **Status:** Accepted (2026-11-29), by the founder (Topic 4)
 - **Decision:** Build dedicated **Android and iOS apps with React Native + Expo**. They reuse the same Frappe backend, business logic, authentication, and APIs. **The web frontend will not be repurposed as the mobile app.**
 - **Consequences:** A third codebase. App store accounts and a release process are needed (Topic 17). React and TypeScript skills are shared with the web app.
+
+### D-058: Delete my account (Frappe Personal Data Deletion Request)
+
+- **Status:** Accepted (2026-12-15), by the founder (U7: "standard … user will get deactivated and this data will go to admin as notification … list of disabled accounts")
+- **Context:** Users could only ask support to delete an account.
+- **Decision:** Account → Delete my account → type DELETE. Server: a Personal Data Deletion Request (Frappe standard, its own confirmation email), the User disabled and sessions cleared, System Managers notified. Admin cards "Account Deletion Requests" and "Deactivated Accounts". When the request reaches Deleted, `services.accounts.complete_deletion` deletes the Pet Parent (pets, records, chats) and suspends the business listing; `user_data_fields` redacts the listing's contact fields. Staff accounts are closed in Desk.
+- **Consequences:** Needs outgoing email (KI-057). `ignore_permissions` only for the request insert and the self-disable (a user has no rights on either).
+- **Related tasks / PRs:** FEAT-022
 
 ### D-056: Read ticks and Web Push alerts for chat
 

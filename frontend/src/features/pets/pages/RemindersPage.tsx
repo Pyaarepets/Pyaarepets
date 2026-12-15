@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { Button, Card, EmptyState, Loading, SelectField, Tabs, TextField } from "@/components/ui";
+import { Button, Card, EmptyState, Loading, MoreMenu, SelectField, Tabs, TextField } from "@/components/ui";
 import { usePets, useReminderActions, useReminders, type Reminder, type ReminderStatus } from "@/features/pets/api";
 import { ReminderRow } from "@/features/pets/components/ReminderRow";
 import { addDays, todayISO } from "@/lib/format";
@@ -67,14 +67,18 @@ export default function RemindersPage() {
                     <Button className="h-9 px-3 text-sm" onClick={() => act(update(r.name, { status: "Done" }))}>
                       <Icon name="check" className="h-4 w-4" /> Mark done
                     </Button>
-                    {SNOOZE_DAYS.map((days) => (
-                      <Button key={days} variant="secondary" className="h-9 px-3 text-sm" onClick={() => snooze(r, days)}>
-                        Snooze {days} day{days > 1 ? "s" : ""}
-                      </Button>
-                    ))}
-                    <Button variant="ghost" className="h-9 px-3 text-sm" onClick={() => act(remove(r.name))}>
-                      Dismiss
-                    </Button>
+                    <MoreMenu
+                      label="Snooze"
+                      icon="clock"
+                      items={[
+                        ...SNOOZE_DAYS.map((days) => ({
+                          label: `Snooze ${days} day${days > 1 ? "s" : ""}`,
+                          icon: "clock" as const,
+                          onSelect: () => snooze(r, days),
+                        })),
+                        { label: "Dismiss reminder", icon: "trash" as const, danger: true, onSelect: () => act(remove(r.name)) },
+                      ]}
+                    />
                   </>
                 )}
               </ReminderRow>

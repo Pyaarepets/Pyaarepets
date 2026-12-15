@@ -21,7 +21,7 @@ const PET_ACTIONS: Record<PetAction, { title: string; hint: string; to: (pet: st
   share: {
     title: "Whose passport do you want to share?",
     hint: "You choose what the link shows and how long it works.",
-    to: (pet) => `/pets/${pet}/share`,
+    to: (pet) => `/pets/${pet}/passport`,
   },
 };
 

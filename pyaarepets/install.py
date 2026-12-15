@@ -47,6 +47,14 @@ SERVICE_CATEGORIES = (
 	),
 	("Walking & sitting", "વૉકિંગ અને સિટિંગ", [_IDENTITY, _ADDRESS]),
 )
+# Starting services per category, so businesses can fill their rate card. Staff edit them in Desk.
+DEFAULT_SERVICES = {
+	"Vet clinic": ("Consultation", "Vaccination", "Deworming", "Health check-up"),
+	"Grooming": ("Bath and dry", "Full groom", "Nail trim", "Ear cleaning"),
+	"Boarding & day-care": ("Overnight boarding", "Day-care"),
+	"Training": ("Basic obedience", "Puppy training"),
+	"Walking & sitting": ("Dog walk", "Pet sitting visit"),
+}
 CHECKLIST_VERSION = "v2027-01"
 PASSWORD_RESET_LIMIT = 10
 
@@ -94,6 +102,14 @@ def ensure_service_categories() -> None:
 		).insert()
 
 
+def add_default_services() -> None:
+	"""Once, at install: the starting services. Not re-run on migrate, so services staff delete stay deleted."""
+	for category, services in DEFAULT_SERVICES.items():
+		for service in services:
+			if frappe.db.exists("Service Category", category) and not frappe.db.exists("Service", service):
+				frappe.get_doc({"doctype": "Service", "service_name": service, "category": category}).insert()
+
+
 def ensure_issue_permissions() -> None:
 	"""Let Pet Parents and businesses raise and read their own support Issues (narrowed in permissions.py)."""
 	from frappe.permissions import add_permission, update_permission_property
@@ -124,6 +140,7 @@ def before_install() -> None:
 
 def after_install() -> None:
 	ensure_records()
+	add_default_services()
 	# Pet Parent signup happens only through the PyaarePets email-OTP flow. Disable Frappe's
 	# website/OAuth self-signup so nobody can create an account by another route. Existing users
 	# can still log in with email/password or Google.

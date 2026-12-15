@@ -18,18 +18,41 @@ import {
 const SWR_OPTIONS = { revalidateOnFocus: false, shouldRetryOnError: false };
 
 /** Cache keys of app data: method calls and REST documents (see the hooks below). */
-const isAppKey = (key: unknown) => typeof key === "string" && /^(pyaarepets\.api\.|frappe\.desk\.|doc:)/.test(key);
+const APP_KEY = /^(pyaarepets\.api\.|frappe\.desk\.|doc:)/;
+/**
+ * Data a save elsewhere never changes: chats (kept current in place by realtime events, see chat/api.ts)
+ * and the breed, service and category lists. They are not refetched after each save.
+ */
+const STABLE_KEY = /^(doc:(Chat|Chat Message|Breed|Service|Service Category)[?/]|pyaarepets\.api\.care\.list_categories\?)/;
+const isAppKey = (key: unknown) => typeof key === "string" && APP_KEY.test(key) && !STABLE_KEY.test(key);
 
-/** Refresh cached app data after a change (SWR would otherwise dedupe a refetch for 2 s). */
+/** Whether a cache key is about one document: `doc:Pet/PET-1`, or a method called with `"PET-1"`. */
+const isAbout = (key: string, name: string) => key.endsWith(`/${name}`) || key.includes(`"${name}"`);
+const without = (name: string) => (rows: unknown) =>
+  Array.isArray(rows) ? rows.filter((row: { name?: string }) => row?.name !== name) : rows;
+
+/**
+ * Refresh cached app data after a change (SWR would otherwise dedupe a refetch for 2 s).
+ * After a delete, the deleted document leaves cached lists at once and its own data is not refetched (it would 404).
+ */
 function useRevalidate() {
   const { mutate } = useSWRConfig();
-  return useCallback(() => void mutate(isAppKey), [mutate]);
+  return useCallback(
+    (deleted?: string) => {
+      if (!deleted) return void mutate(isAppKey);
+      void mutate((key) => isAppKey(key) && !isAbout(key as string, deleted), without(deleted));
+    },
+    [mutate],
+  );
 }
 
-/** GET a whitelisted method; `data` is Frappe's `message`. `enabled: false` skips the call. */
-export function useGetMethod<T>(method: string, params?: Record<string, unknown>, enabled = true) {
+/**
+ * GET a whitelisted method; `data` is Frappe's `message`. `enabled: false` skips the call.
+ * `keepPrevious` keeps the last result on screen while new params load (filters, search).
+ */
+export function useGetMethod<T>(method: string, params?: Record<string, unknown>, enabled = true, keepPrevious = false) {
   const key = enabled ? `${method}?${JSON.stringify(params ?? {})}` : null;
-  const res = useFrappeGetCall<{ message: T }>(method, params, key, SWR_OPTIONS);
+  const res = useFrappeGetCall<{ message: T }>(method, params, key, { ...SWR_OPTIONS, keepPreviousData: keepPrevious });
   return { ...res, data: res.data?.message };
 }
 
@@ -82,9 +105,9 @@ export function useDocActions<T>(doctype: string, { revalidate: refresh = true }
   const { deleteDoc, loading: deleting, error: deleteError } = useFrappeDeleteDoc();
   const revalidate = useRevalidate();
   const after = useCallback(
-    async <R,>(work: Promise<R>) => {
+    async <R,>(work: Promise<R>, deleted?: string) => {
       const result = await work;
-      if (refresh) revalidate();
+      if (refresh) revalidate(deleted);
       return result;
     },
     [revalidate, refresh],
@@ -95,7 +118,7 @@ export function useDocActions<T>(doctype: string, { revalidate: refresh = true }
       (name: string, doc: Partial<T>) => after(updateDoc(doctype, name, doc)),
       [after, updateDoc, doctype],
     ),
-    remove: useCallback((name: string) => after(deleteDoc(doctype, name)), [after, deleteDoc, doctype]),
+    remove: useCallback((name: string) => after(deleteDoc(doctype, name), name), [after, deleteDoc, doctype]),
     loading: creating || updating || deleting,
     error: createError || updateError || deleteError,
   };
@@ -136,6 +159,16 @@ export function useRealtime<T>(event: string, handler: (data: T) => void) {
     socket.on(event, listener);
     return () => void socket.off(event, listener);
   }, [socket, event]);
+}
+
+/**
+ * The logged-in user from Frappe's `user_id` cookie (null for visitors), with no request. Sign-in and
+ * sign-out reload the page; an expired session makes the next API call fail and Frappe resets the cookie.
+ */
+export function sessionUser(): string | null {
+  const match = /(?:^|;\s*)user_id=([^;]*)/.exec(document.cookie);
+  const user = match ? decodeURIComponent(match[1]) : "";
+  return user && user !== "Guest" ? user : null;
 }
 
 /** Frappe's built-in auth (email/password login, logout) from the FrappeProvider. */

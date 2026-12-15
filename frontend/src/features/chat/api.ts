@@ -2,9 +2,9 @@
 // New, sent and read messages update the cached lists in place, so they cost no extra request.
 // Alerts when the app is closed come from Web Push (see push.ts).
 import { useCallback, useMemo } from "react";
-import { useFrappeAuth, useSWRConfig } from "frappe-react-sdk";
+import { useSWRConfig } from "frappe-react-sdk";
 import { alreadySaved, browserSubscription, markSaved } from "@/features/chat/push";
-import { docListKey, useDoc, useDocActions, useDocList, useLoadDocList, usePostMethod } from "@/lib/frappe";
+import { docListKey, sessionUser, useDoc, useDocActions, useDocList, useLoadDocList, usePostMethod } from "@/lib/frappe";
 
 export type Chat = {
   name: string;
@@ -109,7 +109,21 @@ export function useLoadOlderMessages() {
   return (chat: string, before: string) => load(messagesArgs(chat, before));
 }
 export const useSendMessage = () => useDocActions<ChatMessage>("Chat Message", { revalidate: false });
-export const useStartChat = () => usePostMethod<string>(CHAT_METHODS.start);
+/** Opens (or creates) my chat with a business, then reloads the chat list so a new chat shows there. */
+export function useStartChat() {
+  const start = usePostMethod<string>(CHAT_METHODS.start, { revalidate: false });
+  const { mutate } = useSWRConfig();
+  const { call: rawCall } = start;
+  const call = useCallback(
+    async (params: Record<string, unknown>) => {
+      const chat = await rawCall(params);
+      void mutate(docListKey("Chat", CHATS_ARGS));
+      return chat;
+    },
+    [rawCall, mutate],
+  );
+  return { ...start, call };
+}
 export const useMarkChatRead = () => usePostMethod<null>(CHAT_METHODS.markRead, { revalidate: false });
 export const useReportChat = () => usePostMethod<null>(CHAT_METHODS.report, { revalidate: false });
 
@@ -130,7 +144,7 @@ export function useSavePush() {
 
 /** Unread messages across my chats (the badge on the Chats tab). */
 export function useUnreadChats() {
-  const { currentUser } = useFrappeAuth();
+  const currentUser = sessionUser();
   const { data } = useChats(!!currentUser);
   return (data ?? []).reduce((total, chat) => total + myView(chat, currentUser).unread, 0);
 }
@@ -138,7 +152,7 @@ export function useUnreadChats() {
 /** Put a sent or received message into the cached chat and list, clear my unread count or block a chat, without refetching. */
 export function useChatCache() {
   const { mutate, cache } = useSWRConfig();
-  const { currentUser: me } = useFrappeAuth();
+  const me = sessionUser();
   return useMemo(() => {
     const chatsKey = docListKey("Chat", CHATS_ARGS);
     const updateChats = (update: (chats: Chat[]) => Chat[]) =>

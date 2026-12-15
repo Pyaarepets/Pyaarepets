@@ -11,11 +11,13 @@ import { cx } from "@/lib/cx";
 import type { HoursRow, RateRow } from "@/features/care/api";
 import { useBreeds } from "@/features/pets/api";
 import { useAccount } from "@/features/profile/api";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /** Business details, rate card and opening hours. */
 export default function ListingPage() {
+  usePageTitle("Listing");
   const { data: account } = useAccount();
   const { data: business, error } = useBusiness(account?.business);
   if (error) return <PageError title="Listing" back="/business" error={error} />;
@@ -53,7 +55,13 @@ function RatesEditor({ business }: { business: Business }) {
   const rows = useRows<RateRow>(business.rates);
   const { save, loading, error } = useSaveTable(business, rows.setSaved);
   const [problem, setProblem] = useState("");
-  const offered = (useServices(categoryNames(business)).data ?? []).map((s) => s.name);
+  const services = useServices(categoryNames(business)).data;
+  const offered = (services ?? []).map((s) => s.name);
+  const hint = !services
+    ? "Loading services…"
+    : offered.length
+      ? "Price per service and breed. Leave the breed as All breeds for your standard price."
+      : "No services are set up for your categories yet. Contact support and we'll add them.";
 
   function onSave() {
     const keys = rows.rows.map((r) => `${r.service}|${r.breed ?? ""}`);
@@ -65,7 +73,7 @@ function RatesEditor({ business }: { business: Business }) {
   return (
     <RowsCard
       title="Rate card"
-      hint={offered.length ? "Price per service and breed. Leave the breed as All breeds for your standard price." : "Loading services…"}
+      hint={hint}
       problem={problem}
       error={error}
       saved={rows.saved}

@@ -25,14 +25,20 @@ const LINK = {
 };
 
 describe("Passport sharing", () => {
-  it("creates a link with exactly the chosen fields and expiry", async () => {
+  it("with no link, the passport page offers the choices and creates a link with exactly those fields and expiry", async () => {
     const user = userEvent.setup();
+    let live: typeof LINK | null = null;
     const api = signedInParent({
       [`GET Pet/${PET.name}`]: () => data(PET),
-      [`${M}create_passport_link`]: () => ok(LINK),
-      [`${M}get_passport`]: () => ok(LINK),
+      [`${M}create_passport_link`]: () => {
+        live = LINK;
+        return ok(LINK);
+      },
+      [`${M}get_passport`]: () => ok(live),
     });
-    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/share` });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/passport` });
+    expect(await screen.findByRole("heading", { level: 1, name: "Passport" })).toBeInTheDocument();
+    expect(await screen.findByText(/choose what they see, then create a link and QR code/)).toBeInTheDocument();
     const phone = await screen.findByRole("switch", { name: "Your phone number" });
     expect(phone).toHaveAttribute("aria-checked", "false"); // hidden by default
     await user.click(screen.getByRole("switch", { name: "Allergies & conditions" }));
@@ -52,6 +58,17 @@ describe("Passport sharing", () => {
       share_phone: false,
     });
     expect(await screen.findByRole("img", { name: /QR code/ })).toBeInTheDocument();
+  });
+
+  it("with a live link, 'Change what's shared' opens the choices and Cancel goes back to the QR code", async () => {
+    const user = userEvent.setup();
+    signedInParent({ [`GET Pet/${PET.name}`]: () => data(PET), [`${M}get_passport`]: () => ok(LINK) });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/passport` });
+    await user.click(await screen.findByRole("button", { name: "Change what's shared" }));
+    expect(screen.getByRole("switch", { name: "Photo" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /QR code/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("img", { name: /QR code/ })).toBeInTheDocument();
   });
 });
 
@@ -75,7 +92,7 @@ describe("Digital passport", () => {
     expect(api.callsTo(`${M}revoke_passport_link`)).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: "Yes, turn off link" }));
     expect(await screen.findByText(/Link turned off/)).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "No active share link" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Create share link" })).toBeInTheDocument();
   });
 });
 

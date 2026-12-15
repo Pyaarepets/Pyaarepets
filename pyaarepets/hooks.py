@@ -201,6 +201,9 @@ doc_events = {
 	"User": {
 		"on_trash": "pyaarepets.services.accounts.delete_pet_parent",
 	},
+	"Personal Data Deletion Request": {
+		"on_change": "pyaarepets.services.accounts.complete_deletion",
+	},
 }
 
 # Scheduled Tasks
@@ -278,6 +281,16 @@ override_whitelisted_methods = {
 
 # User Data Protection
 # --------------------
+
+# Redacted by Frappe's Personal Data Deletion Request ("Delete Data" in Desk). Pet Parent data is
+# deleted outright when the request completes (services/accounts.py complete_deletion).
+user_data_fields = [
+	{
+		"doctype": "Service Provider",
+		"filter_by": "user",
+		"redact_fields": ["phone", "email", "address", "pincode", "description"],
+	},
+]
 
 # user_data_fields = [
 # 	{

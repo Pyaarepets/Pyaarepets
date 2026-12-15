@@ -26,7 +26,8 @@
   "missing_details",
   "column_break_summary",
   "latest_weight_kg",
-  "latest_weight_on"
+  "latest_weight_on",
+  "record_count"
  ],
  "fields": [
   {
@@ -89,6 +90,7 @@
    "label": "Pet Parent",
    "options": "Pet Parent",
    "reqd": 1,
+   "search_index": 1,
    "set_only_once": 1
   },
   {
@@ -153,6 +155,14 @@
    "fieldtype": "Date",
    "label": "Latest Weight On",
    "read_only": 1
+  },
+  {
+   "fieldname": "record_count",
+   "fieldtype": "Int",
+   "label": "Health Records",
+   "no_copy": 1,
+   "non_negative": 1,
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -160,7 +170,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 22:43:54.388488",
+ "modified": "2026-12-15 23:28:05.064583",
  "modified_by": "Administrator",
  "module": "Pets",
  "name": "Pet",

@@ -1,17 +1,21 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
-import { Alert, Button, Card, EmptyState, Loading } from "@/components/ui";
+import { Alert, Button, Card, Loading } from "@/components/ui";
 import { usePet } from "@/features/pets/api";
 import { SHARE_FIELDS, usePassport, useRevokePassportLink } from "@/features/passport/api";
+import { ShareForm } from "@/features/passport/components/ShareForm";
 import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-/** Digital QR passport: the live link, its QR code, views, and turning it off. */
+/**
+ * Digital passport, in one place: with no link, choose what to share (with a preview) and create one; with a
+ * live link, its QR code, views, changing what's shared, and turning it off.
+ */
 export default function PassportPage() {
-  usePageTitle("Digital passport");
+  usePageTitle("Passport");
   const { pet: id = "" } = useParams();
   const { data: pet } = usePet(id);
   const { data: link, error, isLoading } = usePassport(id);
@@ -19,10 +23,11 @@ export default function PassportPage() {
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [revoked, setRevoked] = useState(false);
+  const [changing, setChanging] = useState(false);
 
   return (
     <>
-      <TopBar title="Digital passport" subtitle={pet ? `${pet.pet_name}${link ? " · link active" : ""}` : undefined} back={`/pets/${id}`} />
+      <TopBar title="Passport" subtitle={pet ? `${pet.pet_name}${link ? " · link active" : ""}` : undefined} back={`/pets/${id}`} />
       <PageBody>
         <ErrorAlert error={error || revoke.error} />
         {revoked && (
@@ -33,19 +38,16 @@ export default function PassportPage() {
         )}
         {isLoading && <Loading />}
         {!isLoading && !error && !link && (
-          <EmptyState
-            icon="qr"
-            title="No active share link"
-            action={
-              <Link to={`/pets/${id}/share`} className="font-semibold text-brand-text">
-                Choose what to share
-              </Link>
-            }
-          >
-            Choose what to share, preview it, then create a link and QR code.
-          </EmptyState>
+          <>
+            <p className="text-sm text-ink-muted">
+              Share {pet?.pet_name ?? "your pet"}'s passport with a vet, groomer or sitter: choose what they see, then
+              create a link and QR code.
+            </p>
+            <ShareForm petId={id} pet={pet} />
+          </>
         )}
-        {link && (
+        {link && changing && <ShareForm petId={id} pet={pet} onCancel={() => setChanging(false)} />}
+        {link && !changing && (
           <>
             <Card className="text-center">
               <img
@@ -77,6 +79,9 @@ export default function PassportPage() {
                 >
                   <Icon name="link" className="h-4 w-4" /> {copied ? "Copied" : "Copy link"}
                 </Button>
+                <Button variant="secondary" onClick={() => setChanging(true)}>
+                  <Icon name="edit" className="h-4 w-4" /> Change what's shared
+                </Button>
                 <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-xl px-5 font-semibold text-brand-text hover:bg-brand-tint">
                   See what visitors see
                 </a>
@@ -107,9 +112,6 @@ export default function PassportPage() {
                     Turn off link
                   </Button>
                 )}
-                <Link to={`/pets/${id}/share`} className="inline-flex h-12 items-center rounded-xl border border-line px-5 font-semibold">
-                  Replace with new link
-                </Link>
               </div>
             </Card>
           </>

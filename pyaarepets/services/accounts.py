@@ -81,6 +81,52 @@ def delete_pet_parent(doc, method=None):
 		frappe.delete_doc("Pet Parent", name)
 
 
+DELETION_REQUEST = "Personal Data Deletion Request"
+
+
+def request_deletion(user: str) -> str:
+	"""Deactivate ``user`` now and file Frappe's Personal Data Deletion Request for staff to complete in Desk.
+
+	Frappe emails the person a confirmation link and System Managers are notified in the app. The request
+	and the User are written with ignore_permissions: only System Managers may create the request, and
+	nobody may disable their own User.
+	"""
+	from frappe.sessions import clear_sessions
+
+	from pyaarepets.services.notifications import notify_admins
+
+	if frappe.db.get_value("User", user, "user_type") != "Website User":
+		frappe.throw(_("Staff accounts are closed by an administrator in Desk."), frappe.PermissionError)
+	name = frappe.db.get_value(DELETION_REQUEST, {"email": user, "status": ("!=", "Deleted")}, "name")
+	if not name:
+		request = frappe.get_doc({"doctype": DELETION_REQUEST, "email": user})
+		try:
+			request.insert(ignore_permissions=True)
+		except frappe.OutgoingEmailError:
+			frappe.log_error(title="PyaarePets account deletion: confirmation email not sent")
+			frappe.throw(
+				_("We couldn't send the confirmation email. Please try again later or contact support.")
+			)
+		name = request.name
+		notify_admins(_("{0} asked to delete their account").format(user), request)
+	account = frappe.get_doc("User", user)
+	account.enabled = 0
+	account.save(ignore_permissions=True)
+	clear_sessions(user=user, force=True)
+	return name
+
+
+def complete_deletion(doc, method=None):
+	"""Personal Data Deletion Request on_change: once staff delete the data (the User is renamed by then),
+	delete the Pet Parent profile with its pets, records and chats, and take the business listing down."""
+	if doc.status != "Deleted":
+		return
+	if parent := frappe.db.get_value(PET_PARENT_DOCTYPE, {"user": doc.name}, "name"):
+		frappe.delete_doc(PET_PARENT_DOCTYPE, parent)
+	for provider in frappe.get_all("Service Provider", filters={"user": doc.name}, pluck="name"):
+		frappe.db.set_value("Service Provider", provider, {"status": "Suspended", "accepting_enquiries": 0})
+
+
 def get_my_pet_parent():
 	name = frappe.db.get_value(PET_PARENT_DOCTYPE, {"user": require_login()}, "name")
 	if not name:

@@ -30,6 +30,15 @@ class TestInstall(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Role", "Service Provider", "desk_access"), 0)
 		self.assertEqual(frappe.db.get_value("Role", "Verifier", "desk_access"), 1)
 
+	def test_install_adds_default_services_once(self):
+		install.add_default_services()
+		for category, services in install.DEFAULT_SERVICES.items():
+			for service in services:
+				self.assertEqual(frappe.db.get_value("Service", service, "category"), category)
+		frappe.delete_doc("Service", "Pet sitting visit")
+		install.after_migrate()  # migrate keeps services staff deleted
+		self.assertFalse(frappe.db.exists("Service", "Pet sitting visit"))
+
 	def test_issue_types_seeded(self):
 		install.ensure_records()
 		install.ensure_records()  # idempotent

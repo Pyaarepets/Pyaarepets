@@ -50,6 +50,7 @@
    "label": "Pet",
    "options": "Pet",
    "reqd": 1,
+   "search_index": 1,
    "set_only_once": 1
   },
   {
@@ -80,7 +81,8 @@
    "in_standard_filter": 1,
    "label": "Pet Parent",
    "options": "Pet Parent",
-   "read_only": 1
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "revoked_on",
@@ -189,7 +191,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 00:40:38.048733",
+ "modified": "2026-12-15 23:28:06.801330",
  "modified_by": "Administrator",
  "module": "Pets",
  "name": "Pet Passport Share",

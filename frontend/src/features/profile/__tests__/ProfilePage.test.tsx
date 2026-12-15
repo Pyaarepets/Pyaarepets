@@ -40,6 +40,24 @@ describe("Pet Parent profile page", () => {
     expect(hardNavigate).not.toHaveBeenCalled();
   });
 
+  it("loads the account in the first request, without waiting for Frappe's session check", async () => {
+    const api = signedInParent({ [GET]: () => ok(PROFILE) });
+    renderWithProviders(<AppRoutes />, { route: "/my-profile" });
+    expect(await screen.findByLabelText("Email")).toHaveValue("asha@example.com");
+    expect(api.callsTo("pyaarepets.api.profile.get_account")).toHaveLength(1);
+    expect(api.callsTo("frappe.auth.get_logged_user")).toHaveLength(0);
+  });
+
+  it("an expired session (cookie still set, server refuses) goes to the login page", async () => {
+    signedInParent({
+      [PROVIDERS]: () => ok([]),
+      "pyaarepets.api.profile.get_account": () => frappeError(403, "Please log in to continue.", "PermissionError"),
+      "frappe.auth.get_logged_user": () => frappeError(401, "Not permitted", "AuthenticationError"),
+    });
+    renderWithProviders(<AppRoutes />, { route: "/my-profile" });
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+  });
+
   it("shows other load errors", async () => {
     signedInParent({ [GET]: () => frappeError(404, "No Pet Parent profile found for this account.", "DoesNotExistError") });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });

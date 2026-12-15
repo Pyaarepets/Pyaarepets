@@ -77,11 +77,14 @@ export const CARE_METHODS = {
 } as const;
 
 export const useCategories = () => useGetMethod<Category[]>(CARE_METHODS.categories);
-export const useSearchProviders = (category: string, area: string) =>
-  useGetMethod<{ providers: ProviderCard[]; areas: string[] }>(CARE_METHODS.search, {
-    category: category || undefined,
-    area: area || undefined,
-  });
+/** Approved providers by category, area and business name; the last results stay shown while new ones load. */
+export const useSearchProviders = (category: string, area: string, query = "") =>
+  useGetMethod<{ providers: ProviderCard[]; areas: string[] }>(
+    CARE_METHODS.search,
+    { category: category || undefined, area: area || undefined, query: query.trim() || undefined },
+    true,
+    true,
+  );
 export const useProvider = (name?: string) => useGetMethod<Listing>(CARE_METHODS.provider, { name }, !!name);
 export const useReportListing = () => usePostMethod<{ name: string }>(CARE_METHODS.report);
 

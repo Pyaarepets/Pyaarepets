@@ -12,6 +12,8 @@
  *   E2E_FIXED_OTP    if the site sets pyaarepets_dev_fixed_otp
  *   E2E_SCREENSHOTS  optional directory for screenshots
  *   E2E_ADMIN_PASSWORD optional: also checks Administrator login via Frappe's /login into Desk
+ * The account-deletion step needs a default outgoing Email Account on the site (Frappe emails the
+ * confirmation link; a local SMTP sink is enough).
  *   E2E_CHAT_PROVIDER, E2E_CHAT_BUSINESS, E2E_CHAT_PASSWORD optional: an approved Service Provider, its
  *                    business user and password; also checks live chat (needs Frappe's socket.io running)
  *
@@ -362,6 +364,31 @@ async function shot(page, name) {
         await biz.context().close();
       });
     }
+
+    await check("delete my account: deactivated at once and logged out; the login then says the account is disabled", async () => {
+      const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}/sign-in`);
+      await p.getByLabel("Email", { exact: true }).fill(email);
+      await p.getByLabel("Password", { exact: true }).fill(reset);
+      await p.getByRole("button", { name: "Log in" }).click();
+      await p.waitForURL(/\/home$/);
+      await p.goto(`${BASE}/account`);
+      await p.getByRole("button", { name: "Delete my account" }).click();
+      const dialog = p.getByRole("dialog", { name: "Delete your account?" });
+      await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
+      await dialog.getByRole("button", { name: "Delete my account" }).click();
+      await p.getByRole("dialog", { name: "Account deactivated" }).waitFor();
+      await shot(p, "08-account-deleted");
+      await p.getByRole("button", { name: "OK" }).click();
+      await p.goto(`${BASE}/my-profile`);
+      await p.waitForURL(/\/sign-in/);
+      await p.getByLabel("Email", { exact: true }).fill(email);
+      await p.getByLabel("Password", { exact: true }).fill(reset);
+      await p.getByRole("button", { name: "Log in" }).click();
+      await p.getByText(/disabled/i).first().waitFor();
+      await ctx.close();
+    });
 
     if (process.env.E2E_ADMIN_PASSWORD) {
       await check("staff: /app goes to Frappe's standard /login; Administrator reaches Desk", async () => {

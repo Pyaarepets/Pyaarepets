@@ -244,4 +244,26 @@ describe("Approved business", () => {
     expect((rate.rates as { service: string; breed: string | null; amount: number }[]).at(-1)).toMatchObject({ service: "Night stay", breed: "Indie", amount: 400 });
     expect((hours.hours as { day: string; is_closed: number }[])[6]).toMatchObject({ day: "Sunday", is_closed: 1 });
   });
+
+  it("rate card says when no services exist for the categories, instead of loading forever (regression)", async () => {
+    const approved = business({ status: "Approved", categories: [{ service_category: "Grooming" }] });
+    signedInProvider(
+      { ...CATEGORIES, [`GET ${SP}`]: () => data(approved), "GET Service": () => data([]), "GET Breed": () => data([]) },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/listing" });
+    expect(
+      await screen.findByText("No services are set up for your categories yet. Contact support and we'll add them."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Loading services…")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add row" })).toBeDisabled();
+  });
+
+  it("listing names the browser tab (regression)", async () => {
+    const approved = business({ status: "Approved", categories: [{ service_category: "Grooming" }] });
+    signedInProvider({ ...CATEGORIES, [`GET ${SP}`]: () => data(approved), "GET Service": () => data([]) }, LISTING.name);
+    renderWithProviders(<AppRoutes />, { route: "/business/listing" });
+    await screen.findByText("Business details");
+    expect(document.title).toBe("Listing · PyaarePets");
+  });
 });

@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Describes environments, local setup, and the release and rollback process |
 | **Current status** | Draft. Local development setup has been validated (2026-11-29). **Nothing has been deployed. No staging or production exists.** |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Dependencies** | D-003, D-005 (hosting, pending), D-012, D-015, D-022, [Security](10_SECURITY_GUIDELINES.md) |
 | **Owner** | TBD (DevOps) |
 
@@ -65,7 +65,7 @@ Notes:
 - Live chat (FEAT-021) needs Frappe's realtime server: `bench start` runs it (`node apps/frappe/socketio.js`, port 9000); Frappe Cloud runs it for you. The page served by Frappe tells the app the site name. With the Vite dev server, set `VITE_SITE_NAME=<site>` and `VITE_SOCKET_PORT=9000`.
 - Chat phone alerts (Web Push, D-056) need: the `pywebpush` Python package (declared in `pyproject.toml`, installed by `bench get-app` / Frappe Cloud), a running background worker (`bench worker`), HTTPS (browsers allow push only on HTTPS or localhost) and outbound HTTPS to the browsers' push services (Google, Mozilla, Apple). The VAPID keys are created automatically on install/migrate and live in the database (Web Push Settings): keep them in backups, because new keys would stop every saved subscription.
 - In-app notifications and emails are created by background jobs: run a worker (`bench start` does; with `bench serve` also run `bench worker`). The daily reminder job needs the scheduler (`bench --site <site> enable-scheduler`).
-- For the e2e test, start the server with `PYTHONUNBUFFERED=1` when its output goes to a file (`E2E_OTP_LOG`), or the OTP line arrives late.
+- For the e2e test, start the server with `PYTHONUNBUFFERED=1` when its output goes to a file (`E2E_OTP_LOG`), or the OTP line arrives late. The "delete my account" step needs a default outgoing Email Account (a local SMTP sink is enough).
 - Before go-live: turn on Frappe two-factor login for staff roles (System Manager, Verifier, Support Team) (KI-025).
 - In developer mode, the OTP appears in the `bench start` console as `[PyaarePets DEV ONLY] OTP for +91******3210 is 123456`.
 - The React app (`frontend/`) is built by `bench build` (root `package.json` → `yarn build`). For hot reload: `cd frontend && yarn dev` (port 8080, proxies `/api` to the bench). After changing `website_route_rules`, run `bench --site <site> clear-cache` (KI-023).

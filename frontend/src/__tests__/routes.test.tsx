@@ -8,9 +8,9 @@ import { renderWithProviders } from "@/test/render";
 const at = (route: string) => renderWithProviders(<AppRoutes />, { route });
 
 describe("routes served by Frappe at pyaarepets.com", () => {
-  it("terms page shows the founder-supplied Terms & Conditions in full", () => {
+  it("terms page shows the founder-supplied Terms & Conditions in full", async () => {
     at("/terms");
-    expect(screen.getByRole("heading", { level: 1, name: "Terms & Conditions" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Terms & Conditions" })).toBeInTheDocument();
     expect(screen.getByText("Effective date: 14 December 2026")).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toHaveLength(TERMS_SECTIONS.length + 1);
@@ -32,7 +32,7 @@ describe("routes served by Frappe at pyaarepets.com", () => {
   it("terms page has contents, a section dropdown for phones, reading time and print", async () => {
     const user = userEvent.setup();
     at("/terms");
-    expect(screen.getByText(/^20 sections · about \d+ min read$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^20 sections · about \d+ min read$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "1. About PyaarePets" })).toHaveAttribute("href", "#section-1");
     expect(screen.getByRole("navigation", { name: "Legal" })).toHaveTextContent("TermsPrivacyHelp");
     const scrollIntoView = vi.fn();
@@ -44,9 +44,9 @@ describe("routes served by Frappe at pyaarepets.com", () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
-  it("privacy placeholder renders until the policy text is supplied", () => {
+  it("privacy placeholder renders until the policy text is supplied", async () => {
     at("/privacy");
-    expect(screen.getByRole("heading", { name: "Privacy Policy" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Privacy Policy" })).toBeInTheDocument();
   });
 
   it("unknown paths show a not-found page", () => {
