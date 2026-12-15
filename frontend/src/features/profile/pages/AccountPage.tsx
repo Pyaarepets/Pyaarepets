@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { PageBody } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
-import { Button, Card, Loading, Switch } from "@/components/ui";
-import { useAccount, useMyProfile, useUpdateProfile, type Account } from "@/features/profile/api";
+import { Alert, Button, Card, Loading, Switch, TextField } from "@/components/ui";
+import { useAccount, useMyProfile, useRequestDeletion, useUpdateProfile, type Account } from "@/features/profile/api";
 import { formatDate } from "@/lib/format";
 import { dropBrowserSubscription } from "@/features/chat/push";
 import { useFrappeAuthApi } from "@/lib/frappe";
@@ -24,6 +24,7 @@ export default function AccountPage() {
   const { data: account } = useAccount();
   const { data: profile } = useMyProfile(!!account?.is_pet_parent);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (!account) return <Loading />;
   return (
@@ -71,15 +72,16 @@ export default function AccountPage() {
         >
           <Icon name="logout" className="h-5 w-5 text-ink-muted" /> Log out
         </button>
-        <p className="text-center text-sm text-ink-muted">
-          To delete your account and data,{" "}
-          <Link to="/help" className="font-semibold text-brand-text">
-            contact support
-          </Link>
-          .
-        </p>
+        <button
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          className="mx-auto block text-sm font-semibold text-danger hover:underline"
+        >
+          Delete my account
+        </button>
       </PageBody>
       <LogoutSheet account={account} open={confirmLogout} onClose={() => setConfirmLogout(false)} />
+      {confirmDelete && <DeleteAccountSheet account={account} onClose={() => setConfirmDelete(false)} />}
     </>
   );
 }
@@ -127,6 +129,71 @@ function LogoutSheet({ account, open, onClose }: { account: Account; open: boole
           Cancel
         </Button>
       </div>
+    </Sheet>
+  );
+}
+
+/** "Delete your account?": deactivates the account now; staff delete the data after the emailed confirmation. */
+function DeleteAccountSheet({ account, onClose }: { account: Account; onClose: () => void }) {
+  const request = useRequestDeletion();
+  const [typed, setTyped] = useState("");
+  const [problem, setProblem] = useState("");
+  const [done, setDone] = useState(false);
+  const what = account.is_pet_parent
+    ? "your profile, pets, health records and chats"
+    : "your account and chats, and your listing is taken down";
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const confirmed = typed.trim().toUpperCase() === "DELETE";
+    setProblem(confirmed ? "" : "Type DELETE to confirm.");
+    if (!confirmed) return;
+    try {
+      await request.call({ confirm: typed });
+      await dropBrowserSubscription().catch(() => undefined);
+      setDone(true);
+    } catch {
+      // shown below
+    }
+  }
+
+  if (done) {
+    return (
+      <Sheet open onClose={() => hardNavigate("/")} title="Account deactivated">
+        <Alert tone="success">
+          We've emailed {account.user} a link to confirm. After you confirm, our team deletes {what}.
+        </Alert>
+        <Button full className="mt-5" onClick={() => hardNavigate("/")}>
+          OK
+        </Button>
+      </Sheet>
+    );
+  }
+  return (
+    <Sheet open onClose={onClose} title="Delete your account?">
+      <form noValidate onSubmit={submit} className="space-y-4">
+        <p className="text-sm text-ink-muted">
+          Your account is turned off straight away and you're logged out. We'll email you a link to confirm, then
+          our team deletes {what}. This can't be undone.
+        </p>
+        <TextField
+          label="Type DELETE to confirm"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          error={problem}
+          autoComplete="off"
+          autoCapitalize="characters"
+        />
+        <ErrorAlert error={request.error} />
+        <div className="flex flex-col gap-3 sm:flex-row-reverse">
+          <Button type="submit" variant="danger" className="sm:flex-1" loading={request.loading}>
+            Delete my account
+          </Button>
+          <Button type="button" variant="secondary" className="sm:flex-1" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </form>
     </Sheet>
   );
 }

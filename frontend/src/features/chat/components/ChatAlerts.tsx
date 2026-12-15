@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useFrappeAuth } from "frappe-react-sdk";
 import { Icon } from "@/components/Icon";
 import { CHAT_EVENT, READ_EVENT, useChatCache, useSavePush, type ChatEvent, type ReadEvent } from "@/features/chat/api";
 import { notificationsAllowed } from "@/features/chat/push";
-import { useRealtime } from "@/lib/frappe";
+import { sessionUser, useRealtime } from "@/lib/frappe";
 
 const SHOW_MS = 6000;
 
@@ -14,7 +13,7 @@ const SHOW_MS = 6000;
  * Web Push through the service worker; this keeps the browser's subscription saved.
  */
 export function ChatAlerts() {
-  const { currentUser } = useFrappeAuth();
+  const currentUser = sessionUser();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const cache = useChatCache();

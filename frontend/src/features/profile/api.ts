@@ -52,9 +52,12 @@ export const PROFILE_METHODS = {
   getProfile: `${M}get_my_profile`,
   updateProfile: `${M}update_my_profile`,
   completeSetup: `${M}complete_setup`,
+  requestDeletion: `${M}request_account_deletion`,
 } as const;
 
 export const useAccount = (enabled = true) => useGetMethod<Account>(PROFILE_METHODS.getAccount, undefined, enabled);
 export const useMyProfile = (enabled = true) => useGetMethod<Profile>(PROFILE_METHODS.getProfile, undefined, enabled);
 export const useUpdateProfile = () => usePostMethod<Profile>(PROFILE_METHODS.updateProfile);
 export const useCompleteSetup = () => usePostMethod<Account>(PROFILE_METHODS.completeSetup);
+/** Deactivates my account now and asks staff to delete my data (Frappe emails a confirmation link). */
+export const useRequestDeletion = () => usePostMethod<{ ok: true }>(PROFILE_METHODS.requestDeletion, { revalidate: false });

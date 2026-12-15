@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Register of open bugs, limitations, risks, and documentation gaps |
 | **Current status** | Active |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -76,6 +76,10 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-051 | Limitation | Low | Web Push was checked locally with real encryption and a real Chrome push event, but not yet on a real phone: that needs the hosted HTTPS site. Logging out stops alerts on that device only. | A device problem could surface after hosting | Test on Android and an installed iPhone app once hosted | Open | 2026-12-14 |
 | KI-052 | Gap | Low | The Terms text changed (one line on reported chats) but its effective date still reads 29 November 2026. | Users may not notice the change | Done: effective date set to 14 December 2026 (founder) | Resolved 2026-12-14 | 2026-12-14 |
 | KI-053 | Limitation | Low | Phone alerts show the first 140 characters of a message on the lock screen, so anyone holding the phone can read them (the founder chose this, like WhatsApp). | Pet details may show on a locked phone | Users can hide previews in their phone's notification settings | Accepted | 2026-12-14 |
+| KI-054 | Gap | Low | Find care / add pet: the Breed list is empty until breeds are added in Desk (U1 in the 2026-12-15 review). | Parents pick "Not listed" | Founder to confirm the breed list to seed | Open | 2026-12-15 |
+| KI-055 | Limitation | Low | When a **business** account's deletion completes, its chats stay (the listing is suspended and contact fields redacted); a Pet Parent's chats are deleted with their profile. | Old business chats remain for the parents | Decide whether to delete or anonymise business chats | Open | 2026-12-15 |
+| KI-056 | Limitation | Low | Main JS bundle is still 447 kB (143 kB gzip) after lazy-loading pages; most is React, the SDK and socket.io. | Slower first load on 3G | Review once real traffic data exists | Open | 2026-12-15 |
+| KI-057 | Limitation | Low | Delete my account needs a working outgoing Email Account (Frappe emails the confirmation link); without one the user sees "We couldn't send the confirmation email" and nothing changes. | No self-service deletion if email is down | Keep the site's outgoing email configured | Open | 2026-12-15 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions

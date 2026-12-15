@@ -15,9 +15,16 @@ def _children(doctype: str, parents: list[str], fields: list[str], **kw) -> list
 	)
 
 
-def search(category: str | None = None, area: str | None = None) -> list[dict]:
-	"""Approved providers with their categories and lowest price, in three queries."""
+MAX_QUERY_LENGTH = 100
+
+
+def search(category: str | None = None, area: str | None = None, query: str | None = None) -> list[dict]:
+	"""Approved providers (optionally whose business name contains ``query``) with their categories and
+	lowest price, in three queries."""
 	filters = [["status", "=", "Approved"]]
+	query = " ".join((query or "").split())[:MAX_QUERY_LENGTH]
+	if query:
+		filters.append(["business_name", "like", f"%{query}%"])
 	if category:
 		filters.append(["Service Provider Category", "service_category", "=", category])
 	if area:

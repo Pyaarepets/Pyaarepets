@@ -14,6 +14,7 @@ export const PET: Pet = {
   missing_details: "a photo, a microchip ID, a deworming record",
   latest_weight_kg: 29.6,
   latest_weight_on: "2026-11-02",
+  record_count: 4,
 };
 
 const inDays = (days: number) => {

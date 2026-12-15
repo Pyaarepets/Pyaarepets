@@ -56,6 +56,18 @@ class TestFindCare(IntegrationTestCase):
 		)
 		self.assertEqual(care.get_provider(both)["categories"], ["Boarding & day-care", "Grooming"])
 
+	def test_search_by_business_name(self):
+		shop = make_provider(area="Piplod", business_name="Pawfect Grooming Studio")
+		other = make_provider(area="Piplod", business_name="Surat Vet Care")
+		frappe.set_user("Guest")
+		for query in ("pawfect", "  GROOMING  studio ", "Studio"):
+			with self.subTest(query=query):
+				names = [p["name"] for p in care.search_providers(area="Piplod", query=query)["providers"]]
+				self.assertEqual(names, [shop])
+		everyone = [p["name"] for p in care.search_providers(area="Piplod", query="  ")["providers"]]
+		self.assertEqual(sorted(everyone), sorted([shop, other]))
+		self.assertEqual(care.search_providers(area="Piplod", query="x" * 500)["providers"], [])
+
 
 class TestEnquiries(IntegrationTestCase):
 	def setUp(self):

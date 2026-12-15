@@ -1,5 +1,5 @@
+import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { useFrappeAuth } from "frappe-react-sdk";
 import { AppShell } from "@/components/AppShell";
 import { AuthShell } from "@/components/AuthShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
@@ -8,21 +8,23 @@ import { SignupDetailsForm } from "@/features/auth/components/SignupDetailsForm"
 import { useUnreadChats } from "@/features/chat/api";
 import { ChatAlerts } from "@/features/chat/components/ChatAlerts";
 import { useAccount } from "@/features/profile/api";
+import { sessionUser } from "@/lib/frappe";
 import { hardNavigate } from "@/lib/navigation";
 
 /**
- * Layout route for signed-in pages: guests go to /sign-in, new Google users finish sign-up first,
- * business-only accounts go to /business.
+ * Layout route for signed-in pages: guests (and expired sessions) go to /sign-in, new Google users finish
+ * sign-up first, business-only accounts go to /business. The session cookie says who is signed in, so the
+ * account loads in the first request.
  */
 export function SignedIn() {
   const { pathname, search } = useLocation();
-  const { currentUser, isLoading } = useFrappeAuth();
-  const { data: account, error } = useAccount(!!currentUser);
+  const signedIn = sessionUser() !== null;
+  const { data: account, error } = useAccount(signedIn);
   const unreadChats = useUnreadChats();
 
-  if (isLoading) return <Loading />;
-  if (!currentUser) return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search)}`} replace />;
-  if (error) return <ErrorAlert error={error} />;
+  const toSignIn = <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search)}`} replace />;
+  if (!signedIn) return toSignIn;
+  if (error) return error.httpStatus === 403 || error.httpStatus === 401 ? toSignIn : <ErrorAlert error={error} />;
   if (!account) return <Loading />;
   if (account.needs_setup) {
     return (
@@ -41,7 +43,9 @@ export function SignedIn() {
   return (
     <AppShell account={account} badges={{ "/chats": unreadChats }}>
       <ChatAlerts />
-      <Outlet />
+      <Suspense fallback={<Loading />}>
+        <Outlet />
+      </Suspense>
     </AppShell>
   );
 }

@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useParams } from "react-router-dom";
-import { useFrappeAuth } from "frappe-react-sdk";
 import { TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
@@ -25,7 +24,7 @@ import {
 } from "@/features/chat/api";
 import { cx } from "@/lib/cx";
 import { dayLabel, formatClock } from "@/lib/format";
-import { useUpload } from "@/lib/frappe";
+import { sessionUser, useUpload } from "@/lib/frappe";
 import { shrinkPhoto } from "@/lib/image";
 import { usePageTitle } from "@/lib/usePageTitle";
 
@@ -40,7 +39,7 @@ const NEAR_BOTTOM = 80;
 /** One conversation, full screen: messages oldest to newest, earlier pages on demand, text and photo sending. */
 export default function ChatPage() {
   const { chat: id = "" } = useParams();
-  const { currentUser } = useFrappeAuth();
+  const currentUser = sessionUser();
   // The chat usually comes from the cached Chats list (already loaded for the tab badge).
   const { data: chats } = useChats();
   const listed = chats?.find((c) => c.name === id);

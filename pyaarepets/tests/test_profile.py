@@ -5,7 +5,15 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import today
 
 from pyaarepets.api import profile
-from pyaarepets.tests.utils import PASSWORD, make_pet_parent, make_provider, random_email, random_mobile
+from pyaarepets.services import accounts
+from pyaarepets.tests.utils import (
+	PASSWORD,
+	make_pet,
+	make_pet_parent,
+	make_provider,
+	random_email,
+	random_mobile,
+)
 from pyaarepets.utils.phone import normalize_indian_mobile
 
 
@@ -172,3 +180,70 @@ class TestAccountAndPreferences(IntegrationTestCase):
 				self.assertEqual(bool(frappe.db.exists("Pet Parent", {"user": user})), has_pet_parent)
 				with self.assertRaisesRegex(frappe.ValidationError, "already set up"):
 					profile.complete_setup("Gita Shah", "Pet Parent")
+
+
+class TestAccountDeletion(IntegrationTestCase):
+	def setUp(self):
+		from unittest.mock import patch
+
+		# Frappe emails the confirmation link through the site's outgoing account.
+		self.sendmail = patch.object(frappe, "sendmail").start()
+		self.addCleanup(patch.stopall)
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def test_email_failure_is_explained_and_changes_nothing(self):
+		user = make_pet_parent(login=True)
+		self.sendmail.side_effect = frappe.OutgoingEmailError("Please setup default outgoing Email Account")
+		with self.assertRaisesRegex(frappe.ValidationError, "couldn't send the confirmation email"):
+			profile.request_account_deletion("DELETE")
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("User", user, "enabled"), 1)
+
+	def test_request_deactivates_now_files_one_request_and_notifies_admins(self):
+		from unittest.mock import patch
+
+		from pyaarepets.services import notifications
+
+		user = make_pet_parent(login=True)
+		with self.assertRaisesRegex(frappe.ValidationError, "Type DELETE"):
+			profile.request_account_deletion("delete me")
+		with patch.object(notifications, "enqueue_create_notification") as notify:
+			self.assertEqual(profile.request_account_deletion(" delete "), {"ok": True})
+		self.assertIn(f"{user} asked to delete their account", notify.call_args.args[1]["subject"])
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("User", user, "enabled"), 0)
+		[request] = frappe.get_all(
+			"Personal Data Deletion Request", filters={"email": user}, fields=["name", "status"]
+		)
+		self.assertEqual(request.status, "Pending Verification")
+		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], user)  # Frappe's confirmation link
+		accounts.request_deletion(user)  # asking again files no second request
+		self.assertEqual(frappe.db.count("Personal Data Deletion Request", {"email": user}), 1)
+
+	def test_staff_and_guests_cannot_use_it(self):
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			profile.request_account_deletion("DELETE")
+		frappe.set_user("Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			profile.request_account_deletion("DELETE")
+
+	def test_completed_request_deletes_pet_data_and_takes_the_listing_down(self):
+		parent = make_pet_parent()
+		pet = make_pet(parent)
+		provider = make_provider()
+		business = frappe.db.get_value("Service Provider", provider, "user")
+		for user in (parent, business):
+			request = frappe.get_doc("Personal Data Deletion Request", accounts.request_deletion(user))
+			request.db_set("status", "Pending Approval")
+			request.trigger_data_deletion()  # Desk's "Delete Data" (runs in the background in production)
+		self.assertFalse(frappe.db.exists("Pet", pet))
+		self.assertFalse(frappe.db.exists("Pet Parent", {"user": parent}))
+		listing = frappe.db.get_value(
+			"Service Provider", provider, ["status", "accepting_enquiries", "phone"], as_dict=True
+		)
+		self.assertEqual(
+			(listing.status, listing.accepting_enquiries, listing.phone), ("Suspended", 0, "+91 0000000000")
+		)  # Frappe redacts by field type

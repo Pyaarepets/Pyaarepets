@@ -77,6 +77,37 @@ describe("account", () => {
     expect(push.unsubscribe).toHaveBeenCalled(); // no chat alerts for this account on this device
   });
 
+  it("deletes the account after typing DELETE: deactivated now, confirmation emailed", async () => {
+    const push = fakePushBrowser({ subscribed: true });
+    const user = userEvent.setup();
+    const api = signedInParent({ [`${P}request_account_deletion`]: () => ok({ ok: true }) });
+    renderWithProviders(<AppRoutes />, { route: "/account" });
+    await user.click(await screen.findByRole("button", { name: "Delete my account" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete your account?" });
+    expect(dialog).toHaveTextContent("our team deletes your profile, pets, health records and chats. This can't be undone.");
+    await user.click(within(dialog).getByRole("button", { name: "Delete my account" }));
+    expect(within(dialog).getByLabelText("Type DELETE to confirm")).toHaveAccessibleDescription("Type DELETE to confirm.");
+    expect(api.callsTo(`${P}request_account_deletion`)).toHaveLength(0);
+    await user.type(within(dialog).getByLabelText("Type DELETE to confirm"), "delete");
+    await user.click(within(dialog).getByRole("button", { name: "Delete my account" }));
+    const done = await screen.findByRole("dialog", { name: "Account deactivated" });
+    expect(done).toHaveTextContent("We've emailed asha@example.com a link to confirm.");
+    expect(api.callsTo(`${P}request_account_deletion`)[0]).toMatchObject({ httpMethod: "POST", data: { confirm: "delete" } });
+    expect(push.unsubscribe).toHaveBeenCalled();
+    await user.click(within(done).getByRole("button", { name: "OK" }));
+    expect(hardNavigate).toHaveBeenCalledWith("/");
+  });
+
+  it("business accounts are told their listing is taken down", async () => {
+    const user = userEvent.setup();
+    signedInProvider({});
+    renderWithProviders(<AppRoutes />, { route: "/account" });
+    await user.click(await screen.findByRole("button", { name: "Delete my account" }));
+    expect(screen.getByRole("dialog", { name: "Delete your account?" })).toHaveTextContent(
+      "our team deletes your account and chats, and your listing is taken down.",
+    );
+  });
+
   it("business accounts see no pet-parent preferences", async () => {
     signedInProvider();
     renderWithProviders(<AppRoutes />, { route: "/account" });

@@ -27,6 +27,8 @@ export type Pet = {
   completeness: number;
   missing_details: string | null;
   latest_weight_kg: number;
+  /** Stored on the pet, so the profile needs no extra query. */
+  record_count?: number;
   latest_weight_on: string | null;
 };
 
@@ -82,12 +84,13 @@ export const usePets = () =>
 export const usePet = (name?: string) => useDoc<Pet>("Pet", name);
 export const usePetActions = () => useDocActions<Pet>("Pet");
 
-export const useRecords = (pet: string, recordType?: RecordType) =>
+/** A pet's records, newest first: all of them, or the latest `limit`. */
+export const useRecords = (pet: string, recordType?: RecordType, limit = ALL) =>
   useDocList<HealthRecord>("Pet Health Record", {
     fields: ["name", "record_type", "title", "record_date", "weight_kg", "clinic_or_vet", "next_due_date", "attachment", "condition_status"],
     filters: [["pet", "=", pet], ...(recordType ? [["record_type", "=", recordType] as ["record_type", "=", string]] : [])],
     orderBy: { field: "record_date", order: "desc" },
-    limit: ALL,
+    limit,
   });
 export const useRecordActions = () => useDocActions<HealthRecord>("Pet Health Record");
 

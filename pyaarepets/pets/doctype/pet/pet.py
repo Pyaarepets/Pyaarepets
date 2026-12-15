@@ -36,6 +36,7 @@ class Pet(Document):
 		pet_name: DF.Data
 		pet_parent: DF.Link
 		photo: DF.AttachImage | None
+		record_count: DF.Int
 		sex: DF.Literal["Unknown", "Male", "Female"]
 		species: DF.Literal["Dog", "Cat", "Bird", "Rabbit", "Fish", "Other"]
 		sterilised: DF.Check
@@ -72,7 +73,7 @@ class Pet(Document):
 				doc.delete()
 
 	def set_summary(self):
-		"""Completeness and latest weight, stored so lists need no extra queries."""
+		"""Completeness, latest weight and record count, stored so lists need no extra queries."""
 		records = (
 			[]
 			if self.is_new()
@@ -88,13 +89,20 @@ class Pet(Document):
 		weight = next((r for r in records if r.record_type == "Weight"), None)
 		self.latest_weight_kg = weight.weight_kg if weight else 0
 		self.latest_weight_on = weight.record_date if weight else None
+		self.record_count = len(records)
 
 	def refresh_summary(self):
 		self.set_summary()
 		self.db_set(
 			{
 				f: self.get(f)
-				for f in ("completeness", "missing_details", "latest_weight_kg", "latest_weight_on")
+				for f in (
+					"completeness",
+					"missing_details",
+					"latest_weight_kg",
+					"latest_weight_on",
+					"record_count",
+				)
 			},
 			update_modified=False,
 		)

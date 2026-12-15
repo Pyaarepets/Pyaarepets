@@ -139,7 +139,7 @@ describe("Pet profile", () => {
       [`GET ${PET_URL}`]: () => data(PET),
       "GET Breed": () => data(BREEDS),
       "GET File": () => data([]),
-      "GET Pet Health Record": () => data(records),
+      "GET Pet Health Record": (q) => data(records.slice(0, Number(q.limit))),
       "GET Pet Reminder": () => data([REMINDER]),
     });
     renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
@@ -148,16 +148,18 @@ describe("Pet profile", () => {
     expect(screen.getByText("62%")).toBeInTheDocument();
     expect(screen.getAllByText("29.6 kg")).toHaveLength(2); // the Weight stat and the latest weigh-in
     expect(screen.getByRole("link", { name: "Add health record" })).toHaveAttribute("href", `/pets/${PET.name}/records/new`);
-    expect(screen.getByRole("link", { name: "Share passport" })).toHaveAttribute("href", `/pets/${PET.name}/share`);
-    expect(screen.getByRole("link", { name: "View digital passport" })).toHaveAttribute("href", `/pets/${PET.name}/passport`);
+    // One way into the passport: the Share passport button opens the passport page.
+    expect(screen.getByRole("link", { name: "Share passport" })).toHaveAttribute("href", `/pets/${PET.name}/passport`);
+    expect(screen.queryByRole("link", { name: "View digital passport" })).not.toBeInTheDocument();
     // Upcoming care: this pet's open reminders, soonest first.
     expect(screen.getByText("Rabies booster")).toBeInTheDocument();
     expect(JSON.parse(api.callsTo("GET Pet Reminder")[0].data.filters as string)).toEqual([
       ["status", "!=", "Done"],
       ["pet", "=", PET.name],
     ]);
-    // Timeline preview: the latest three, and a link to all of them.
-    expect(screen.getByText("Ear check")).toBeInTheDocument();
+    // Timeline preview: only the latest three are loaded; the count comes with the pet.
+    expect(await screen.findByText("Ear check")).toBeInTheDocument();
+    expect(api.callsTo("GET Pet Health Record")[0].data.limit).toBe("3");
     expect(screen.queryByText("Drontal")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See all 4" })).toHaveAttribute("href", `/pets/${PET.name}/timeline`);
 
@@ -459,7 +461,7 @@ describe("Add health record", () => {
 });
 
 describe("Reminders", () => {
-  it("marks done, snoozes from today and dismisses over REST", async () => {
+  it("marks done, and snoozes from today or dismisses from the Snooze menu, over REST", async () => {
     const user = userEvent.setup();
     const due = addDays(todayISO(), -2);
     const api = signedInParent({
@@ -470,9 +472,19 @@ describe("Reminders", () => {
     });
     renderWithProviders(<AppRoutes />, { route: "/reminders" });
     const row = (await screen.findByText("Milo · Rabies booster")).closest("li")!;
+    // Two buttons per reminder: Mark done and the Snooze menu.
+    expect(within(row).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["Mark done", "Snooze"]);
     await user.click(within(row).getByRole("button", { name: "Mark done" }));
-    await user.click(within(row).getByRole("button", { name: "Snooze 3 days" }));
-    await user.click(within(row).getByRole("button", { name: "Dismiss" }));
+    await user.click(within(row).getByRole("button", { name: "Snooze" }));
+    expect(within(row).getAllByRole("menuitem").map((b) => b.textContent?.trim())).toEqual([
+      "Snooze 1 day",
+      "Snooze 3 days",
+      "Snooze 7 days",
+      "Dismiss reminder",
+    ]);
+    await user.click(within(row).getByRole("menuitem", { name: "Snooze 3 days" }));
+    await user.click(within(row).getByRole("button", { name: "Snooze" }));
+    await user.click(within(row).getByRole("menuitem", { name: "Dismiss reminder" }));
     await waitFor(() => expect(api.callsTo(`DELETE Pet Reminder/${REMINDER.name}`)).toHaveLength(1));
     expect(api.callsTo(`PUT Pet Reminder/${REMINDER.name}`).map((c) => c.data)).toEqual([
       { status: "Done" },

@@ -20,30 +20,41 @@ def send_due_reminders() -> None:
 	email_problem = outgoing_account_problem()
 	if email_problem:
 		frappe.log_error(title="PyaarePets reminder emails not sent", message=email_problem)
+	# One query: each reminder with its pet's name and its Pet Parent's contact settings.
 	reminders = frappe.get_all(
 		"Pet Reminder",
 		filters={"status": ("in", ("Upcoming", "Snoozed")), "due_date": ("in", due_dates)},
-		fields=["name", "pet", "due_date", "pet_parent", "last_notified_on"],
+		# not yet notified today
+		or_filters=[["last_notified_on", "is", "not set"], ["last_notified_on", "<", today()]],
+		fields=[
+			"name",
+			"due_date",
+			"pet.pet_name as pet_name",
+			"pet_parent.user as user",
+			"pet_parent.email as email",
+			"pet_parent.notify_reminders as notify_reminders",
+		],
 	)
 	for reminder in reminders:
-		if str(reminder.last_notified_on or "") == today():
-			continue  # already sent today
-		parent = frappe.db.get_value(
-			"Pet Parent", reminder.pet_parent, ["user", "email", "notify_reminders"], as_dict=True
-		)
-		if not parent:
+		if not reminder.user:
 			continue
-		pet_name = frappe.db.get_value("Pet", reminder.pet, "pet_name")
 		subject = _("{0} has a reminder due on {1}").format(
-			pet_name, frappe.format(reminder.due_date, "Date")
+			reminder.pet_name, frappe.format(reminder.due_date, "Date")
 		)
-		notify(parent.user, subject, frappe._dict(doctype="Pet Reminder", name=reminder.name), "/reminders")
-		if parent.notify_reminders and not email_problem:
+		notify(reminder.user, subject, frappe._dict(doctype="Pet Reminder", name=reminder.name), "/reminders")
+		if reminder.notify_reminders and not email_problem:
 			frappe.sendmail(
-				recipients=[parent.email],
+				recipients=[reminder.email],
 				subject=subject,
 				message=_("Open PyaarePets to see the reminder."),
 				reference_doctype="Pet Reminder",
 				reference_name=reminder.name,
 			)
-		frappe.db.set_value("Pet Reminder", reminder.name, "last_notified_on", today(), update_modified=False)
+	if reminders:
+		frappe.db.set_value(
+			"Pet Reminder",
+			{"name": ("in", [r.name for r in reminders])},
+			"last_notified_on",
+			today(),
+			update_modified=False,
+		)

@@ -578,25 +578,36 @@ export function CountBadge({ count, label }: { count: number; label: string }) {
 
 type MenuItem = { label: string; icon: IconName; danger?: boolean; onSelect: () => void };
 
-/** The ⋯ button and its menu of actions. */
-export function MoreMenu({ items }: { items: MenuItem[] }) {
+/**
+ * A button that opens a menu of actions: the ⋯ icon by default, or a labelled secondary button
+ * (`label` and `icon`, e.g. "Snooze") that opens its menu from the left.
+ */
+export function MoreMenu({ items, label, icon = "more" }: { items: MenuItem[]; label?: string; icon?: IconName }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
       <button
         type="button"
-        aria-label="More actions"
+        aria-label={label ? undefined : "More actions"}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="grid h-10 w-10 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+        className={
+          label
+            ? buttonClass("secondary", false, "h-9 px-3 text-sm")
+            : "grid h-10 w-10 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+        }
       >
-        <Icon name="more" />
+        <Icon name={icon} className={label ? "h-4 w-4" : undefined} />
+        {label}
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lift"
+          className={cx(
+            "absolute top-full z-20 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lift",
+            label ? "left-0" : "right-0",
+          )}
         >
           {items.map(({ label, icon, danger, onSelect }) => (
             <button

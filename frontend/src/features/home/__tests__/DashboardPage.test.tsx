@@ -56,7 +56,7 @@ describe("Home dashboard", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Share passport" }));
     sheet = screen.getByRole("dialog", { name: "Whose passport do you want to share?" });
-    expect(within(sheet).getByRole("link", { name: /Milo/ })).toHaveAttribute("href", `/pets/${PET.name}/share`);
+    expect(within(sheet).getByRole("link", { name: /Milo/ })).toHaveAttribute("href", `/pets/${PET.name}/passport`);
   });
 
   it("shows an enquiry waiting for confirmation", async () => {

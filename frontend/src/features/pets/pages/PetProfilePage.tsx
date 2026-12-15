@@ -23,12 +23,15 @@ import { petSummary } from "@/features/pets/summary";
 import { formatAge, formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
+/** The profile shows the latest few records; the timeline has them all. */
+const LATEST_RECORDS = 3;
+
 export default function PetProfilePage() {
   const { pet: id } = useParams();
   const navigate = useNavigate();
   const { data: pet, error } = usePet(id);
   const { data: photos } = usePetPhotos(id ?? "");
-  const { data: records } = useRecords(id ?? "");
+  const { data: records } = useRecords(id ?? "", undefined, LATEST_RECORDS);
   const { data: reminders } = useOpenReminders(id, 3);
   const [editing, setEditing] = useState(false);
   const [gallery, setGallery] = useState(false);
@@ -86,10 +89,7 @@ export default function PetProfilePage() {
                   pet.latest_weight_kg ? `${pet.latest_weight_kg} kg` : "—"
                 }
               />
-              <Stat
-                term="Records"
-                value={records ? String(records.length) : "—"}
-              />
+              <Stat term="Records" value={String(pet.record_count ?? 0)} />
               <Stat term="Profile" value={`${pet.completeness}%`} />
             </dl>
             {missing.length > 0 && (
@@ -113,16 +113,10 @@ export default function PetProfilePage() {
               <ButtonLink to={`/pets/${pet.name}/records/new`}>
                 <Icon name="plus" className="h-4 w-4" /> Add health record
               </ButtonLink>
-              <ButtonLink variant="secondary" to={`/pets/${pet.name}/share`}>
+              <ButtonLink variant="secondary" to={`/pets/${pet.name}/passport`}>
                 <Icon name="link" className="h-4 w-4" /> Share passport
               </ButtonLink>
             </div>
-            <Link
-              to={`/pets/${pet.name}/passport`}
-              className="flex items-center justify-center gap-1.5 text-sm font-semibold text-brand-text"
-            >
-              <Icon name="qr" className="h-4 w-4" /> View digital passport
-            </Link>
           </div>
         </Card>
 
@@ -152,7 +146,7 @@ export default function PetProfilePage() {
             records?.length
               ? {
                   to: `/pets/${pet.name}/timeline`,
-                  label: `See all ${records.length}`,
+                  label: `See all ${pet.record_count ?? records.length}`,
                 }
               : undefined
           }
@@ -164,7 +158,7 @@ export default function PetProfilePage() {
             </p>
           ) : (
             <ol className="space-y-3 rounded-lg border border-line bg-card p-4">
-              {records.slice(0, 3).map((r) => (
+              {records.map((r) => (
                 <li key={r.name} className="flex items-center gap-3">
                   <RecordIcon type={r.record_type} />
                   <span className="min-w-0 flex-1">

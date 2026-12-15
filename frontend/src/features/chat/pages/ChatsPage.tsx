@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useFrappeAuth } from "frappe-react-sdk";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, CountBadge, EmptyState, Loading } from "@/components/ui";
@@ -8,12 +7,13 @@ import { myView, useChats, useSavePush, type Chat } from "@/features/chat/api";
 import { useAccount } from "@/features/profile/api";
 import { cx } from "@/lib/cx";
 import { chatTime } from "@/lib/format";
+import { sessionUser } from "@/lib/frappe";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 /** All my chats, latest first: other person, last message, time and unread count. */
 export default function ChatsPage() {
   usePageTitle("Chats");
-  const { currentUser } = useFrappeAuth();
+  const currentUser = sessionUser();
   const { data, error } = useChats();
   const { data: account } = useAccount(true);
 

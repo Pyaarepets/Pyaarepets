@@ -45,6 +45,8 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 				"Help Queries Today",
 				"Help Queries Pending",
 				"Reported Chats",
+				"Account Deletion Requests",
+				"Deactivated Accounts",
 			],
 		)
 		self.assertEqual([row.chart for row in get_permitted_charts(DASHBOARD)], [CHART])
@@ -110,6 +112,18 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 		frappe.db.set_value("Chat", chat_name, "blocked", 0)
 		self.assertEqual(count("Reported Chats"), reported)
 
+	def test_account_deletion_requests_and_deactivated_accounts(self):
+		from unittest.mock import patch
+
+		from pyaarepets.services import accounts
+
+		requests, deactivated = count("Account Deletion Requests"), count("Deactivated Accounts")
+		with patch.object(frappe, "sendmail"):
+			accounts.request_deletion(make_pet_parent())
+		frappe.set_user("Administrator")
+		self.assertEqual(count("Account Deletion Requests"), requests + 1)
+		self.assertEqual(count("Deactivated Accounts"), deactivated + 1)
+
 
 class TestAdminDashboardAccess(IntegrationTestCase):
 	def tearDown(self):
@@ -130,7 +144,7 @@ class TestAdminDashboardAccess(IntegrationTestCase):
 	def test_system_manager_can_open_the_dashboard(self):
 		frappe.set_user(self.make_staff("System Manager"))
 		self.assertTrue(frappe.has_permission("Dashboard", doc=DASHBOARD))
-		self.assertEqual(len(get_permitted_cards(DASHBOARD)), 9)
+		self.assertEqual(len(get_permitted_cards(DASHBOARD)), 11)
 		self.assertEqual(len(get_permitted_charts(DASHBOARD)), 1)
 
 	def test_other_staff_cannot_open_the_dashboard_or_its_cards(self):

@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -99,6 +99,10 @@ Passwords are set at sign-up and changed only through Forgot password (emailed c
 
 **Errors in the apps:** only the thrown message (`raise_exception: 1` in `_server_messages`) is shown. Frappe's internal permission text and any 5xx become a general message (`frontend/src/lib/errors.ts`).
 
+### POST `pyaarepets.api.profile.request_account_deletion`
+
+Logged-in Website Users only. `confirm` must be `DELETE`. Files a Personal Data Deletion Request (or reuses an open one), notifies System Managers, disables the User and ends their sessions. Errors: "Type DELETE to confirm."; staff → "Staff accounts are closed by an administrator in Desk."; email failure → "We couldn't send the confirmation email…" (nothing changes). Returns `{"ok": true}`.
+
 ### REST first (FEAT-014)
 
 Plain reads and writes use Frappe's standard REST API, `/api/resource/<DocType>` (through frappe-react-sdk), with the permission hooks narrowing every query to the user's own records:
@@ -113,7 +117,7 @@ Custom methods remain only for actions REST can't express:
 | `pyaarepets.api.profile` | `get_account` (includes `needs_setup` for new Google users), `complete_setup(full_name, account_type)`, `get_my_profile` (also `pets`, `records`, `joined` for the Account page), `update_my_profile` | Account type for the app shell; profile combines User + Pet Parent |
 | `pyaarepets.api.pets` | `get_home` (GET), `get_delete_summary(pet)` (GET, needs delete permission on the pet), `set_profile_photo(pet, file)` (POST, needs write permission on the pet; the file must be attached to that pet) | Home dashboard in one request (reminders carry `record_type` from their health record); counts of health records, reminders, passport links, files and enquiries that go with a pet before it is deleted; makes one of the pet's photos public and its profile photo. Pet photos are listed, uploaded and deleted through Frappe's standard REST `File` and `upload_file`; reminders read `health_record.record_type as record_type` through REST |
 | `pyaarepets.api.passport` | `get_passport`, `create_passport_link`, `revoke_passport_link`, `get_public_passport` (guest, 30/min) | Share links, QR SVG, public view |
-| `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search returns `categories` and `price_from` (lowest rate) in three queries and matches any category; detail includes the rate card and hours |
+| `pyaarepets.api.care` | `list_categories`, `search_providers`, `get_provider` (guest) | Approved providers only; search takes optional `category`, `area` and `query` (business name contains, max 100 characters) and returns `categories` and `price_from` (lowest rate) in three queries and matches any category; detail includes the rate card and hours |
 | | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |
 | `pyaarepets.api.provider` | `submit_application`, `list_business_enquiries` | Submit for review, inbox with only the details the parent shared (enquiries for a deleted pet show "Deleted pet" and no pet details). `enable_business` was removed: Pet Parents can't list a business (D-045) |
 | `pyaarepets.api.chat` | `start_chat` (POST, Pet Parent: returns the chat with a provider, creating it the first time), `mark_chat_read` (POST, participant: clears their unread count), `report_chat` (POST, participant: `chat`, `reason`, optional `note` up to 1000 characters; blocks the chat for both sides and notifies all System Managers in the bell) | Read ticks: `mark_chat_read` publishes `chat_read` (`{chat, reader, read_on}`) to the other participant. Phone alerts (Web Push): the browser saves its subscription with a REST insert on Push Subscription (`endpoint`, `p256dh`, `auth`); the public VAPID key comes in the served page's boot data (`window.push_key`); each new message is pushed to the receiver's browsers by a background job (`services.push`), and the service worker (`/sw.js`) shows it only when no PyaarePets window is visible | Messages themselves are REST inserts on Chat Message. New messages are pushed to both participants with `frappe.publish_realtime("chat_message", …, user=…)`; the web app listens on Frappe's socket.io (namespace = site name) |

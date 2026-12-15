@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,16 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Added and changed (FEAT-022, UX review round, 2026-12-15)
+
+- **Delete my account** on Account: type DELETE; the account is turned off and you're logged out straight away, you get an email to confirm, and our team then deletes your data. Admins see "Account Deletion Requests" and "Deactivated Accounts" on the dashboard.
+- **Find care**: search by business name.
+- **Reminders**: Mark done plus one Snooze menu (1, 3 or 7 days, or Dismiss).
+- **Passport**: one page: choose what's shared and create the link; with a live link, the QR code, Copy link, Change what's shared and Turn off link.
+- **Rate card**: default services for every category; a clear message instead of "Loading services…" forever when none exist.
+- **Faster**: pages load on demand (smaller first download), the account loads in the first request, the pet profile reads a stored record count, chats and master lists aren't refetched after each save, the daily reminder job uses two queries, and new database indexes on the owner fields.
+- **Fixed**: deleting a pet, reminder, record or photo no longer refetches the deleted item (two errors in the console) or briefly shows it in the list; the Listing page now names the browser tab.
 
 #### Added (FEAT-021, read ticks and phone alerts, 2026-12-14)
 

@@ -66,8 +66,22 @@ class TestPetsRest(IntegrationTestCase):
 			}
 		)
 		doc = frappe.get_doc("Pet", pet["name"])
-		self.assertEqual((doc.completeness, doc.latest_weight_kg), (25, 29.6))
+		self.assertEqual((doc.completeness, doc.latest_weight_kg, doc.record_count), (25, 29.6, 1))
 		self.assertIn("a microchip ID", doc.missing_details)
+		record = make_record(pet["name"])
+		self.assertEqual(frappe.db.get_value("Pet", pet["name"], "record_count"), 2)
+		frappe.delete_doc("Pet Health Record", record)
+		self.assertEqual(frappe.db.get_value("Pet", pet["name"], "record_count"), 1)
+
+	def test_record_count_patch_counts_existing_records(self):
+		from pyaarepets.pets.doctype.pet.patches import set_record_count
+
+		pet = self.add_pet()["name"]
+		make_record(pet)
+		make_record(pet)
+		frappe.db.set_value("Pet", pet, "record_count", 0)
+		set_record_count.execute()
+		self.assertEqual(frappe.db.get_value("Pet", pet, "record_count"), 2)
 
 	def test_record_with_reminder(self):
 		pet = self.add_pet()["name"]
@@ -109,6 +123,42 @@ class TestPetsRest(IntegrationTestCase):
 		frappe.set_user(self.user)
 		rest_delete("Pet", pet)
 		self.assertFalse(frappe.db.exists("Pet Health Record", {"pet": pet}))
+
+	def test_daily_reminders_notify_once_per_day_in_batched_queries(self):
+		from unittest.mock import patch
+
+		from pyaarepets.services import reminders
+
+		pet = self.add_pet(pet_name="Bruno")["name"]
+		frappe.set_user("Administrator")
+		due = [
+			frappe.get_doc(
+				{
+					"doctype": "Pet Reminder",
+					"pet": pet,
+					"title": "Booster",
+					"due_date": add_days(today(), days),
+				}
+			).insert()
+			for days in (7, 1, 0, 3)  # 3 days ahead is not a notification day
+		]
+		with (
+			patch.object(reminders, "notify") as notify,
+			patch.object(frappe, "sendmail") as sendmail,
+			patch.object(reminders, "outgoing_account_problem", return_value=None),
+		):
+			reminders.send_due_reminders()
+			self.assertEqual(notify.call_count, 3)
+			self.assertEqual({c.args[0] for c in notify.call_args_list}, {self.user})
+			self.assertIn("Bruno has a reminder due on", notify.call_args_list[0].args[1])
+			self.assertEqual(sendmail.call_count, 3)
+			reminders.send_due_reminders()  # same day again: nothing new
+			self.assertEqual(notify.call_count, 3)
+		notified = {
+			r.name: r.last_notified_on
+			for r in frappe.get_all("Pet Reminder", {"pet": pet}, ["name", "last_notified_on"])
+		}
+		self.assertEqual([str(notified[r.name] or "") for r in due], [today()] * 3 + [""])
 
 	def test_business_accounts_cannot_add_pets(self):
 		frappe.set_user(frappe.db.get_value("Service Provider", make_provider(), "user"))
