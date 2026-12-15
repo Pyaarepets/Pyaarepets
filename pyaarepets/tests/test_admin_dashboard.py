@@ -75,6 +75,13 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 			sorted(cards),
 		)
 
+	def test_a_line_separates_each_section(self):
+		blocks = json.loads(frappe.get_doc("Workspace", WORKSPACE).content)
+		before_headings = [blocks[i - 1] for i, b in enumerate(blocks) if b["type"] == "header" and i]
+		self.assertEqual(len(before_headings), len(SECTIONS) - 1)
+		for block in before_headings:
+			self.assertEqual((block["type"], block["data"]["text"]), ("paragraph", "<hr>"))
+
 	def test_the_old_one_grid_dashboard_is_gone(self):
 		self.assertFalse(frappe.db.exists("Dashboard", WORKSPACE))
 
