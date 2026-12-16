@@ -35,6 +35,8 @@
   --danger-tint: 251 233 231;
   --info: 29 78 216;
   --info-tint: 232 238 251;
+  /* Dimming behind sheets and over photos: dark in both themes. */
+  --scrim: 22 35 58;
 }
 
 @media (prefers-color-scheme: dark) {

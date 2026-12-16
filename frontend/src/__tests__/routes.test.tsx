@@ -44,6 +44,17 @@ describe("routes served by Frappe at pyaarepets.com", () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
+  it("terms Back to top uses theme colours, so it reads in dark mode too", async () => {
+    at("/terms");
+    await screen.findByRole("heading", { level: 1, name: "Terms & Conditions" });
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    const top = await screen.findByRole("button", { name: "Back to top" });
+    expect(top).toHaveClass("bg-ink", "text-page");
+    expect(top).not.toHaveClass("text-white");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
   it("privacy placeholder renders until the policy text is supplied", async () => {
     at("/privacy");
     expect(await screen.findByRole("heading", { name: "Privacy Policy" })).toBeInTheDocument();

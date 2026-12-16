@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Alert, Button, Card, Note, SelectField, StatusPill, TextAreaField, TextField } from "@/components/ui";
+import { Alert, Button, Card, SelectField, StatusPill, TextAreaField, TextField } from "@/components/ui";
 import { SUPPORT_TOPICS, useCreateCase, useMyCases } from "@/features/support/api";
 import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -66,11 +67,18 @@ export default function HelpPage() {
         <Card>
           <form noValidate onSubmit={submit} className="space-y-4">
             <h2 className="text-lg font-semibold">Contact support</h2>
-            {sent && <Alert tone="success">Thanks. Case {sent} is open; we'll reply by email.</Alert>}
+            {sent && (
+              <Alert tone="success">
+                <strong>Request sent.</strong> Your case number is{" "}
+                <Link to={`/help/cases/${sent}`} className="font-semibold underline">
+                  {sent}
+                </Link>
+                . We usually reply within 2 working days, and we'll let you know here.
+              </Alert>
+            )}
             <SelectField label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)} options={SUPPORT_TOPICS} />
             <TextField label="Subject" value={subject} maxLength={140} onChange={(e) => setSubject(e.target.value)} error={errors.subject} />
             <TextAreaField label="Message" value={message} maxLength={5000} onChange={(e) => setMessage(e.target.value)} error={errors.message} />
-            <Note>Don't include passwords or full card numbers.</Note>
             <ErrorAlert error={create.error} />
             <Button type="submit" loading={create.loading}>
               Send
@@ -83,16 +91,21 @@ export default function HelpPage() {
           {cases.data && !cases.data.length && <p className="text-sm text-ink-muted">No cases yet.</p>}
           <ul className="space-y-2">
             {cases.data?.map((c) => (
-              <li key={c.name} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card px-4 py-3">
-                <span>
-                  <span className="block font-semibold">
-                    {c.name} · {c.subject}
+              <li key={c.name}>
+                <Link
+                  to={`/help/cases/${c.name}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card px-4 py-3 hover:bg-sunken"
+                >
+                  <span>
+                    <span className="block font-semibold">
+                      {c.name} · {c.subject}
+                    </span>
+                    <span className="block text-sm text-ink-muted">
+                      {c.issue_type} · opened {formatDate(c.opening_date)}
+                    </span>
                   </span>
-                  <span className="block text-sm text-ink-muted">
-                    {c.issue_type} · opened {formatDate(c.opening_date)}
-                  </span>
-                </span>
-                <StatusPill status={c.status} />
+                  <StatusPill status={c.status} />
+                </Link>
               </li>
             ))}
           </ul>

@@ -1,10 +1,13 @@
-"""Integration tests for the "PyaarePets Admin" Desk dashboard: its counts and System Manager-only access.
+"""Integration tests for the "PyaarePets Admin" Desk workspace: its sections, counts and System Manager-only access.
 
 Run: bench --site <test-site> run-tests --app pyaarepets --module pyaarepets.tests.test_admin_dashboard
 """
 
+import html
+import json
+
 import frappe
-from frappe.desk.doctype.dashboard.dashboard import get_permitted_cards, get_permitted_charts
+from frappe.desk.desktop import Workspace
 from frappe.desk.doctype.dashboard_chart.dashboard_chart import get as get_chart_data
 from frappe.desk.doctype.number_card.number_card import get_result
 from frappe.tests import IntegrationTestCase
@@ -12,8 +15,40 @@ from frappe.tests import IntegrationTestCase
 from pyaarepets.api import chat, support
 from pyaarepets.tests.utils import make_pet, make_pet_parent, make_provider, random_email
 
-DASHBOARD = "PyaarePets Admin"
+WORKSPACE = "PyaarePets Admin"
 CHART = "Pets by Type"
+SECTIONS = {
+	"Pet Parents": ["Pet Parents Signed Up Today", "Total Pet Parents", "Total Pets", CHART],
+	"Businesses": [
+		"Businesses Joined Today",
+		"Businesses Awaiting Review",
+		"Businesses Needing More Info",
+		"Live Businesses",
+		"Suspended Businesses",
+		"Total Businesses",
+	],
+	"Enquiries": ["Enquiries Today", "Enquiries Awaiting Business Reply"],
+	"Help & Support": ["Help Queries Today", "Help Queries Pending", "Listing Reports Open"],
+	"Safety & Accounts": ["Reported Chats", "Account Deletion Requests", "Deactivated Accounts"],
+}
+
+
+def sections() -> dict[str, list[str]]:
+	"""The workspace's headings, each with the cards and charts under it, in page order."""
+	found, heading = {}, None
+	for block in json.loads(frappe.get_doc("Workspace", WORKSPACE).content):
+		data = block["data"]
+		if block["type"] == "header":
+			heading = html.unescape(frappe.utils.strip_html(data["text"]))
+			found[heading] = []
+		elif block["type"] in ("number_card", "chart"):
+			found[heading].append(data.get("number_card_name") or data.get("chart_name"))
+	return found
+
+
+def can_open(user: str) -> bool:
+	frappe.set_user(user)
+	return Workspace({"name": WORKSPACE}).is_permitted()
 
 
 def count(card: str) -> int:
@@ -32,24 +67,31 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 
-	def test_dashboard_shows_every_card_and_the_chart(self):
+	def test_workspace_groups_every_count_into_sections(self):
+		self.assertEqual(sections(), SECTIONS)
+		cards = [c for names in SECTIONS.values() for c in names if c != CHART]
 		self.assertEqual(
-			[row.card for row in get_permitted_cards(DASHBOARD)],
-			[
-				"Pet Parents Signed Up Today",
-				"Total Pet Parents",
-				"Total Pets",
-				"Businesses Joined Today",
-				"Businesses Awaiting Review",
-				"Total Businesses",
-				"Help Queries Today",
-				"Help Queries Pending",
-				"Reported Chats",
-				"Account Deletion Requests",
-				"Deactivated Accounts",
-			],
+			frappe.get_all("Number Card", {"module": "PyaarePets"}, pluck="name", order_by="name"),
+			sorted(cards),
 		)
-		self.assertEqual([row.chart for row in get_permitted_charts(DASHBOARD)], [CHART])
+
+	def test_a_line_separates_each_section(self):
+		blocks = json.loads(frappe.get_doc("Workspace", WORKSPACE).content)
+		before_headings = [blocks[i - 1] for i, b in enumerate(blocks) if b["type"] == "header" and i]
+		self.assertEqual(len(before_headings), len(SECTIONS) - 1)
+		for block in before_headings:
+			self.assertEqual((block["type"], block["data"]["text"]), ("paragraph", "<hr>"))
+
+	def test_the_old_one_grid_dashboard_is_gone(self):
+		self.assertFalse(frappe.db.exists("Dashboard", WORKSPACE))
+
+	def test_patch_deletes_the_old_dashboard_on_existing_sites(self):
+		from pyaarepets.patches.v0_2 import delete_old_admin_dashboard
+
+		frappe.get_doc({"doctype": "Dashboard", "dashboard_name": WORKSPACE, "module": "PyaarePets"}).insert()
+		delete_old_admin_dashboard.execute()
+		self.assertFalse(frappe.db.exists("Dashboard", WORKSPACE))
+		delete_old_admin_dashboard.execute()  # runs again without error
 
 	def test_pet_parent_sign_ups_today_and_total(self):
 		today, total = count("Pet Parents Signed Up Today"), count("Total Pet Parents")
@@ -81,25 +123,67 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 		self.assertEqual(after["Dog"], before.get("Dog", 0) + 1)
 		self.assertEqual(after["Cat"], before.get("Cat", 0) + 1)
 
-	def test_businesses_today_awaiting_review_and_total(self):
-		today, waiting, total = (
-			count("Businesses Joined Today"),
-			count("Businesses Awaiting Review"),
-			count("Total Businesses"),
+	def test_businesses_by_status(self):
+		cards = (
+			"Businesses Joined Today",
+			"Businesses Awaiting Review",
+			"Businesses Needing More Info",
+			"Live Businesses",
+			"Suspended Businesses",
+			"Total Businesses",
 		)
-		make_provider(status="Submitted")
-		make_provider(status="Approved")
-		self.assertEqual(count("Businesses Joined Today"), today + 2)
-		self.assertEqual(count("Businesses Awaiting Review"), waiting + 1)
-		self.assertEqual(count("Total Businesses"), total + 2)
+		before = {card: count(card) for card in cards}
+		for status in ("Draft", "Submitted", "More Info Needed", "Approved", "Suspended", "Rejected"):
+			make_provider(status=status)
+		self.assertEqual(
+			{card: count(card) - before[card] for card in cards},
+			dict(zip(cards, (6, 1, 1, 1, 1, 6), strict=True)),
+		)
 
-	def test_help_queries_today_and_pending_until_replied(self):
+	def test_enquiries_today_and_awaiting_business_reply(self):
+		today, waiting = count("Enquiries Today"), count("Enquiries Awaiting Business Reply")
+		provider = make_provider()
+		parent = make_pet_parent(login=True)
+		frappe.get_doc(
+			{
+				"doctype": "Service Enquiry",
+				"service_provider": provider,
+				"pet": make_pet(parent),
+				"service": "Full groom",
+				"message": "Milo needs a full groom.",
+			}
+		).insert()
+		frappe.set_user("Administrator")
+		self.assertEqual(count("Enquiries Today"), today + 1)
+		self.assertEqual(count("Enquiries Awaiting Business Reply"), waiting + 1)
+
+	def test_help_queries_today_and_pending_while_open_or_on_hold(self):
 		today, pending = count("Help Queries Today"), count("Help Queries Pending")
 		issue = raise_help_query()
 		self.assertEqual(count("Help Queries Today"), today + 1)
 		self.assertEqual(count("Help Queries Pending"), pending + 1)
-		frappe.db.set_value("Issue", issue, "status", "Replied")
+		for status, still_pending in (("On Hold", 1), ("Replied", 0), ("Resolved", 0), ("Closed", 0)):
+			with self.subTest(status=status):
+				frappe.db.set_value("Issue", issue, "status", status)
+				self.assertEqual(count("Help Queries Pending"), pending + still_pending)
+
+	def test_listing_reports_are_counted_apart_from_help_queries(self):
+		today, pending, reports = (
+			count("Help Queries Today"),
+			count("Help Queries Pending"),
+			count("Listing Reports Open"),
+		)
+		provider = make_provider()
+		make_pet_parent(login=True)
+		report = support.report_listing(provider, "Misleading information", "The prices shown are wrong.")[
+			"name"
+		]
+		frappe.set_user("Administrator")
+		self.assertEqual(count("Help Queries Today"), today)
 		self.assertEqual(count("Help Queries Pending"), pending)
+		self.assertEqual(count("Listing Reports Open"), reports + 1)
+		frappe.db.set_value("Issue", report, "status", "Resolved")
+		self.assertEqual(count("Listing Reports Open"), reports)
 
 	def test_reported_chats_count_until_an_admin_unblocks(self):
 		reported = count("Reported Chats")
@@ -141,19 +225,18 @@ class TestAdminDashboardAccess(IntegrationTestCase):
 		).insert()
 		return user.name
 
-	def test_system_manager_can_open_the_dashboard(self):
-		frappe.set_user(self.make_staff("System Manager"))
-		self.assertTrue(frappe.has_permission("Dashboard", doc=DASHBOARD))
-		self.assertEqual(len(get_permitted_cards(DASHBOARD)), 11)
-		self.assertEqual(len(get_permitted_charts(DASHBOARD)), 1)
+	def test_only_system_managers_can_open_the_workspace(self):
+		self.assertTrue(can_open(self.make_staff("System Manager")))
+		for role in ("Verifier", "Support Team"):
+			with self.subTest(role=role):
+				self.assertFalse(can_open(self.make_staff(role)))
 
-	def test_other_staff_cannot_open_the_dashboard_or_its_cards(self):
+	def test_other_staff_cannot_read_its_cards_or_chart(self):
 		for role in ("Verifier", "Support Team"):
 			with self.subTest(role=role):
 				frappe.set_user(self.make_staff(role))
-				self.assertFalse(frappe.has_permission("Dashboard", doc=DASHBOARD))
-				self.assertEqual(get_permitted_cards(DASHBOARD), [])
-				self.assertEqual(get_permitted_charts(DASHBOARD), [])
+				self.assertFalse(frappe.has_permission("Number Card", doc="Help Queries Pending"))
+				self.assertFalse(frappe.has_permission("Dashboard Chart", doc=CHART))
 
 	def test_other_apps_dashboards_are_left_to_frappe(self):
 		other = frappe.get_all(

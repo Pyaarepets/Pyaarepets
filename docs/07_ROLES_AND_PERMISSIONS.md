@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Defines user roles and the DocType permission matrix |
 | **Current status** | Active. `Pet Parent` role implemented. Service Provider, Provider Staff and Admin roles are not yet defined. |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-019, D-020 |
 | **Owner** | Technical Architect (TBD) |
 
@@ -63,7 +63,7 @@ System fields (`user`, `email`, `email_verified`, `mobile_verified`, `accepted_t
 | Passwords are stored on the standard Frappe User (set at sign-up, changed only via Forgot password) | `accounts.create_account`, Frappe `update_password` |
 | Profile APIs require a logged-in Pet Parent | `@frappe.whitelist()` (not guest) + `_require_login()` + Pet Parent lookup |
 
-**Admin dashboard (D-050):** the "PyaarePets Admin" Dashboard and its Number Cards and chart (module PyaarePets) open for System Manager only. `admin_dashboard_has_permission` (hooked on Dashboard, Number Card, Dashboard Chart) denies everyone else for this app's modules and leaves other apps' dashboards to Frappe. "Reported Chats" counts blocked chats (D-055).
+**Admin workspace (D-050, D-061):** the "PyaarePets Admin" Workspace (roles: System Manager) groups its Number Cards and chart into 5 sections. `admin_dashboard_has_permission` (hooked on Dashboard, Number Card, Dashboard Chart) denies everyone else the cards and chart of this app's modules and leaves other apps' to Frappe. "Reported Chats" counts blocked chats (D-055).
 
 ## 6. Rules
 

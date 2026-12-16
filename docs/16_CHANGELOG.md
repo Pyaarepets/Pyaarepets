@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-15 |
+| **Last updated** | 2026-12-16 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,29 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Added (FEAT-025, 2026-12-16)
+
+- **Support request page**: tap a case in "My cases" to see what you wrote, when, and its status.
+- **Support notifications**: you're notified when we receive your request or report, and when it's resolved or closed.
+- After sending: "Request sent. Your case number is … We usually reply within 2 working days, and we'll let you know here."
+- The old one-grid admin Dashboard is removed from existing sites on update.
+
+#### Changed (FEAT-024, 2026-12-15)
+
+- **Admin dashboard in sections**: Desk → PyaarePets Admin is now a workspace with Pet Parents, Businesses, Enquiries, Help & Support and Safety & Accounts. New counts: businesses needing more info, live and suspended businesses, enquiries today, enquiries awaiting the business's reply, open listing reports. Help queries no longer include listing reports, and "pending" now also counts cases On Hold.
+- A thin line separates each section of the admin workspace.
+
+#### Changed and fixed (BUG-002, 2026-12-15)
+
+- **Business details** (was the Listing tab) is now under Account; the business tab bar is Dashboard, Inbox, Account.
+- **Dark mode**: the Terms "Back to top" button, the photo-count badge and the dimmed background behind panels now read correctly.
+- **Help & support**: removed the "Don't include passwords or full card numbers." note.
+
+#### Fixed (BUG-001, 2026-12-15)
+
+- **Back arrow** at the top of a page now returns to the page you came from (as the browser's Back button does), e.g. from an enquiry opened in Notifications back to Notifications. Opened directly from a link, it still goes to the parent page. After saving a health record, Back no longer reopens the finished form.
+- **Notifications**: removed the "Emails and notifications never include health details" note.
 
 #### Added and changed (FEAT-023, Inbox and age, 2026-12-15)
 
