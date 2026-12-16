@@ -204,6 +204,10 @@ doc_events = {
 	"Personal Data Deletion Request": {
 		"on_change": "pyaarepets.services.accounts.complete_deletion",
 	},
+	"Issue": {
+		"after_insert": "pyaarepets.services.support.notify_raiser",
+		"on_update": "pyaarepets.services.support.notify_raiser",
+	},
 }
 
 # Scheduled Tasks
@@ -355,6 +359,7 @@ website_route_rules = [
 	{"from_route": "/chats/<path:app_path>", "to_route": "frontend"},
 	{"from_route": "/chats", "to_route": "frontend"},
 	{"from_route": "/notifications", "to_route": "frontend"},
+	{"from_route": "/help/<path:app_path>", "to_route": "frontend"},
 	{"from_route": "/help", "to_route": "frontend"},
 	{"from_route": "/account", "to_route": "frontend"},
 	{"from_route": "/passport/<path:app_path>", "to_route": "frontend"},

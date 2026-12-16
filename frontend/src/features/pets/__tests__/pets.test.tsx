@@ -438,6 +438,21 @@ describe("Add health record", () => {
     expect(await screen.findByRole("heading", { name: "Health timeline" })).toBeInTheDocument();
   });
 
+  it("after saving a record, Back skips the finished form", async () => {
+    const user = userEvent.setup();
+    signedInParent({
+      [`GET ${PET_URL}`]: () => data(PET),
+      "POST Pet Health Record": () => data({ name: "HR-9" }),
+      "GET Pet Health Record": () => data([]),
+    });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}/records/new`, from: ["/help"] });
+    await user.type(await screen.findByLabelText("Vaccine"), "Rabies");
+    await user.click(screen.getByRole("button", { name: "Save record" }));
+    expect(await screen.findByRole("heading", { name: "Health timeline" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Help & support" })).toBeInTheDocument();
+  });
+
   it("an allergy has a diagnosed date and Ongoing/Resolved status, and no next due date", async () => {
     const user = userEvent.setup();
     const api = signedInParent({

@@ -125,11 +125,20 @@ def _by_month(new: list, appointments: list, start, end) -> list[dict]:
 	while current <= end:
 		months.append(str(current)[:7])
 		current = add_months(current, 1)
-	received, booked = Counter(month(r.received) for r in new), Counter(month(r.appointment_on) for r in appointments)
+	received, booked = (
+		Counter(month(r.received) for r in new),
+		Counter(month(r.appointment_on) for r in appointments),
+	)
 	done = Counter(month(r.appointment_on) for r in appointments if r.status == "Completed")
 	missed = Counter(month(r.appointment_on) for r in appointments if r.status == "No Show")
 	return [
-		{"month": m, "enquiries": received[m], "appointments": booked[m], "completed": done[m], "no_shows": missed[m]}
+		{
+			"month": m,
+			"enquiries": received[m],
+			"appointments": booked[m],
+			"completed": done[m],
+			"no_shows": missed[m],
+		}
 		for m in reversed(months)
 	]
 
@@ -140,8 +149,7 @@ def report(user: str, from_date, to_date, **filters) -> dict:
 		frappe.throw(_("The start date must be on or before the end date."))
 	rows = load(user, from_date, to_date)
 	options = {
-		key: sorted({r[key] or NOT_GIVEN for r in rows})
-		for key in ("status", "service", "species", "breed")
+		key: sorted({r[key] or NOT_GIVEN for r in rows}) for key in ("status", "service", "species", "breed")
 	}
 	rows = [r for r in rows if matches(r, **filters)]
 	return {**summarize(rows, from_date, to_date), "rows": rows, "options": options}

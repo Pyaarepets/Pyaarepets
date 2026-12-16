@@ -35,6 +35,7 @@ const RemindersPage = lazy(() => import("@/features/pets/pages/RemindersPage"));
 const TimelinePage = lazy(() => import("@/features/pets/pages/TimelinePage"));
 const AccountPage = lazy(() => import("@/features/profile/pages/AccountPage"));
 const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage"));
+const CasePage = lazy(() => import("@/features/support/pages/CasePage"));
 const HelpPage = lazy(() => import("@/features/support/pages/HelpPage"));
 
 // Empty = same origin (Frappe serves this app at pyaarepets.com). If the front-end is hosted
@@ -88,6 +89,7 @@ export function AppRoutes() {
           <Route path="/chats/:chat" element={<ChatPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/help" element={<HelpPage />} />
+          <Route path="/help/cases/:case" element={<CasePage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/my-profile" element={<ProfilePage />} />
           <Route path="/business" element={<BusinessPage />} />

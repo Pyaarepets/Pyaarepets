@@ -21,6 +21,7 @@ export default {
         warning: { DEFAULT: v("warning"), tint: v("warning-tint") },
         danger: { DEFAULT: v("danger"), tint: v("danger-tint") },
         info: { DEFAULT: v("info"), tint: v("info-tint") },
+        scrim: v("scrim"),
       },
       fontFamily: {
         sans: ["Figtree", "Noto Sans Gujarati", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],

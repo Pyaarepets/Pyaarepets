@@ -432,11 +432,12 @@ describe("Approved business", () => {
     expect(screen.getByRole("button", { name: "Add row" })).toBeDisabled();
   });
 
-  it("listing names the browser tab (regression)", async () => {
+  it("business details names the browser tab (regression)", async () => {
     const approved = business({ status: "Approved", categories: [{ service_category: "Grooming" }] });
     signedInProvider({ ...CATEGORIES, [`GET ${SP}`]: () => data(approved), "GET Service": () => data([]) }, LISTING.name);
     renderWithProviders(<AppRoutes />, { route: "/business/listing" });
-    await screen.findByText("Business details");
-    expect(document.title).toBe("Listing · PyaarePets");
+    expect(await screen.findByRole("heading", { level: 1, name: "Business details" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "About your business" })).toBeInTheDocument();
+    expect(document.title).toBe("Business details · PyaarePets");
   });
 });

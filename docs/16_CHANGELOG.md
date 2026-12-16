@@ -22,12 +22,35 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
-#### Added and changed (FEAT-024, business dashboard and reports, 2026-12-16)
+#### Added and changed (FEAT-026, business dashboard and reports, 2026-12-16)
 
 - **Business dashboard**: Today (appointments, new today, waiting for your reply, with lists), This month against last month (▲/▼), conversion, no-shows, declined, cancelled and most-asked-for services, Upcoming with Tomorrow / Next 7 days / Next 30 days, and the listing status. Every number and row opens the matching Inbox list. The verified badge and Edit listing link are gone from the dashboard.
-- **Reports** (new business tab): pick a period (this month, last month, last 3 months, this year or custom dates) and filter by status, service, species and breed; see totals, by month, by service, by breed and every enquiry; download CSV (no phone numbers or health records).
+- **Reports** (new business tab: Dashboard, Inbox, Reports, Account): pick a period (this month, last month, last 3 months, this year or custom dates) and filter by status, service, species and breed; see totals, by month, by service, by breed and every enquiry; download CSV (no phone numbers or health records).
 - **Enquiry screen** for businesses: plain status words ("Needs your reply", "Waiting for parent", "Didn't turn up"), a What's next line, labelled Request, Pet, Your response and Private note sections, separate Reply and Propose tabs, and a confirmation before Decline.
 - **Verified badge**: "Verified by Pyaare Pets" with "since <month>" on the provider page; the disclaimer line is removed. The verifier's approval note is no longer shown publicly.
+
+#### Added (FEAT-025, 2026-12-16)
+
+- **Support request page**: tap a case in "My cases" to see what you wrote, when, and its status.
+- **Support notifications**: you're notified when we receive your request or report, and when it's resolved or closed.
+- After sending: "Request sent. Your case number is … We usually reply within 2 working days, and we'll let you know here."
+- The old one-grid admin Dashboard is removed from existing sites on update.
+
+#### Changed (FEAT-024, 2026-12-15)
+
+- **Admin dashboard in sections**: Desk → PyaarePets Admin is now a workspace with Pet Parents, Businesses, Enquiries, Help & Support and Safety & Accounts. New counts: businesses needing more info, live and suspended businesses, enquiries today, enquiries awaiting the business's reply, open listing reports. Help queries no longer include listing reports, and "pending" now also counts cases On Hold.
+- A thin line separates each section of the admin workspace.
+
+#### Changed and fixed (BUG-002, 2026-12-15)
+
+- **Business details** (was the Listing tab) is now under Account; the business tab bar is Dashboard, Inbox, Account.
+- **Dark mode**: the Terms "Back to top" button, the photo-count badge and the dimmed background behind panels now read correctly.
+- **Help & support**: removed the "Don't include passwords or full card numbers." note.
+
+#### Fixed (BUG-001, 2026-12-15)
+
+- **Back arrow** at the top of a page now returns to the page you came from (as the browser's Back button does), e.g. from an enquiry opened in Notifications back to Notifications. Opened directly from a link, it still goes to the parent page. After saving a health record, Back no longer reopens the finished form.
+- **Notifications**: removed the "Emails and notifications never include health details" note.
 
 #### Added and changed (FEAT-023, Inbox and age, 2026-12-15)
 

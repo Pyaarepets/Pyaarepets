@@ -14,7 +14,9 @@ class TestBusinessReport(IntegrationTestCase):
 	def setUp(self):
 		make_master("Breed", "Beagle", species="Dog")
 		make_master("Service", "Bath", category="Grooming")
-		self.provider = make_provider(rates=[{"service": "Full groom", "amount": 450}, {"service": "Bath", "amount": 300}])
+		self.provider = make_provider(
+			rates=[{"service": "Full groom", "amount": 450}, {"service": "Bath", "amount": 300}]
+		)
 		self.user = frappe.db.get_value("Service Provider", self.provider, "user")
 		self.parent = make_pet_parent("Riya Shah")
 		self.beagle = make_pet(self.parent, pet_name="Simba", breed="Beagle")
@@ -23,7 +25,9 @@ class TestBusinessReport(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def enquiry(self, received, status="Submitted", appointment_on=None, pet=None, service="Full groom", to=None):
+	def enquiry(
+		self, received, status="Submitted", appointment_on=None, pet=None, service="Full groom", to=None
+	):
 		"""An enquiry sent by the parent, then dated and moved to ``status`` directly."""
 		frappe.set_user(self.parent)
 		doc = rest_insert(
@@ -152,7 +156,7 @@ class TestBusinessReport(IntegrationTestCase):
 			result = provider.get_business_dashboard()
 		self.assertEqual([r["name"] for r in result["today"]["appointments"]], [today_visit])
 		self.assertEqual(result["today"]["new"], 1)
-		self.assertEqual([r["name"] for r in result["today"]["waiting"]][0], old_waiting)  # oldest first
+		self.assertEqual(result["today"]["waiting"][0]["name"], old_waiting)  # oldest first
 		self.assertIn(new_today, [r["name"] for r in result["today"]["waiting"]])
 		self.assertEqual([r["name"] for r in result["upcoming"]], [tomorrow])
 		self.assertEqual(
@@ -160,7 +164,10 @@ class TestBusinessReport(IntegrationTestCase):
 			(6, 3, 1),
 		)
 		self.assertEqual((result["last_month"]["enquiries"], result["last_month"]["completed"]), (2, 1))
-		self.assertEqual(result["top_services"], [
-			{"label": "Full groom", "enquiries": 5, "appointments": 3},
-			{"label": "Bath", "enquiries": 1, "appointments": 0},
-		])
+		self.assertEqual(
+			result["top_services"],
+			[
+				{"label": "Full groom", "enquiries": 5, "appointments": 3},
+				{"label": "Bath", "enquiries": 1, "appointments": 0},
+			],
+		)

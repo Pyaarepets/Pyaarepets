@@ -17,19 +17,19 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 
 /** Business details, rate card and opening hours. */
 export default function ListingPage() {
-  usePageTitle("Listing");
+  usePageTitle("Business details");
   const { data: account } = useAccount();
   const { data: business, error } = useBusiness(account?.business);
-  if (error) return <PageError title="Listing" back="/business" error={error} />;
+  if (error) return <PageError title="Business details" back="/account" error={error} />;
   // No application yet: the business page is where it starts.
   if (account && !account.business) return <Navigate to="/business" replace />;
   if (!business) return <Loading />;
   return (
     <>
-      <TopBar title="Listing" subtitle="What parents see on your listing" back="/business" />
+      <TopBar title="Business details" subtitle="What parents see on your listing" back="/account" />
       <PageBody>
         <Card>
-          <h2 className="mb-3 text-lg font-semibold">Business details</h2>
+          <h2 className="mb-3 text-lg font-semibold">About your business</h2>
           <BusinessForm business={business} />
         </Card>
         <RatesEditor business={business} />

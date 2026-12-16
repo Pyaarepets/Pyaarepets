@@ -35,8 +35,9 @@ describe("signed-in routes", () => {
     renderWithProviders(<AppRoutes />, { route: "/home" });
     expect(await screen.findByRole("heading", { name: "List your business" })).toBeInTheDocument();
     const main = screen.getAllByRole("navigation", { name: "Main" })[0];
-    expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual(["Dashboard", "Listing", "Inbox", "Reports", "Account"]);
+    expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual(["Dashboard", "Inbox", "Reports", "Account"]);
     expect(screen.queryByRole("link", { name: "Pets" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Listing" })).not.toBeInTheDocument();
   });
 });
 
@@ -111,6 +112,7 @@ describe("account", () => {
     signedInProvider();
     renderWithProviders(<AppRoutes />, { route: "/account" });
     expect(await screen.findByRole("link", { name: /Your business/ })).toHaveAttribute("href", "/business");
+    expect(screen.getByRole("link", { name: "Business details" })).toHaveAttribute("href", "/business/listing");
     expect(screen.queryByRole("switch", { name: "Reminder emails" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Profile and password" })).not.toBeInTheDocument();
   });

@@ -77,7 +77,7 @@ export default function AddRecordPage() {
       if (file) {
         await upload.upload(file, { doctype: "Pet Health Record", docname: record.name, fieldname: "attachment", isPrivate: true });
       }
-      navigate(`/pets/${id}/timeline`);
+      navigate(`/pets/${id}/timeline`, { replace: true });
     } catch {
       // shown by ErrorAlert
     }
