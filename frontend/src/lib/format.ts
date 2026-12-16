@@ -70,6 +70,12 @@ export function addDays(iso: string, days: number) {
   return todayISO(d);
 }
 
+/** First day ("YYYY-MM-01") of the month `months` away from the month of `iso`. */
+export function addMonths(iso: string, months: number) {
+  const [y, m] = iso.split("-").map(Number);
+  return todayISO(new Date(y, m - 1 + months, 1));
+}
+
 /** "10:42 am" from a Frappe datetime. */
 export const formatClock = (value: string) => formatTime(value.slice(11, 16));
 
@@ -86,4 +92,19 @@ export function chatTime(value: string | null | undefined, today = new Date()) {
   if (!value) return "";
   const label = dayLabel(value, today);
   return label === "Today" ? formatClock(value) : label;
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago" for a Frappe datetime. */
+export function timeAgo(value: string, now = new Date()) {
+  const minutes = Math.max(0, Math.floor((now.getTime() - toDate(value).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  const days = Math.floor(minutes / (24 * 60));
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+/** "December" (or "Dec 2026" with `withYear`) for a "YYYY-MM" month or a Frappe date. */
+export function formatMonth(value: string, withYear = false) {
+  return toDate(value.length === 7 ? `${value}-01` : value.slice(0, 10)).toLocaleDateString("en-IN", withYear ? { month: "short", year: "numeric" } : { month: "long" });
 }

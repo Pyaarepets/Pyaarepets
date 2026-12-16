@@ -3,7 +3,7 @@
 import frappe
 
 CARD_FIELDS = ("name", "business_name", "area", "accepting_enquiries")
-DETAIL_FIELDS = (*CARD_FIELDS, "areas_served", "phone", "description", "photo", "verified_scope")
+DETAIL_FIELDS = (*CARD_FIELDS, "areas_served", "phone", "description", "photo", "verified_on")
 
 
 def _children(doctype: str, parents: list[str], fields: list[str], **kw) -> list[dict]:

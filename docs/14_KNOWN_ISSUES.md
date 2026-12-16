@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Register of open bugs, limitations, risks, and documentation gaps |
 | **Current status** | Active |
-| **Last updated** | 2026-12-15 |
+| **Last updated** | 2026-12-16 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -82,6 +82,8 @@ Severity: `Critical`, `High`, `Medium`, `Low`. Type: `Bug`, `Risk`, `Gap`, `Limi
 | KI-057 | Limitation | Low | Delete my account needs a working outgoing Email Account (Frappe emails the confirmation link); without one the user sees "We couldn't send the confirmation email" and nothing changes. | No self-service deletion if email is down | Keep the site's outgoing email configured | Open | 2026-12-15 |
 | KI-058 | Gap | Low | The business Inbox lists enquiries newest-changed first, so a new enquiry awaiting a reply can sit below cancelled or closed ones. | A business may miss a new enquiry | Badge and "N awaiting your reply" show the count; consider sorting waiting enquiries first | Open | 2026-12-15 |
 | KI-059 | Limitation | Low | The Inbox badge's enquiry count refreshes after the person's own actions and on page load, not live (chats are live). | Badge can lag for a new enquiry until the page reloads | Add a realtime event for new enquiries if needed | Open | 2026-12-15 |
+| KI-060 | Limitation | Low | Dates come from the server in India time and the web app shows them as they are; a browser set to another time zone sees "Today", "asked 5 h ago" and "received today" shifted (seen while screenshotting from a UTC browser: "asked just now"). | Only affects people whose device isn't on India time | Send times with a zone offset if users outside India are expected | Open | 2026-12-16 |
+| KI-061 | Limitation | Low | The Reports page receives every enquiry of the period in one response (the page shows 50 at a time). | Fine for the pilot; slow for a business with thousands of enquiries in a period | Page the rows on the server if a business grows that large | Open | 2026-12-16 |
 | KI-006 | Limitation | Low | The tracker lives in Markdown. Concurrent edits from parallel branches can conflict. | Merge conflicts | Consider GitHub Issues/Projects (Handbook §10) | Open | 2026-11-29 |
 
 ## 4. Pending Decisions

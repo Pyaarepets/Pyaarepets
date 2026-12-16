@@ -5,6 +5,7 @@ import { AppRoutes } from "@/App";
 import { renderWithProviders } from "@/test/render";
 import { data, ok, signedInParent, signedInProvider } from "@/test/frappe-mock";
 import { LISTING } from "@/test/fixtures";
+import { addDays, addMonths, formatMonth, todayISO } from "@/lib/format";
 
 const B = "pyaarepets.api.provider.";
 const SP = `Service Provider/${LISTING.name}`;
@@ -146,23 +147,109 @@ describe("Business application", () => {
   });
 });
 
+const row = (name: string, pet_name: string, appointment_on: string | null, status = "Confirmed") => ({
+  name,
+  pet_name,
+  parent_name: "Riya Shah",
+  species: "Dog",
+  breed: "Beagle",
+  service: "Full groom",
+  status,
+  received: `${addDays(todayISO(), -1)} 09:00:00`,
+  appointment_on,
+});
+const at = (days: number) => `${addDays(todayISO(), days)} 10:30:00`;
+const hoursAgo = (h: number) => {
+  const d = new Date(Date.now() - h * 3_600_000);
+  return `${todayISO(d)} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:00`;
+};
+const DASHBOARD = {
+  today: {
+    appointments: [row("ENQ-today", "Simba", at(0))],
+    new: 1,
+    waiting: [{ ...row("ENQ-wait", "Max", null, "Submitted"), received: hoursAgo(5) }],
+  },
+  month: { enquiries: 12, appointments: 7, completed: 5, no_shows: 1, declined: 2, cancelled: 1, converted: 7 },
+  last_month: { enquiries: 8, appointments: 7, completed: 6, no_shows: 0, declined: 0, cancelled: 0, converted: 5 },
+  top_services: [
+    { label: "Full groom", enquiries: 8, appointments: 5 },
+    { label: "Bath", enquiries: 4, appointments: 2 },
+  ],
+  upcoming: [row("ENQ-1", "Luna", at(1)), row("ENQ-6", "Max", at(6)), row("ENQ-20", "Coco", at(20))],
+};
+
 describe("Approved business", () => {
-  it("dashboard shows the badge (no date or renewal), counters and upcoming appointments", async () => {
-    signedInProvider(
+  it("dashboard shows today, this month against last month, upcoming and the listing, without the verified badge", async () => {
+    const today = todayISO();
+    const api = signedInProvider(
       {
-        [`GET ${SP}`]: () => data(business({ status: "Approved" })),
-        [`${B}list_business_enquiries`]: () => ok([enquiry("Submitted"), enquiry("Confirmed")]),
+        [`GET ${SP}`]: () => data(business({ status: "Approved", hours: [] })),
+        [`${B}get_business_dashboard`]: () => ok(DASHBOARD),
       },
       LISTING.name,
     );
     renderWithProviders(<AppRoutes />, { route: "/business" });
-    expect(await screen.findByText("Listing live")).toBeInTheDocument();
-    expect(screen.getByText("Verified")).toBeInTheDocument();
-    expect(screen.queryByText(/renewal|reviewed \d/i)).not.toBeInTheDocument();
-    expect(await screen.findByText("Milo · Full groom")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: `This month (${formatMonth(today)})` })).toBeInTheDocument();
+    expect(screen.queryByText(/Verified/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Edit listing" })).not.toBeInTheDocument();
+    // Today: every number opens the matching Inbox list.
+    expect(screen.getByRole("link", { name: /Appointments\s*1/ })).toHaveAttribute("href", "/business/enquiries?tab=appointments");
+    expect(screen.getByRole("link", { name: /New today\s*1/ })).toHaveAttribute("href", "/business/enquiries?received=today");
+    expect(screen.getByRole("link", { name: /Waiting for your reply\s*1/ })).toHaveAttribute("href", "/business/enquiries?status=Submitted");
+    const todays = screen.getByRole("list", { name: "Today's appointments" });
+    expect(within(todays).getByRole("link")).toHaveTextContent("Simba (Beagle) · Full groom · Riya Shah");
+    expect(within(todays).getByRole("link")).toHaveAttribute("href", "/business/enquiries?tab=appointments&enquiry=ENQ-today");
+    expect(within(screen.getByRole("list", { name: "Reply soon" })).getByRole("link")).toHaveTextContent(/asked \d+ h ago/);
+    // This month, with the change against last month.
+    expect(screen.getByRole("link", { name: /Enquiries\s*12/ })).toHaveAttribute("href", "/business/reports");
+    expect(screen.getByLabelText(`up 4 on ${formatMonth(addMonths(today, -1))}`)).toBeInTheDocument();
+    expect(screen.getByLabelText(`down 1 on ${formatMonth(addMonths(today, -1))}`)).toBeInTheDocument();
+    expect(screen.getByText("7 of 12 enquiries became appointments (58%)")).toBeInTheDocument();
+    expect(screen.getByText("No-shows 1 · Declined 2 · Cancelled 1")).toBeInTheDocument();
+    expect(screen.getByText("Most asked for: Full groom 8 · Bath 4")).toBeInTheDocument();
+    // Your listing.
+    expect(screen.getByText("Listing live · accepting enquiries")).toBeInTheDocument();
+    expect(screen.getByText("To do: Add opening hours")).toBeInTheDocument();
+    expect(api.callsTo(`${B}get_business_dashboard`)).toHaveLength(1); // one request for the whole dashboard
   });
 
-  it("replies, proposes a time and saves the internal note over REST", async () => {
+  it("upcoming filters tomorrow, the next 7 days or the next 30 days", async () => {
+    const user = userEvent.setup();
+    signedInProvider(
+      { [`GET ${SP}`]: () => data(business({ status: "Approved" })), [`${B}get_business_dashboard`]: () => ok(DASHBOARD) },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    const pets = () => within(screen.getByRole("heading", { name: "Upcoming" }).closest("section")!).queryAllByRole("link").map((l) => l.textContent);
+    await screen.findByRole("radio", { name: "Next 7 days", checked: true });
+    expect(pets()).toEqual([expect.stringContaining("Luna"), expect.stringContaining("Max")]);
+    await user.click(screen.getByRole("radio", { name: "Tomorrow" }));
+    expect(pets()).toEqual([expect.stringContaining("Luna")]);
+    await user.click(screen.getByRole("radio", { name: "Next 30 days" }));
+    expect(pets()).toHaveLength(3);
+  });
+
+  it("dashboard of a new business says where enquiries come from and shows empty lists", async () => {
+    const user = userEvent.setup();
+    const zero = { enquiries: 0, appointments: 0, completed: 0, no_shows: 0, declined: 0, cancelled: 0, converted: 0 };
+    signedInProvider(
+      {
+        [`GET ${SP}`]: () => data(business({ status: "Approved", accepting_enquiries: 0 })),
+        [`${B}get_business_dashboard`]: () => ok({ today: { appointments: [], new: 0, waiting: [] }, month: zero, last_month: zero, top_services: [], upcoming: [] }),
+      },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business" });
+    expect(await screen.findByText("Nothing today.")).toBeInTheDocument();
+    expect(screen.getByText(/No enquiries this month yet\. Parents find you in Find care/)).toBeInTheDocument();
+    expect(screen.queryByText(/▲|▼/)).not.toBeInTheDocument();
+    expect(screen.getByText("No appointments in the next 7 days.")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Tomorrow" }));
+    expect(screen.getByText("No appointments tomorrow.")).toBeInTheDocument();
+    expect(screen.getByText("Listing live · not accepting new enquiries")).toBeInTheDocument();
+  });
+
+  it("enquiry shows labelled sections and what's next, replies and proposes a time, and saves the private note over REST", async () => {
     const user = userEvent.setup();
     const api = signedInProvider(
       {
@@ -174,23 +261,77 @@ describe("Approved business", () => {
     );
     renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
     expect(await screen.findByText("1 awaiting your reply")).toBeInTheDocument();
+    expect(screen.getAllByText("Needs your reply")).toHaveLength(2); // list and detail
+    expect(within(screen.getByRole("region", { name: "What's next" })).getByText("Riya is waiting for your reply. Reply or propose a time.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Request" })).toBeInTheDocument();
+    expect(screen.getByText("Riya's message")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pet (shared by Riya)" })).toBeInTheDocument();
     expect(screen.getByText("Health records not shared")).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "Send reply" }));
     expect(screen.getByText("Write a reply first.")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Reply"), "We can hand-dry him.");
+    await user.type(screen.getByLabelText("Message"), "We can hand-dry him.");
     await user.click(screen.getByRole("button", { name: "Send reply" }));
-    await user.type(screen.getByLabelText("Propose a time (optional)"), "2026-12-07T10:30");
-    await user.click(screen.getByRole("button", { name: "Propose time" }));
-    // Once sent, the form is empty again and ready for the next reply.
-    await waitFor(() => expect(screen.getByLabelText("Propose a time (optional)")).toHaveValue(""));
-    expect(screen.getByRole("button", { name: "Send reply" })).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Internal note"), "Prefers towel dry");
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveValue(""));
+
+    await user.click(screen.getByRole("tab", { name: "Propose an appointment" }));
+    await user.click(screen.getByRole("button", { name: "Send proposed time" }));
+    expect(screen.getByText("Choose a date and time to propose.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Date & time"), "2026-12-07T10:30");
+    await user.click(screen.getByRole("button", { name: "Send proposed time" }));
+    await waitFor(() => expect(screen.getByLabelText("Date & time")).toHaveValue(""));
+
+    await user.type(screen.getByLabelText("Private note"), "Prefers towel dry");
     await user.click(screen.getByRole("button", { name: "Save note" }));
     await waitFor(() => expect(api.callsTo("PUT Service Enquiry/ENQ-Submitted")[0]?.data).toEqual({ internal_note: "Prefers towel dry" }));
     expect(api.callsTo("pyaarepets.api.care.update_enquiry").map((c) => c.data)).toEqual([
       { name: "ENQ-Submitted", action: "reply", reply: "We can hand-dry him.", appointment_on: null },
       { name: "ENQ-Submitted", action: "propose", reply: null, appointment_on: "2026-12-07 10:30:00" },
     ]);
+  });
+
+  it("declines only after confirming", async () => {
+    const user = userEvent.setup();
+    const api = signedInProvider(
+      {
+        [`${B}list_business_enquiries`]: () => ok([enquiry("Responded")]),
+        "pyaarepets.api.care.update_enquiry": () => ok(enquiry("Declined")),
+      },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
+    expect(await screen.findByText("You replied. Propose a time when you're ready, or wait for Riya.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Decline this enquiry" }));
+    const sheet = screen.getByRole("dialog", { name: "Decline Riya's enquiry?" });
+    expect(sheet).toHaveTextContent("Riya will be told you can't take it.");
+    await user.click(within(sheet).getByRole("button", { name: "Keep" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.callsTo("pyaarepets.api.care.update_enquiry")).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Decline this enquiry" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(api.callsTo("pyaarepets.api.care.update_enquiry")[0]?.data).toMatchObject({ action: "decline" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("says what's next for every other status, in the business's words", async () => {
+    const statuses = ["Appointment Proposed", "Completed", "No Show", "Declined", "Cancelled"] as const;
+    for (const status of statuses) {
+      signedInProvider({ [`${B}list_business_enquiries`]: () => ok([{ ...enquiry(status), appointment_on: "2026-12-07 10:30:00" }]) }, LISTING.name);
+      const { unmount } = renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
+      const next = await screen.findByRole("region", { name: "What's next" });
+      expect(next).toHaveTextContent(
+        {
+          "Appointment Proposed": /You proposed .+\. Waiting for Riya to accept\./,
+          Completed: /Visit completed on /,
+          "No Show": /Riya didn't turn up on /,
+          Declined: /You declined this enquiry\./,
+          Cancelled: /Riya cancelled this enquiry\./,
+        }[status],
+      );
+      expect(screen.getAllByText({ "Appointment Proposed": "Waiting for parent", Completed: "Completed", "No Show": "Didn't turn up", Declined: "Declined", Cancelled: "Cancelled by parent" }[status]).length).toBeGreaterThan(0);
+      expect(screen.queryByRole("heading", { name: "Your response" })).toBe(status === "Appointment Proposed" ? screen.getByRole("heading", { name: "Your response" }) : null);
+      unmount();
+    }
   });
 
   it("completes a confirmed appointment", async () => {
@@ -204,8 +345,40 @@ describe("Approved business", () => {
     );
     renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
     await user.click(await screen.findByRole("link", { name: "Appointments" }));
-    await user.click(screen.getByRole("button", { name: "Mark completed" }));
+    expect(screen.getByRole("region", { name: "What's next" })).toHaveTextContent(/Appointment on .+\. After the visit, tell us how it went\./);
+    expect(screen.getByRole("button", { name: "Didn't turn up" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Completed" }));
     await waitFor(() => expect(api.callsTo("pyaarepets.api.care.update_enquiry")[0]?.data).toMatchObject({ action: "complete" }));
+  });
+
+  it("a dashboard link narrows the Inbox list, and Show all brings everything back", async () => {
+    const user = userEvent.setup();
+    signedInProvider(
+      { [`${B}list_business_enquiries`]: () => ok([enquiry("Submitted"), { ...enquiry("Responded"), pet_name: "Coco" }]) },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/enquiries?status=Submitted" });
+    expect(await screen.findByText("Needs your reply", { selector: "span.font-semibold" })).toBeInTheDocument();
+    const list = () => within(screen.getByRole("list", { name: "Enquiries" })).getAllByRole("button");
+    expect(list()).toHaveLength(1);
+    await user.click(screen.getByRole("link", { name: "Show all" }));
+    expect(list()).toHaveLength(2);
+  });
+
+  it("received=today shows today's enquiries, with an empty state when there are none", async () => {
+    signedInProvider({ [`${B}list_business_enquiries`]: () => ok([enquiry("Submitted")]) }, LISTING.name);
+    renderWithProviders(<AppRoutes />, { route: "/business/enquiries?received=today" });
+    expect(await screen.findByRole("heading", { name: "No matching enquiries" })).toBeInTheDocument();
+    expect(screen.getByText('Nothing is "Received today" right now.')).toBeInTheDocument();
+  });
+
+  it("?enquiry= opens that enquiry", async () => {
+    signedInProvider(
+      { [`${B}list_business_enquiries`]: () => ok([enquiry("Submitted"), { ...enquiry("Responded"), pet_name: "Coco" }]) },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/enquiries?enquiry=ENQ-Responded" });
+    expect(await screen.findByRole("heading", { name: "Riya Shah · Coco" })).toBeInTheDocument();
   });
 
   it("listing saves the rate card (services from the business's categories) and opening hours over REST", async () => {

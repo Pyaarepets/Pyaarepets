@@ -16,6 +16,7 @@ const PATHS = {
   file: "M14 3H6v18h12V7zM14 3v4h4",
   calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   pulse: "M3 12h4l3-7 4 14 3-7h4",
+  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   alert: "M12 3 2 20h20zM12 10v4m0 3v.01",
   shield: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z",
   pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",

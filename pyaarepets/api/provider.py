@@ -6,7 +6,7 @@ Business details, categories, rates, hours and evidence are saved through the RE
 import frappe
 from frappe import _
 
-from pyaarepets.services import accounts
+from pyaarepets.services import accounts, business_report
 
 INBOX_FIELDS = (
 	"name",
@@ -49,8 +49,10 @@ def list_business_enquiries():
 	)
 	if not enquiries:
 		return []
-	pets = _by_name("Pet", {e.pet for e in enquiries if e.pet}, ["name", "species", "breed", "date_of_birth"])
-	parents = _by_name(
+	pets = business_report.by_name(
+		"Pet", {e.pet for e in enquiries if e.pet}, ["name", "species", "breed", "date_of_birth"]
+	)
+	parents = business_report.by_name(
 		"Pet Parent", {e.pet_parent for e in enquiries if e.pet_parent}, ["name", "full_name", "mobile_no"]
 	)
 	deleted_parent = frappe._dict(full_name=_("Deleted account"))
@@ -75,6 +77,28 @@ def list_business_enquiries():
 	return enquiries
 
 
-def _by_name(doctype: str, names: set, fields: list) -> dict:
-	"""Rows shared with this provider through its enquiries (already permission-checked above)."""
-	return {r.name: r for r in frappe.get_all(doctype, filters={"name": ("in", list(names))}, fields=fields)}
+@frappe.whitelist(methods=["GET"])
+def get_business_dashboard():
+	"""The signed-in business's dashboard: today, this month against last month, and what's coming up."""
+	return business_report.dashboard(accounts.require_login())
+
+
+@frappe.whitelist(methods=["GET"])
+def get_business_report(
+	from_date: str,
+	to_date: str,
+	status: str | None = None,
+	service: str | None = None,
+	species: str | None = None,
+	breed: str | None = None,
+):
+	"""The signed-in business's report for a period, narrowed by status, service, species or breed."""
+	return business_report.report(
+		accounts.require_login(),
+		from_date,
+		to_date,
+		status=status,
+		service=service,
+		species=species,
+		breed=breed,
+	)

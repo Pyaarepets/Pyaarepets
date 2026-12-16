@@ -396,8 +396,9 @@ export function Pill({ tone = "neutral", children }: { tone?: Tone; children: Re
   );
 }
 
-export function StatusPill({ status }: { status: string }) {
-  return <Pill tone={STATUS_TONES[status] ?? "neutral"}>{status}</Pill>;
+/** Coloured by `status`; `label` shows other words for it (a business's own wording). */
+export function StatusPill({ status, label }: { status: string; label?: string }) {
+  return <Pill tone={STATUS_TONES[status] ?? "neutral"}>{label ?? status}</Pill>;
 }
 
 export function EmptyState({

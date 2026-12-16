@@ -22,6 +22,7 @@ const BUSINESS_NAV: NavItem[] = [
   { to: "/business", label: "Dashboard", icon: "store", end: true },
   { to: "/business/listing", label: "Listing", icon: "file" },
   { to: "/chats", label: "Inbox", icon: "chat", also: ["/business/enquiries"] },
+  { to: "/business/reports", label: "Reports", icon: "chart" },
   { to: "/account", label: "Account", icon: "user" },
 ];
 

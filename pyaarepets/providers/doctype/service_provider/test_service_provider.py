@@ -59,7 +59,7 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		frappe.set_user(doc.user)
 		for change in (
 			lambda d: d.set("status", "Approved"),
-			lambda d: d.set("verified_scope", "Everything"),
+			lambda d: d.set("verified_on", "2020-01-01"),
 			lambda d: d.evidence[0].set("review_status", "Accepted"),
 		):
 			doc.reload()

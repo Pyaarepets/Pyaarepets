@@ -35,7 +35,7 @@ describe("signed-in routes", () => {
     renderWithProviders(<AppRoutes />, { route: "/home" });
     expect(await screen.findByRole("heading", { name: "List your business" })).toBeInTheDocument();
     const main = screen.getAllByRole("navigation", { name: "Main" })[0];
-    expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual(["Dashboard", "Listing", "Inbox", "Account"]);
+    expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual(["Dashboard", "Listing", "Inbox", "Reports", "Account"]);
     expect(screen.queryByRole("link", { name: "Pets" })).not.toBeInTheDocument();
   });
 });

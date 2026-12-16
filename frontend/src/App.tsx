@@ -16,6 +16,7 @@ import { sessionUser } from "@/lib/frappe";
 const BusinessEnquiriesPage = lazy(() => import("@/features/business/pages/BusinessEnquiriesPage"));
 const BusinessPage = lazy(() => import("@/features/business/pages/BusinessPage"));
 const ListingPage = lazy(() => import("@/features/business/pages/ListingPage"));
+const ReportsPage = lazy(() => import("@/features/business/pages/ReportsPage"));
 const ChatPage = lazy(() => import("@/features/chat/pages/ChatPage"));
 const ChatsPage = lazy(() => import("@/features/chat/pages/ChatsPage"));
 const EnquiriesPage = lazy(() => import("@/features/care/pages/EnquiriesPage"));
@@ -92,6 +93,7 @@ export function AppRoutes() {
           <Route path="/business" element={<BusinessPage />} />
           <Route path="/business/listing" element={<ListingPage />} />
           <Route path="/business/enquiries" element={<BusinessEnquiriesPage />} />
+          <Route path="/business/reports" element={<ReportsPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
