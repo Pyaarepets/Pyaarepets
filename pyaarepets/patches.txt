@@ -10,3 +10,4 @@ pyaarepets.providers.doctype.service_provider.patches.move_category_to_categorie
 pyaarepets.pets.doctype.pet.patches.set_missing_profile_photos
 pyaarepets.pets.doctype.pet.patches.set_record_count
 pyaarepets.providers.doctype.service.patches.add_default_services
+pyaarepets.patches.v0_2.delete_old_admin_dashboard

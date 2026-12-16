@@ -85,6 +85,14 @@ class TestAdminDashboardCounts(IntegrationTestCase):
 	def test_the_old_one_grid_dashboard_is_gone(self):
 		self.assertFalse(frappe.db.exists("Dashboard", WORKSPACE))
 
+	def test_patch_deletes_the_old_dashboard_on_existing_sites(self):
+		from pyaarepets.patches.v0_2 import delete_old_admin_dashboard
+
+		frappe.get_doc({"doctype": "Dashboard", "dashboard_name": WORKSPACE, "module": "PyaarePets"}).insert()
+		delete_old_admin_dashboard.execute()
+		self.assertFalse(frappe.db.exists("Dashboard", WORKSPACE))
+		delete_old_admin_dashboard.execute()  # runs again without error
+
 	def test_pet_parent_sign_ups_today_and_total(self):
 		today, total = count("Pet Parents Signed Up Today"), count("Total Pet Parents")
 		make_pet_parent()

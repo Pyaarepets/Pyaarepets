@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Documents every API endpoint exposed by PyaarePets: Frappe REST resources and whitelisted methods |
 | **Current status** | Active. Pet Parent auth (email OTP) and profile endpoints implemented (FEAT-009). |
-| **Last updated** | 2026-12-15 |
+| **Last updated** | 2026-12-16 |
 | **Dependencies** | [DocType Catalog](06_DOCTYPE_CATALOG.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Security](10_SECURITY_GUIDELINES.md), D-009, D-013, D-020, D-022 |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -121,7 +121,7 @@ Custom methods remain only for actions REST can't express:
 | | `update_enquiry` (POST) | Status actions for both sides (reply, propose, decline, complete, no_show, confirm, cancel) |
 | `pyaarepets.api.provider` | `submit_application`, `list_business_enquiries` | Submit for review, inbox with only the details the parent shared (enquiries for a deleted pet show "Deleted pet" and no pet details). `enable_business` was removed: Pet Parents can't list a business (D-045) |
 | `pyaarepets.api.chat` | `start_chat` (POST, Pet Parent: returns the chat with a provider, creating it the first time), `mark_chat_read` (POST, participant: clears their unread count), `report_chat` (POST, participant: `chat`, `reason`, optional `note` up to 1000 characters; blocks the chat for both sides and notifies all System Managers in the bell) | Read ticks: `mark_chat_read` publishes `chat_read` (`{chat, reader, read_on}`) to the other participant. Phone alerts (Web Push): the browser saves its subscription with a REST insert on Push Subscription (`endpoint`, `p256dh`, `auth`); the public VAPID key comes in the served page's boot data (`window.push_key`); each new message is pushed to the receiver's browsers by a background job (`services.push`), and the service worker (`/sw.js`) shows it only when no PyaarePets window is visible | Messages themselves are REST inserts on Chat Message. New messages are pushed to both participants with `frappe.publish_realtime("chat_message", …, user=…)`; the web app listens on Frappe's socket.io (namespace = site name) |
-| `pyaarepets.api.support` | `create_case`, `report_listing`, `list_my_cases` | ERPNext Issues, created with the user's own permissions |
+| `pyaarepets.api.support` | `create_case`, `report_listing`, `list_my_cases` | ERPNext Issues, created with the user's own permissions. One case is read over REST (`GET /api/resource/Issue/<name>`, own cases only). An `Issue` doc event (`services/support.notify_raiser`) notifies the user when the request arrives and when it is resolved or closed (case number only; link `/help/cases/<name>`) |
 | Frappe standard | Notification Log `get_notification_logs` / `mark_all_as_read` / `mark_as_read` | Notifications |
 | Desk | `Service Provider.record_decision` | Verifier decisions with a reason |
 

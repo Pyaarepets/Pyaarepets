@@ -36,7 +36,7 @@ export function SignedIn() {
       </AuthShell>
     );
   }
-  const shared = SHARED_PAGES.has(pathname) || pathname.startsWith("/chats");
+  const shared = SHARED_PAGES.has(pathname) || pathname.startsWith("/chats") || pathname.startsWith("/help/");
   if (!account.is_pet_parent && !pathname.startsWith("/business") && !shared) {
     return <Navigate to="/business" replace />;
   }
@@ -50,5 +50,5 @@ export function SignedIn() {
   );
 }
 
-/** Pages every account type uses (and every /chats page). */
+/** Pages every account type uses (and every page under /chats and /help). */
 const SHARED_PAGES = new Set(["/account", "/notifications", "/help"]);

@@ -1,6 +1,7 @@
 """Find care, enquiries (both sides), the provider's business and support."""
 
 import frappe
+from frappe.client import get as rest_get
 from frappe.client import insert as rest_insert
 from frappe.client import save as rest_save
 from frappe.tests import IntegrationTestCase
@@ -232,3 +233,47 @@ class TestSupport(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Issue", case["name"], "raised_by"), user)
 		make_pet_parent(login=True)
 		self.assertEqual(support.list_my_cases(), [])
+
+	def test_a_case_page_reads_only_your_own_case_over_rest(self):
+		make_pet_parent(login=True)
+		case = support.create_case("Enquiries", "Provider not responding", "No reply for two days.")["name"]
+		doc = rest_get("Issue", case)
+		self.assertEqual((doc["subject"], doc["issue_type"]), ("Provider not responding", "Enquiries"))
+		make_pet_parent(login=True)
+		with self.assertRaises(frappe.PermissionError):
+			rest_get("Issue", case)
+
+	def test_notifies_when_received_and_when_resolved_or_closed(self):
+		def notes(case):
+			return frappe.get_all(
+				"Notification Log",
+				filters={"for_user": user, "document_name": case},
+				fields=["subject", "link"],
+				order_by="creation",
+			)
+
+		user = make_pet_parent(login=True)
+		case = support.create_case("Enquiries", "Provider not responding", "No reply for two days.")["name"]
+		report = support.report_listing(make_provider(), "Other", "The address on the listing is wrong.")[
+			"name"
+		]
+		frappe.set_user("Administrator")
+		link = f"/help/cases/{case}"
+		self.assertEqual(
+			notes(case), [{"subject": f"We've received your support request {case}", "link": link}]
+		)
+		self.assertEqual(notes(report)[0]["subject"], f"We've received your report {report}")
+		issue = frappe.get_doc("Issue", case)
+		for status in ("On Hold", "Replied", "Resolved", "Closed"):
+			issue.status = status
+			issue.save()
+		self.assertEqual(
+			[n["subject"] for n in notes(case)][1:],
+			[f"Your support request {case} is resolved", f"Your support request {case} is closed"],
+		)
+
+	def test_staff_issues_for_unknown_emails_notify_no_one(self):
+		frappe.get_doc(
+			{"doctype": "Issue", "subject": "Walk-in question", "raised_by": "nobody@example.com"}
+		).insert()
+		self.assertFalse(frappe.db.exists("Notification Log", {"for_user": "nobody@example.com"}))

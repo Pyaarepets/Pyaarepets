@@ -363,6 +363,7 @@ const STATUS_TONES: Record<string, Tone> = {
   Accepted: "success",
   Open: "info",
   Replied: "brand",
+  "On Hold": "warning",
   Resolved: "success",
   Closed: "neutral",
   Upcoming: "brand",

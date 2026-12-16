@@ -5,10 +5,10 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 
 from pyaarepets.services.accounts import require_login
+from pyaarepets.services.support import REPORT_TOPIC
 from pyaarepets.utils.validation import clean_text
 
 SUPPORT_TOPICS = ("Enquiries", "Pet Records", "Account & Privacy", "Something Else")
-REPORT_TOPIC = "Listing Report"
 ISSUE_TYPES = (*SUPPORT_TOPICS, REPORT_TOPIC)
 REPORT_REASONS = ("Misleading information", "Inappropriate conduct", "Not a real business", "Other")
 

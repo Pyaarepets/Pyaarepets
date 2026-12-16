@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | The authoritative development tracker: status of every task, its testing, and its commits and PRs |
 | **Current status** | Active |
-| **Last updated** | 2026-12-15 |
+| **Last updated** | 2026-12-16 |
 | **Dependencies** | [Roadmap](02_PRODUCT_ROADMAP.md), [Requirements](03_REQUIREMENTS.md), [Testing Strategy](11_TESTING_STRATEGY.md) |
 | **Owner** | Product Owner / Tech Lead (TBD) |
 
@@ -21,7 +21,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | Features implemented (awaiting founder review) | 2: FEAT-001 login, signup, profile; FEAT-013 design v3.1 screens + backend |
 | Features live in any environment | **0** (nothing deployed) |
 | Tasks Done | 3 (ARC-001, FND-003, DOC-002) |
-| Tasks In Review | 16 (DOC-001, FEAT-001, FEAT-007, FEAT-009, FEAT-013, FEAT-014, FEAT-015, FEAT-016, FEAT-017, FEAT-018, FEAT-019, FEAT-021, FEAT-022, BUG-001, BUG-002, FEAT-023) |
+| Tasks In Review | 17 (DOC-001, FEAT-001, FEAT-007, FEAT-009, FEAT-013, FEAT-014, FEAT-015, FEAT-016, FEAT-017, FEAT-018, FEAT-019, FEAT-021, FEAT-022, BUG-001, BUG-002, FEAT-023, FEAT-024) |
 | Tasks In Progress / Paused | 1 (DIS-003, paused) |
 | Tasks Backlog | 13 |
 
@@ -61,6 +61,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | BUG-001 | Web app | In-app Back arrow pushed a fixed parent page instead of going back, so Back from a page opened from Notifications (or a chat alert, a pet, etc.) skipped where you were and filled browser history with extra entries (business accounts: Notifications → Back went via /home to /business). Fix: the shared TopBar Back returns to the previous page when there is one (fallback = parent page when opened directly); saving a health record replaces the form in history. Also removed the "never include health details" note on Notifications (founder request) | P2 | In Review | Claude Code | 2026-12-15 | — | **Passed** (web): **254/254**, typecheck and lint OK; backend, build and e2e Not run (no bench here) | branch `claude/festive-gauss-jbx26d` |
 | BUG-002 | Web app | Founder review (2026-12-15): business Listing moved from the business tab bar to Account as "Business details" (page renamed; Dashboard link "Edit business details"; Back falls back to Account); dark mode: Terms "Back to top" was white on near-white because `bg-ink` was paired with `text-white` (same cause fixed on the photo-count badge and sheet backdrop with a new `scrim` token); removed "Don't include passwords or full card numbers." from Contact support | P2 | In Review | Claude Code | 2026-12-15 | — | **Passed** (web): **255/255**, typecheck and lint OK; backend, build and e2e Not run (no bench here) | branch `claude/festive-gauss-jbx26d` |
 | FEAT-023 | Platform | Admin dashboard in sections (D-060): "PyaarePets Admin" Workspace with Pet Parents, Businesses, Enquiries, Help & Support, Safety & Accounts; 6 new Number Cards; help counts exclude listing reports and count Open + On Hold as pending; old Dashboard removed (created and deleted through Frappe on a developer-mode site); a line (Paragraph block with `<hr>`) between sections | P1 | In Review | Claude Code | 2026-12-15 | — | **Passed** (local bench): backend **229/229** + 16/16 pure; pre-commit OK; Frappe semgrep 0 findings; Desk screenshot (card numbers not drawn: Desk chart assets can't build here, KI) | branch `claude/festive-gauss-jbx26d` |
+| FEAT-024 | Support | Support case page and notifications (D-061): "My cases" rows open `/help/cases/<case>` (subject, topic, sent date and time, the user's message, status; closed requests point to a new one); new success wording (no email); in-app notifications on received / resolved / closed; patch deleting the old admin Dashboard on existing sites | P1 | In Review | Claude Code | 2026-12-16 | — | **Passed** (local bench): backend **233/233** + 16/16 pure, web **259/259**, typecheck, lint, pre-commit OK, semgrep 0 findings; `bench migrate` ran the patch; browser check (phone size) of send → My cases → case page → notification → case page | branch `claude/festive-gauss-jbx26d` |
 | DIS-003 | Discovery | Founder decision session: Topics 1–17, then Founder Decision Summary | P0 | Paused (Topics 1–4 done; Topic 5 started: services = all) | Founder + Claude Code | 2026-11-29 | — | N/A | — |
 | ARC-001 | Architecture | Confirm stack: D-003, D-006, D-007, D-008, D-009 | P0 | Done (decision) | Founder | 2026-11-29 | 2026-11-29 | N/A (decision) | `f1cf60b` |
 | FND-001 | Governance | Assign Product Owner, Tech Lead, team; fill owners in docs | P0 | Backlog | TBD | — | — | N/A | — |
@@ -179,6 +180,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-12-15 | FEAT-023 | Baseline before changes: `bench --site dev.localhost run-tests --app pyaarepets` + pure tests | Fresh local bench in this container: Frappe 16 + ERPNext 16 (version-16), Python 3.14, Node 24, MariaDB | Backend **225/225** + 16/16 pure | Claude Code |
 | 2026-12-15 | FEAT-023 | After: same commands; `test_admin_dashboard` rewritten for the Workspace (sections, access) plus new counts (business statuses, enquiries, help pending Open/On Hold, listing reports apart); `pre-commit run --all-files`; Frappe semgrep; Desk screenshot of `/app/pyaarepets-admin` | Same bench | Backend **228/228** + 16/16 pure; pre-commit OK; semgrep **0 findings**; all 5 sections render (card values not drawn: Desk chart island needs codeload.github.com, blocked here) | Claude Code |
 | 2026-12-15 | FEAT-023 | Section lines added; new test `test_a_line_separates_each_section`; full `run-tests` + pure; pre-commit | Same bench | Backend **229/229** + 16/16 pure; pre-commit OK; screenshot shows a line above each section | Claude Code |
+| 2026-12-16 | FEAT-024 | Baseline = FEAT-023 after-run (backend 229/229, web 255/255; only those changes since). After: full `run-tests` + pure; `yarn test`, `typecheck`, `lint`; `bench migrate`; pre-commit; semgrep. Changed test (approved wording): the success message. New: REST read of own case only, notifications received/report/resolved/closed (not On Hold/Replied), unknown raiser notifies no one, patch deletes the old Dashboard; web: case page (message unescaped, sent time, open/closed text, permission error, business account), My cases links | Local bench (Frappe 16 + ERPNext 16) | Backend **233/233** + 16/16 pure; web **259/259**; typecheck, lint, pre-commit OK; semgrep **0 findings**; patch logged by migrate; notifications appear once a worker runs (`bench worker`), and open the case page | Claude Code |
 
 ## 6. Blockers
 

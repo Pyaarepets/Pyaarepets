@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-15 |
+| **Last updated** | 2026-12-16 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,13 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Added (FEAT-024, 2026-12-16)
+
+- **Support request page**: tap a case in "My cases" to see what you wrote, when, and its status.
+- **Support notifications**: you're notified when we receive your request or report, and when it's resolved or closed.
+- After sending: "Request sent. Your case number is … We usually reply within 2 working days, and we'll let you know here."
+- The old one-grid admin Dashboard is removed from existing sites on update.
 
 #### Changed (FEAT-023, 2026-12-15)
 
