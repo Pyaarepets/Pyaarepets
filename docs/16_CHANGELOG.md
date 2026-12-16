@@ -22,21 +22,21 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
-#### Added (FEAT-024, 2026-12-16)
+#### Added (FEAT-025, 2026-12-16)
 
 - **Support request page**: tap a case in "My cases" to see what you wrote, when, and its status.
 - **Support notifications**: you're notified when we receive your request or report, and when it's resolved or closed.
 - After sending: "Request sent. Your case number is … We usually reply within 2 working days, and we'll let you know here."
 - The old one-grid admin Dashboard is removed from existing sites on update.
 
-#### Changed (FEAT-023, 2026-12-15)
+#### Changed (FEAT-024, 2026-12-15)
 
 - **Admin dashboard in sections**: Desk → PyaarePets Admin is now a workspace with Pet Parents, Businesses, Enquiries, Help & Support and Safety & Accounts. New counts: businesses needing more info, live and suspended businesses, enquiries today, enquiries awaiting the business's reply, open listing reports. Help queries no longer include listing reports, and "pending" now also counts cases On Hold.
 - A thin line separates each section of the admin workspace.
 
 #### Changed and fixed (BUG-002, 2026-12-15)
 
-- **Business details** (was the Listing tab) is now under Account; the business tab bar is Dashboard, Enquiries, Chats, Account.
+- **Business details** (was the Listing tab) is now under Account; the business tab bar is Dashboard, Inbox, Account.
 - **Dark mode**: the Terms "Back to top" button, the photo-count badge and the dimmed background behind panels now read correctly.
 - **Help & support**: removed the "Don't include passwords or full card numbers." note.
 
@@ -44,6 +44,13 @@ No application has been released. Versioning starts at the first release (TBD).
 
 - **Back arrow** at the top of a page now returns to the page you came from (as the browser's Back button does), e.g. from an enquiry opened in Notifications back to Notifications. Opened directly from a link, it still goes to the parent page. After saving a health record, Back no longer reopens the finished form.
 - **Notifications**: removed the "Emails and notifications never include health details" note.
+
+#### Added and changed (FEAT-023, Inbox and age, 2026-12-15)
+
+- **Inbox**: Chats, Enquiries and Appointments are now one Inbox tab with a count on each; the Inbox badge counts unread messages plus enquiries waiting for you (a time to confirm, or a new enquiry to answer).
+- **Bottom tabs**: five for Pet Parents (Home, Pets, Find care, Inbox, Account), four for businesses; larger, with a highlighted pill on the current tab.
+- **Pet age** in years and months (e.g. "1 yr 4 months"); no birth date needed.
+- **Breeds**: 30 common dog and 9 cat breeds to choose from.
 
 #### Added and changed (FEAT-022, UX review round, 2026-12-15)
 

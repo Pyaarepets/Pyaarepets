@@ -158,8 +158,10 @@ describe("format helpers", () => {
   });
 
   it("ages, prices and times", () => {
-    expect(formatAge("2023-06-01", today)).toBe("3 yrs");
+    expect(formatAge("2023-06-01", today)).toBe("3 yrs 6 months");
+    expect(formatAge("2023-12-01", today)).toBe("3 yrs");
     expect(formatAge("2025-12-01", today)).toBe("1 yr");
+    expect(formatAge("2025-11-01", today)).toBe("1 yr 1 month");
     expect(formatAge("2026-09-15", today)).toBe("2 months");
     expect(formatAge("2026-11-17", today)).toBe("2 weeks");
     expect(formatPrice(450, 900)).toBe("₹450–₹900");

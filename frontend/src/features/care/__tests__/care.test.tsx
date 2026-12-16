@@ -170,7 +170,8 @@ describe("Enquiries and appointments", () => {
     signedInParent({ "GET Service Enquiry": () => data([{ ...enquiry, status: "Submitted", appointment_on: null }]) });
     renderWithProviders(<AppRoutes />, { route: "/enquiries" });
     expect(await screen.findByText("Paws & Claws Grooming")).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Appointments" }));
-    expect(screen.getByRole("heading", { name: "No appointments yet" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Appointments" }));
+    expect(await screen.findByRole("heading", { name: "No appointments yet" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Appointments" })).toHaveAttribute("aria-current", "page");
   });
 });

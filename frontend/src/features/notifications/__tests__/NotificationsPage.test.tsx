@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
 import { renderWithProviders } from "@/test/render";
-import { ok, signedInParent, signedInProvider } from "@/test/frappe-mock";
+import { data, ok, signedInParent, signedInProvider } from "@/test/frappe-mock";
 
 const N = "frappe.desk.doctype.notification_log.notification_log.";
 
@@ -35,14 +35,19 @@ describe("Notifications", () => {
     const user = userEvent.setup();
     signedInProvider({
       [`${N}get_notification_logs`]: () =>
-        ok({ notification_logs: [{ name: "n3", subject: "New enquiry from Riya", link: "/business/enquiries", read: 1, creation: "2026-12-01 09:00:00" }] }),
-      "pyaarepets.api.provider.list_business_enquiries": () => ok([]),
+        ok({
+          notification_logs: [
+            { name: "n3", subject: "Your support request ISS-2026-00001 is resolved", link: "/help/cases/ISS-2026-00001", read: 1, creation: "2026-12-01 09:00:00" },
+          ],
+        }),
+      "GET Issue/ISS-2026-00001": () =>
+        data({ name: "ISS-2026-00001", subject: "Listing photo", issue_type: "Something Else", status: "Resolved", description: "Wrong photo.", creation: "2026-12-01 08:00:00" }),
     });
     renderWithProviders(<AppRoutes />, { route: "/notifications", from: ["/business", "/account"] });
     expect(await screen.findByRole("heading", { name: "Notifications" })).toBeInTheDocument();
     expect(screen.queryByText(/never include health details/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /New enquiry from Riya/ }));
-    expect(await screen.findByRole("heading", { name: "Enquiries" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /ISS-2026-00001 is resolved/ }));
+    expect(await screen.findByRole("heading", { name: "Listing photo" })).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Back" }));
     expect(await screen.findByRole("heading", { name: "Notifications" })).toBeInTheDocument();
   });

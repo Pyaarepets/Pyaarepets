@@ -76,19 +76,23 @@ describe("Your pets", () => {
     expect(screen.getByLabelText("Pet name")).toBeRequired();
     expect(screen.queryByLabelText(/Date of birth/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Microchip ID (optional)"), "12-34");
-    expect(screen.queryByLabelText(/Months/)).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText("Age in years (optional)"), "41");
+    expect(screen.getByRole("group", { name: "Age (optional)" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Years"), "41");
+    await user.type(screen.getByLabelText("Months"), "12");
     await user.type(screen.getByLabelText("Weight in kg (optional)"), "250");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add pet" }));
     expect(screen.getByLabelText("Pet name")).toHaveAccessibleDescription("Add your pet's name (1–40 characters)");
-    expect(screen.getByLabelText("Age in years (optional)")).toHaveAccessibleDescription("Enter an age from 0 to 40 years");
+    expect(screen.getByLabelText("Years")).toHaveAccessibleDescription("Enter 0 to 40 years");
+    expect(screen.getByLabelText("Months")).toHaveAccessibleDescription("Enter 0 to 11 months");
     expect(screen.getByLabelText("Weight in kg (optional)")).toHaveAccessibleDescription("Enter a weight between 0.01 and 200 kg");
     expect(api.callsTo("POST Pet")).toHaveLength(0);
 
     await user.type(screen.getByLabelText("Pet name"), " Milo ");
     await user.clear(screen.getByLabelText("Microchip ID (optional)"));
-    await user.clear(screen.getByLabelText("Age in years (optional)"));
-    await user.type(screen.getByLabelText("Age in years (optional)"), "3");
+    await user.clear(screen.getByLabelText("Years"));
+    await user.type(screen.getByLabelText("Years"), "3");
+    await user.clear(screen.getByLabelText("Months"));
+    await user.type(screen.getByLabelText("Months"), "4");
     await user.clear(screen.getByLabelText("Weight in kg (optional)"));
     await user.type(screen.getByLabelText("Weight in kg (optional)"), "29.6");
     await user.selectOptions(await screen.findByLabelText("Breed (optional)"), "Golden Retriever");
@@ -103,13 +107,41 @@ describe("Your pets", () => {
       microchip_id: null,
     });
     const born = new Date(String(api.callsTo("POST Pet")[0].data.date_of_birth));
-    expect(new Date().getFullYear() - born.getFullYear()).toBe(3);
+    const now = new Date();
+    expect((now.getFullYear() - born.getFullYear()) * 12 + now.getMonth() - born.getMonth()).toBe(40);
     await waitFor(() =>
       expect(api.callsTo("POST Pet Health Record")[0]?.data).toMatchObject({ pet: PET.name, record_type: "Weight", weight_kg: 29.6 }),
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Milo" })).toBeInTheDocument();
     expect(api.callsTo("upload_file")).toHaveLength(1);
     expect(api.callsTo(`PUT ${PET_URL}`)[0].data).toEqual({ photo: "/files/milo.jpg" });
+  });
+
+  it("editing keeps the exact date of birth unless the age changes; clearing the age removes it", async () => {
+    const user = userEvent.setup();
+    const api = signedInParent({
+      [`GET ${PET_URL}`]: () => data(PET),
+      "GET Breed": () => data([]),
+      [`PUT ${PET_URL}`]: () => data(PET),
+    });
+    renderWithProviders(<AppRoutes />, { route: `/pets/${PET.name}` });
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit details" }));
+    const dialog = (await screen.findByRole("button", { name: "Save changes" })).closest("form")!;
+    expect(within(dialog).getByLabelText("Years")).not.toHaveValue(null);
+    expect(within(dialog).getByLabelText("Months")).not.toHaveValue(null);
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.callsTo(`PUT ${PET_URL}`)).toHaveLength(1));
+    expect(api.callsTo(`PUT ${PET_URL}`)[0].data).toMatchObject({ date_of_birth: "2023-06-01" });
+
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit details" }));
+    const again = (await screen.findByRole("button", { name: "Save changes" })).closest("form")!;
+    await user.clear(within(again).getByLabelText("Years"));
+    await user.clear(within(again).getByLabelText("Months"));
+    await user.click(within(again).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.callsTo(`PUT ${PET_URL}`)).toHaveLength(2));
+    expect(api.callsTo(`PUT ${PET_URL}`)[1].data).toMatchObject({ date_of_birth: null });
   });
 
   it("shows the server's reason when a pet can't be saved", async () => {

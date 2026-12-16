@@ -25,18 +25,17 @@ describe("signed-in routes", () => {
     signedInParent({ [HOME]: () => ok(EMPTY_HOME) });
     renderWithProviders(<AppRoutes />, { route: "/home" });
     expect(await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Asha$/ })).toBeInTheDocument();
-    for (const name of ["Home", "Pets", "Find care", "Enquiries", "Account"]) {
-      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
-    }
+    const main = screen.getAllByRole("navigation", { name: "Main" })[0];
+    expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual(["Home", "Pets", "Find care", "Inbox", "Account"]);
+    expect(within(main).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   });
 
   it("send business-only accounts to the business pages with business tabs", async () => {
     signedInProvider({ "pyaarepets.api.care.list_categories": () => ok([]) }, null as unknown as string);
     renderWithProviders(<AppRoutes />, { route: "/home" });
     expect(await screen.findByRole("heading", { name: "List your business" })).toBeInTheDocument();
-    for (const name of ["Dashboard", "Enquiries", "Account"]) {
-      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
-    }
+    const main = screen.getAllByRole("navigation", { name: "Main" })[0];
+    expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual(["Dashboard", "Inbox", "Account"]);
     expect(screen.queryByRole("link", { name: "Pets" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Listing" })).not.toBeInTheDocument();
   });

@@ -5,9 +5,10 @@ import { AuthShell } from "@/components/AuthShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Loading } from "@/components/ui";
 import { SignupDetailsForm } from "@/features/auth/components/SignupDetailsForm";
-import { useUnreadChats } from "@/features/chat/api";
 import { ChatAlerts } from "@/features/chat/components/ChatAlerts";
+import { useInboxCounts } from "@/features/inbox/api";
 import { useAccount } from "@/features/profile/api";
+import { isBusinessView } from "@/lib/account";
 import { sessionUser } from "@/lib/frappe";
 import { hardNavigate } from "@/lib/navigation";
 
@@ -20,7 +21,7 @@ export function SignedIn() {
   const { pathname, search } = useLocation();
   const signedIn = sessionUser() !== null;
   const { data: account, error } = useAccount(signedIn);
-  const unreadChats = useUnreadChats();
+  const inbox = useInboxCounts(account && !account.needs_setup ? isBusinessView(account, pathname) : undefined);
 
   const toSignIn = <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search)}`} replace />;
   if (!signedIn) return toSignIn;
@@ -41,7 +42,7 @@ export function SignedIn() {
     return <Navigate to="/business" replace />;
   }
   return (
-    <AppShell account={account} badges={{ "/chats": unreadChats }}>
+    <AppShell account={account} badges={{ "/chats": inbox.total }}>
       <ChatAlerts />
       <Suspense fallback={<Loading />}>
         <Outlet />

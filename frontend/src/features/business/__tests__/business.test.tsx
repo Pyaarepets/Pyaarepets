@@ -203,7 +203,7 @@ describe("Approved business", () => {
       LISTING.name,
     );
     renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
-    await user.click(await screen.findByRole("tab", { name: "Appointments" }));
+    await user.click(await screen.findByRole("link", { name: "Appointments" }));
     await user.click(screen.getByRole("button", { name: "Mark completed" }));
     await waitFor(() => expect(api.callsTo("pyaarepets.api.care.update_enquiry")[0]?.data).toMatchObject({ action: "complete" }));
   });

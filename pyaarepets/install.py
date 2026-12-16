@@ -55,6 +55,52 @@ DEFAULT_SERVICES = {
 	"Training": ("Basic obedience", "Puppy training"),
 	"Walking & sitting": ("Dog walk", "Pet sitting visit"),
 }
+# Common breeds in India, so parents can pick one. Staff edit the list in Desk.
+DEFAULT_BREEDS = {
+	"Dog": (
+		"Labrador Retriever",
+		"Golden Retriever",
+		"German Shepherd",
+		"Beagle",
+		"Pug",
+		"Shih Tzu",
+		"Pomeranian",
+		"Rottweiler",
+		"Dobermann",
+		"Dachshund",
+		"Siberian Husky",
+		"Boxer",
+		"Great Dane",
+		"Cocker Spaniel",
+		"Lhasa Apso",
+		"Maltese",
+		"Chihuahua",
+		"French Bulldog",
+		"English Bulldog",
+		"Saint Bernard",
+		"Dalmatian",
+		"Border Collie",
+		"Poodle",
+		"Yorkshire Terrier",
+		"Belgian Malinois",
+		"Indian Spitz",
+		"Indie (Indian Pariah)",
+		"Rajapalayam",
+		"Mudhol Hound",
+		"Mixed breed dog",
+	),
+	"Cat": (
+		"Indian domestic cat",
+		"Persian",
+		"Siamese",
+		"Maine Coon",
+		"Bengal",
+		"British Shorthair",
+		"Ragdoll",
+		"Himalayan",
+		"Mixed breed cat",
+	),
+}
 CHECKLIST_VERSION = "v2027-01"
 PASSWORD_RESET_LIMIT = 10
 
@@ -138,9 +184,18 @@ def before_install() -> None:
 	ensure_roles()
 
 
+def add_default_breeds() -> None:
+	"""Once, at install: the starting breed list. Not re-run on migrate, so breeds staff delete stay deleted."""
+	for species, breeds in DEFAULT_BREEDS.items():
+		for breed in breeds:
+			if not frappe.db.exists("Breed", breed):
+				frappe.get_doc({"doctype": "Breed", "breed_name": breed, "species": species}).insert()
+
+
 def after_install() -> None:
 	ensure_records()
 	add_default_services()
+	add_default_breeds()
 	# Pet Parent signup happens only through the PyaarePets email-OTP flow. Disable Frappe's
 	# website/OAuth self-signup so nobody can create an account by another route. Existing users
 	# can still log in with email/password or Google.

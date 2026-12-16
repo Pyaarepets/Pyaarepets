@@ -63,7 +63,7 @@ System fields (`user`, `email`, `email_verified`, `mobile_verified`, `accepted_t
 | Passwords are stored on the standard Frappe User (set at sign-up, changed only via Forgot password) | `accounts.create_account`, Frappe `update_password` |
 | Profile APIs require a logged-in Pet Parent | `@frappe.whitelist()` (not guest) + `_require_login()` + Pet Parent lookup |
 
-**Admin workspace (D-050, D-060):** the "PyaarePets Admin" Workspace (roles: System Manager) groups its Number Cards and chart into 5 sections. `admin_dashboard_has_permission` (hooked on Dashboard, Number Card, Dashboard Chart) denies everyone else the cards and chart of this app's modules and leaves other apps' to Frappe. "Reported Chats" counts blocked chats (D-055).
+**Admin workspace (D-050, D-061):** the "PyaarePets Admin" Workspace (roles: System Manager) groups its Number Cards and chart into 5 sections. `admin_dashboard_has_permission` (hooked on Dashboard, Number Card, Dashboard Chart) denies everyone else the cards and chart of this app's modules and leaves other apps' to Frappe. "Reported Chats" counts blocked chats (D-055).
 
 ## 6. Rules
 

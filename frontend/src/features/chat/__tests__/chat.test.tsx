@@ -66,7 +66,8 @@ describe("Chats list", () => {
     expect(second).toHaveTextContent("You: Thank you!");
     expect(second).toHaveTextContent("Yesterday");
     expect(within(second).queryByLabelText(/unread/)).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /Chats/ })[0]).toContainElement(screen.getAllByLabelText("2 unread")[0]);
+    expect(screen.getAllByRole("link", { name: "Inbox 2 unread" })[0]).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Chats 2 unread" })).toHaveAttribute("aria-current", "page");
   });
 
   it("shows the empty state for a pet parent and for a business", async () => {
@@ -77,7 +78,8 @@ describe("Chats list", () => {
     signedInProvider();
     renderWithProviders(<AppRoutes />, { route: "/chats" });
     expect(await screen.findByText("Messages from pet parents will appear here.")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Chats" })[0]).toHaveAttribute("href", "/chats");
+    expect(screen.getAllByRole("link", { name: "Inbox" })[0]).toHaveAttribute("href", "/chats");
+    expect(screen.getByRole("link", { name: "Enquiries" })).toHaveAttribute("href", "/business/enquiries");
   });
 
   it("asks for browser notifications once", async () => {
