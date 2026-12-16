@@ -13,6 +13,11 @@ def _has_any_role(user: str, roles: frozenset[str]) -> bool:
 	return bool(roles & set(frappe.get_roles(user)))
 
 
+def has_app_permission() -> bool:
+	"""The PyaarePets app on the desk's Apps screen: platform staff only."""
+	return _has_any_role(frappe.session.user, PROVIDER_STAFF_ROLES)
+
+
 def _pet_parent_of(user: str) -> str | None:
 	return frappe.db.get_value("Pet Parent", {"user": user}, "name")
 
