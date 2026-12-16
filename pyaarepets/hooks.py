@@ -12,15 +12,17 @@ app_license = "custom"  # all rights reserved until a licence is chosen (FND-004
 required_apps = ["frappe/erpnext"]
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "pyaarepets",
-# 		"logo": "/assets/pyaarepets/logo.png",
-# 		"title": "PP Ref",
-# 		"route": "/pyaarepets",
-# 		"has_permission": "pyaarepets.api.permission.has_app_permission",
-# 	}
-# ]
+# The logo is the web app's icon, copied into the build by Vite. The app opens Businesses, the one
+# page every staff role can read; the PyaarePets sidebar then lists only what each role may open.
+add_to_apps_screen = [
+	{
+		"name": app_name,
+		"logo": "/assets/pyaarepets/frontend/favicon.svg",
+		"title": app_title,
+		"route": "/desk/pyaarepets/service-provider",
+		"has_permission": "pyaarepets.permissions.has_app_permission",
+	}
+]
 
 # The dock, the rail down the left of the desk, is a document rather than a hook. Author it in
 # Manage Dock on a developer-mode site and press Export to App, and it is written to

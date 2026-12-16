@@ -248,3 +248,53 @@ class TestAdminDashboardAccess(IntegrationTestCase):
 		frappe.set_user(self.make_staff("Support Team"))
 		for name in other:
 			self.assertTrue(frappe.has_permission("Dashboard", doc=name))
+
+
+class TestDeskApp(IntegrationTestCase):
+	"""The PyaarePets app on the desk's Apps screen and its sidebar."""
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def test_app_entry_opens_a_page_in_the_sidebar(self):
+		(app,) = frappe.get_hooks("add_to_apps_screen", app_name="pyaarepets")
+		self.assertEqual((app["title"], app["route"]), ("PyaarePets", "/desk/pyaarepets/service-provider"))
+		self.assertIn(
+			"Service Provider", [item.link_to for item in frappe.get_doc("Sidebar", "PyaarePets").items]
+		)
+
+	def test_sidebar_groups_every_page(self):
+		groups, heading = {}, None
+		for item in frappe.get_doc("Sidebar", "PyaarePets").items:
+			if item.type == "Section Break":
+				heading = item.label
+				groups[heading] = []
+			else:
+				groups.setdefault(heading, []).append(item.label)
+				self.assertTrue(frappe.db.exists(item.link_type, item.link_to), item.link_to)
+		self.assertEqual(
+			groups,
+			{
+				None: ["Admin"],
+				"People": ["Pet Parents", "Pets", "Businesses"],
+				"Activity": ["Enquiries", "Chats"],
+				"Support": ["Help queries", "Deletion requests"],
+				"Setup": ["Breeds", "Services", "Service Categories", "Users"],
+			},
+		)
+
+	def test_only_staff_see_the_app(self):
+		from pyaarepets.permissions import has_app_permission
+
+		for role in ("System Manager", "Verifier", "Support Team"):
+			with self.subTest(role=role):
+				frappe.set_user(TestAdminDashboardAccess.make_staff(self, role))
+				self.assertTrue(has_app_permission())
+		for user in (
+			make_pet_parent(),
+			frappe.db.get_value("Service Provider", make_provider(), "user"),
+			"Guest",
+		):
+			with self.subTest(user=user):
+				frappe.set_user(user)
+				self.assertFalse(has_app_permission())
