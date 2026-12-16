@@ -43,7 +43,7 @@ export const LISTING = {
   phone: "+919825000000",
   description: "Gentle grooming for nervous dogs.",
   photo: null,
-  verified_scope: "Business registration and premises reviewed",
+  verified_on: "2026-12-02",
   accepting_enquiries: 1 as const,
   rates: [
     { service: "Full groom", breed: null, amount: 450 },

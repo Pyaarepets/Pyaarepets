@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { PageBody, PageError, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert, Button, Card, Loading, StatusPill } from "@/components/ui";
@@ -7,16 +6,15 @@ import {
   categoryNames,
   missingEvidence,
   useBusiness,
-  useBusinessEnquiries,
   useSubmitApplication,
   type Business,
 } from "@/features/business/api";
 import { BusinessForm } from "@/features/business/components/BusinessForm";
+import { Dashboard } from "@/features/business/components/Dashboard";
 import { EvidenceChecklist } from "@/features/business/components/EvidenceChecklist";
 import { StatusHistory } from "@/features/business/components/StatusHistory";
-import { VerifiedBadge } from "@/features/care/components/VerifiedBadge";
 import { useAccount } from "@/features/profile/api";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 /** Start an application, complete it and follow verification; once approved, the dashboard. */
@@ -110,81 +108,5 @@ function Application({ business }: { business: Business }) {
         )}
       </PageBody>
     </>
-  );
-}
-
-function Dashboard({ business }: { business: Business }) {
-  const { data: enquiries } = useBusinessEnquiries();
-  const count = (status: string) => enquiries?.filter((e) => e.status === status).length ?? 0;
-  const upcoming = (enquiries ?? [])
-    .filter((e) => e.status === "Confirmed" || e.status === "Appointment Proposed")
-    .sort((a, b) => (a.appointment_on ?? "").localeCompare(b.appointment_on ?? ""));
-  const todo = [
-    !business.description && "Add a description",
-    !business.rates.length && "Add a rate card",
-    !business.hours.length && "Add opening hours",
-  ].filter(Boolean);
-
-  return (
-    <>
-      <TopBar title="Dashboard" subtitle={`${business.business_name} · ${business.area}`} />
-      <PageBody>
-        <Card>
-          <VerifiedBadge scope={business.verified_scope} />
-          <p className="mt-2 text-sm text-ink-muted">
-            Listing live
-            {!business.accepting_enquiries && " · not accepting new enquiries"}
-          </p>
-        </Card>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Stat label="New enquiries" value={count("Submitted")} />
-          <Stat label="Awaiting parent" value={count("Appointment Proposed")} />
-          <Stat label="Confirmed" value={count("Confirmed")} />
-        </div>
-        {todo.length > 0 && (
-          <Card>
-            <h2 className="font-semibold">Complete your listing</h2>
-            <p className="mt-1 text-sm text-ink-muted">{todo.join(" · ")}</p>
-            <Link to="/business/listing" className="mt-3 inline-block font-semibold text-brand-text">
-              Edit business details
-            </Link>
-          </Card>
-        )}
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Upcoming</h2>
-            <Link to="/business/enquiries" className="text-sm font-semibold text-brand-text">
-              Enquiries
-            </Link>
-          </div>
-          {upcoming.length ? (
-            <ul className="space-y-2">
-              {upcoming.map((e) => (
-                <li key={e.name} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card px-4 py-3">
-                  <span>
-                    <span className="block font-semibold">
-                      {e.pet_name} · {e.service ?? "Enquiry"}
-                    </span>
-                    <span className="block text-sm text-ink-muted">{formatDateTime(e.appointment_on)}</span>
-                  </span>
-                  <StatusPill status={e.status} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-muted">No upcoming appointments.</p>
-          )}
-        </section>
-      </PageBody>
-    </>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-line bg-card p-4">
-      <p className="text-sm text-ink-muted">{label}</p>
-      <p className="mt-1 text-3xl font-bold">{value}</p>
-    </div>
   );
 }

@@ -37,7 +37,6 @@
   "verification_section",
   "assigned_verifier",
   "submitted_on",
-  "verified_scope",
   "column_break_verification",
   "verified_on",
   "verified_by",
@@ -207,13 +206,6 @@
    "read_only": 1
   },
   {
-   "description": "Shown on the Verified badge.",
-   "fieldname": "verified_scope",
-   "fieldtype": "Small Text",
-   "label": "Verified Scope",
-   "read_only": 1
-  },
-  {
    "fieldname": "column_break_verification",
    "fieldtype": "Column Break"
   },
@@ -286,7 +278,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 23:28:07.079095",
+ "modified": "2026-12-16 08:52:45.620574",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider",

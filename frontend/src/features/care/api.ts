@@ -19,7 +19,7 @@ export type Listing = Omit<ProviderCard, "price_from"> & {
   phone: string;
   description: string | null;
   photo: string | null;
-  verified_scope: string | null;
+  verified_on: string | null;
   rates: RateRow[];
   hours: HoursRow[];
 };

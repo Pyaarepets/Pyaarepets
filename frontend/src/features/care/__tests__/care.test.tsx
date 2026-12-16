@@ -75,11 +75,13 @@ describe("Find care", () => {
 });
 
 describe("Provider details", () => {
-  it("shows the badge scope, hours and the rate card filtered by breed (no services list)", async () => {
+  it("shows the badge with the month verified, hours and the rate card filtered by breed (no services list)", async () => {
     const user = userEvent.setup();
     signedInParent({ [`${C}get_provider`]: () => ok(LISTING) });
     renderWithProviders(<AppRoutes />, { route: `/care/${LISTING.name}` });
-    expect(await screen.findByText("Business registration and premises reviewed")).toBeInTheDocument();
+    expect(await screen.findByText("Verified by Pyaare Pets")).toBeInTheDocument();
+    expect(screen.getByText("since Dec 2026")).toBeInTheDocument();
+    expect(screen.queryByText(/reviewed this business's documents|guarantee/)).not.toBeInTheDocument();
     expect(screen.getByText("Adajan, Surat · Grooming")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Services" })).not.toBeInTheDocument();
     expect(screen.getByText("10 am – 8 pm")).toBeInTheDocument();

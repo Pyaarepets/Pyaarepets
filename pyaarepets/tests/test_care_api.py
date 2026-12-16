@@ -39,6 +39,8 @@ class TestFindCare(IntegrationTestCase):
 		listing = care.get_provider(approved)
 		self.assertEqual(listing["rates"], [{"service": "Full groom", "breed": breed, "amount": 900}])
 		self.assertNotIn("user", listing)
+		self.assertIn("verified_on", listing)  # "Verified by Pyaare Pets, since <month>"
+		self.assertNotIn("verified_scope", listing)  # the verifier's approval note stays internal
 		with self.assertRaises(frappe.DoesNotExistError):
 			care.get_provider(pending)
 

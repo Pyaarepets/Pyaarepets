@@ -371,6 +371,38 @@ async function shot(page, name) {
       });
     }
 
+    if (process.env.E2E_CHAT_PROVIDER) {
+      await check("business: dashboard cards open filtered Inbox lists; Reports filters by period and breed", async () => {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const r = await ctx.request.post(`${BASE}/api/method/login`, { form: { usr: process.env.E2E_CHAT_BUSINESS, pwd: process.env.E2E_CHAT_PASSWORD } });
+        if (!r.ok()) throw new Error(`login: ${r.status()}`);
+        const biz = await ctx.newPage();
+        await biz.goto(`${BASE}/business`);
+        await biz.getByRole("heading", { name: "Today", level: 2 }).waitFor();
+        if (await biz.getByText(/Verified/).count()) throw new Error("the dashboard still shows the verified badge");
+        await shot(biz, "10-business-dashboard");
+        await biz.getByRole("link", { name: /Waiting for your reply/ }).click();
+        await biz.waitForURL(/\/business\/enquiries\?status=Submitted$/);
+        await biz.getByText("Showing:").waitFor();
+        await biz.getByRole("link", { name: "Show all" }).click();
+        await biz.waitForURL(/\/business\/enquiries$/);
+        await biz.getByRole("navigation", { name: "Main" }).first().getByRole("link", { name: "Reports" }).click();
+        await biz.waitForURL(/\/business\/reports$/);
+        await biz.getByRole("heading", { name: "Filters" }).waitFor();
+        const result = biz.getByRole("heading", { name: /^(Summary|No enquiries match these filters)$/ });
+        await result.waitFor();
+        await biz.getByRole("radio", { name: "This year" }).click();
+        await result.waitFor();
+        const breeds = await biz.getByLabel("Breed").locator("option").allTextContents();
+        if (breeds.length > 1) {
+          await biz.getByLabel("Breed").selectOption({ label: breeds[1] });
+          await biz.getByRole("button", { name: "Clear filters" }).first().waitFor();
+        }
+        await shot(biz, "11-business-reports");
+        await ctx.close();
+      });
+    }
+
     await check("delete my account: deactivated at once and logged out; the login then says the account is disabled", async () => {
       const ctx = await browser.newContext({ ...devices["iPhone 13"] });
       const p = await ctx.newPage();

@@ -36,10 +36,7 @@ export default function ProviderPage() {
       <TopBar title={p.business_name} subtitle={`${p.area}, Surat · ${p.categories.join(", ")}`} back="/care" />
       <PageBody>
         <Card>
-          <VerifiedBadge scope={p.verified_scope} />
-          <p className="mt-2 text-xs text-ink-muted">
-            Verified means our team reviewed this business's documents. It isn't a guarantee of outcomes or conduct.
-          </p>
+          <VerifiedBadge since={p.verified_on} />
           {p.description && <p className="mt-4">{p.description}</p>}
         </Card>
 

@@ -5,7 +5,10 @@ import {
   dayLabel,
   daysUntil,
   dueLabel,
+  addMonths,
   formatAge,
+  formatMonth,
+  timeAgo,
   formatClock,
   formatDate,
   formatPrice,
@@ -183,5 +186,23 @@ describe("chat times", () => {
     expect(chatTime("2026-12-13 20:30:00", now)).toBe("8:30 pm");
     expect(chatTime("2026-12-12 20:30:00", now)).toBe("Yesterday");
     expect(chatTime(null, now)).toBe("");
+  });
+});
+
+describe("report date helpers", () => {
+  it("timeAgo", () => {
+    const now = new Date(2026, 11, 16, 12, 0);
+    expect(timeAgo("2026-12-16 11:59:40", now)).toBe("just now");
+    expect(timeAgo("2026-12-16 11:15:00", now)).toBe("45 min ago");
+    expect(timeAgo("2026-12-16 07:00:00", now)).toBe("5 h ago");
+    expect(timeAgo("2026-12-15 11:00:00", now)).toBe("1 day ago");
+    expect(timeAgo("2026-12-10 12:00:00", now)).toBe("6 days ago");
+  });
+
+  it("addMonths and formatMonth", () => {
+    expect(addMonths("2026-01-31", -1)).toBe("2025-12-01");
+    expect(addMonths("2026-12-16", 1)).toBe("2027-01-01");
+    expect(formatMonth("2026-12")).toBe("December");
+    expect(formatMonth("2026-12-16", true)).toBe("Dec 2026");
   });
 });

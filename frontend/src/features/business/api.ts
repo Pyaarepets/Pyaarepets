@@ -32,7 +32,6 @@ export type Business = {
   evidence: Evidence[];
   verification_history: { status: string; reason_code: string | null; note: string | null; changed_on: string }[];
   submitted_on: string | null;
-  verified_scope: string | null;
   verified_on: string | null;
   decision_note: string | null;
 };
@@ -79,3 +78,66 @@ export const useServices = (categories: string[]) =>
     { fields: ["name"], filters: [["category", "in", categories], ["is_active", "=", 1]], orderBy: { field: "name", order: "asc" }, limit: 500 },
     categories.length > 0,
   );
+
+/** Enquiry statuses in a business's words. */
+export const STATUS_LABELS: Record<EnquiryStatus, string> = {
+  Submitted: "Needs your reply",
+  Responded: "You replied",
+  "Appointment Proposed": "Waiting for parent",
+  Confirmed: "Confirmed",
+  Completed: "Completed",
+  "No Show": "Didn't turn up",
+  Declined: "Declined",
+  Cancelled: "Cancelled by parent",
+};
+
+/** The Inbox page that shows this enquiry, open. Confirmed ones are on the Appointments tab. */
+export const inboxLink = (e: { name: string; status: EnquiryStatus }) =>
+  `/business/enquiries?${e.status === "Confirmed" ? "tab=appointments&" : ""}enquiry=${encodeURIComponent(e.name)}`;
+
+export type ReportRow = {
+  name: string;
+  pet_name: string;
+  parent_name: string;
+  species: string | null;
+  breed: string | null;
+  service: string | null;
+  status: EnquiryStatus;
+  received: string;
+  appointment_on: string | null;
+};
+
+export type ReportSummary = {
+  enquiries: number;
+  appointments: number;
+  completed: number;
+  no_shows: number;
+  declined: number;
+  cancelled: number;
+  converted: number;
+};
+
+export type Breakdown = { label: string; enquiries: number; appointments: number };
+
+export type BusinessReport = {
+  summary: ReportSummary;
+  by_month: { month: string; enquiries: number; appointments: number; completed: number; no_shows: number }[];
+  by_service: Breakdown[];
+  by_breed: Breakdown[];
+  rows: ReportRow[];
+  options: Record<"status" | "service" | "species" | "breed", string[]>;
+};
+
+export type ReportFilters = { from_date: string; to_date: string; status?: string; service?: string; species?: string; breed?: string };
+
+export type BusinessDashboard = {
+  today: { appointments: ReportRow[]; new: number; waiting: ReportRow[] };
+  month: ReportSummary;
+  last_month: ReportSummary;
+  top_services: Breakdown[];
+  upcoming: ReportRow[];
+};
+
+export const useBusinessDashboard = () => useGetMethod<BusinessDashboard>(`${M}get_business_dashboard`);
+export const useBusinessReport = (filters: ReportFilters, enabled = true) =>
+  useGetMethod<BusinessReport>(`${M}get_business_report`, filters, enabled, true);

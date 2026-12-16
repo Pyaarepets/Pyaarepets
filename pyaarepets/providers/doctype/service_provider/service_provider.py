@@ -16,7 +16,6 @@ from pyaarepets.utils.validation import clean_text, is_valid_pincode
 SYSTEM_FIELDS = (
 	"status",
 	"submitted_on",
-	"verified_scope",
 	"verified_on",
 	"verified_by",
 	"decision_reason_code",
@@ -135,7 +134,6 @@ class ServiceProvider(Document):
 		verification_history: DF.Table[ServiceProviderVerificationLog]
 		verified_by: DF.Link | None
 		verified_on: DF.Date | None
-		verified_scope: DF.SmallText | None
 	# end: auto-generated types
 
 	def before_insert(self):
@@ -275,7 +273,6 @@ class ServiceProvider(Document):
 			frappe.throw(_("Choose a reason code."))
 
 		if decision == "approve":
-			self.verified_scope = note
 			self.verified_on = today()
 			self.verified_by = frappe.session.user
 		if decision in ("start_review", "approve"):

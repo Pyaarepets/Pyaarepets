@@ -22,6 +22,13 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Added and changed (FEAT-027, business dashboard and reports, 2026-12-16)
+
+- **Business dashboard**: Today (appointments, new today, waiting for your reply, with lists), This month against last month (▲/▼), conversion, no-shows, declined, cancelled and most-asked-for services, Upcoming with Tomorrow / Next 7 days / Next 30 days, and the listing status. Every number and row opens the matching Inbox list. The verified badge and Edit listing link are gone from the dashboard.
+- **Reports** (new business tab: Dashboard, Inbox, Reports, Account): pick a period (this month, last month, last 3 months, this year or custom dates) and filter by status, service, species and breed; see totals, by month, by service, by breed and every enquiry; download CSV (no phone numbers or health records).
+- **Enquiry screen** for businesses: plain status words ("Needs your reply", "Waiting for parent", "Didn't turn up"), a What's next line, labelled Request, Pet, Your response and Private note sections, separate Reply and Propose tabs, and a confirmation before Decline.
+- **Verified badge**: "Verified by Pyaare Pets" with "since <month>" on the provider page; the disclaimer line is removed. The verifier's approval note is no longer shown publicly.
+
 #### Added (FEAT-026, 2026-12-16)
 
 - **PyaarePets on the Desk home**: a paw icon next to ERPNext (staff only) opens PyaarePets with a sidebar of every page (Admin, Pet Parents, Pets, Businesses, Enquiries, Chats, Help queries, Deletion requests, Breeds, Services, Service Categories, Users), so nothing needs searching.
