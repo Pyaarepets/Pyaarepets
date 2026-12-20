@@ -36,3 +36,8 @@ class PetReminder(Document):
 		if self.status == "Snoozed" and getdate(self.due_date) < getdate(today()):
 			frappe.throw(_("Snooze to a date from today onwards."))
 		self.completed_on = (self.completed_on or today()) if self.status == "Done" else None
+		if (
+			self.health_record
+			and frappe.db.get_value("Pet Health Record", self.health_record, "pet") != self.pet
+		):
+			frappe.throw(_("A reminder can only link to a record of the same pet."))

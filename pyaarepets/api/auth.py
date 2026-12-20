@@ -23,7 +23,7 @@ def send_otp(email: str, purpose: str = "signup"):
 	"""Email a 6-digit code: ``signup`` needs a new email, ``reset`` an existing account."""
 	email = accounts.clean_email(email)
 	if purpose not in otp_service.PURPOSES:
-		frappe.throw(_("Invalid request."))
+		frappe.throw(_("Something went wrong with this request. Please refresh the page and try again."))
 
 	if purpose == "signup":
 		accounts.ensure_email_available(email)

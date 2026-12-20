@@ -59,9 +59,9 @@ describe("Pet Parent profile page", () => {
   });
 
   it("shows other load errors", async () => {
-    signedInParent({ [GET]: () => frappeError(404, "No Pet Parent profile found for this account.", "DoesNotExistError") });
+    signedInParent({ [GET]: () => frappeError(404, "This page is for Pet Parent accounts.", "DoesNotExistError") });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
-    expect(await screen.findByText("No Pet Parent profile found for this account.")).toBeInTheDocument();
+    expect(await screen.findByText("This page is for Pet Parent accounts.")).toBeInTheDocument();
   });
 
   it("blocks invalid input on the client", async () => {
@@ -115,7 +115,7 @@ describe("Pet Parent profile page", () => {
     const api = signedInParent({ [GET]: () => ok(PROFILE) });
     renderWithProviders(<AppRoutes />, { route: "/my-profile" });
     await userEvent.click(await screen.findByRole("button", { name: "Save changes" }));
-    expect(screen.getByText("Nothing to update.")).toBeInTheDocument();
+    expect(screen.getByText("No changes to save.")).toBeInTheDocument();
     expect(api.callsTo(UPDATE)).toHaveLength(0);
   });
 

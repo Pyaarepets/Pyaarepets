@@ -125,8 +125,8 @@ describe("parseFrappeError", () => {
     const msg = (m: string) => JSON.stringify([JSON.stringify({ message: m, raise_exception: 1 })]);
     const frappe = { exc_type: "DoesNotExistError", _server_messages: msg("Pet PET-2026-00001 not found") };
     expect(parseFrappeError(frappe, 404).message).toBe("We couldn't find this. It may have been deleted, or the link is wrong.");
-    const ours = { exc_type: "DoesNotExistError", _server_messages: msg("This provider isn't available on PyaarePets.") };
-    expect(parseFrappeError(ours, 404).message).toBe("This provider isn't available on PyaarePets.");
+    const ours = { exc_type: "DoesNotExistError", _server_messages: msg("This business isn't available on PyaarePets.") };
+    expect(parseFrappeError(ours, 404).message).toBe("This business isn't available on PyaarePets.");
   });
 
   it("explains a damaged PDF upload instead of blaming the server", () => {

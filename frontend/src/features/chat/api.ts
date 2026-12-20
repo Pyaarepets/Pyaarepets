@@ -84,7 +84,7 @@ const messagesArgs = (chat: string, before?: string) => ({
 });
 
 const M = "pyaarepets.api.chat.";
-export const CHAT_METHODS = { start: `${M}start_chat`, markRead: `${M}mark_chat_read`, report: `${M}report_chat` } as const;
+const CHAT_METHODS = { start: `${M}start_chat`, markRead: `${M}mark_chat_read`, report: `${M}report_chat` } as const;
 
 const isParent = (chat: Chat, me: string | null | undefined) => chat.parent_user === me;
 const unreadField = (chat: Chat, me: string | null | undefined) =>

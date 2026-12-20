@@ -40,7 +40,7 @@ def search_providers(category: str | None = None, area: str | None = None, query
 def get_provider(name: str):
 	listing = providers.detail(name) if frappe.db.exists("Service Provider", name) else None
 	if not listing:
-		frappe.throw(_("This provider isn't available on PyaarePets."), frappe.DoesNotExistError)
+		frappe.throw(_("This business isn't available on PyaarePets."), frappe.DoesNotExistError)
 	return listing
 
 
@@ -49,7 +49,7 @@ def update_enquiry(name: str, action: str, reply: str | None = None, appointment
 	"""Pet parent: confirm or cancel. Provider: reply, propose, decline, complete, no_show."""
 	require_login()
 	if action not in ENQUIRY_ACTIONS:
-		frappe.throw(_("Unknown action."))
+		frappe.throw(_("This action isn't available for this enquiry."))
 	enquiry = frappe.get_doc("Service Enquiry", name)
 	enquiry.check_permission("write")
 	enquiry.act(action, reply=reply, appointment_on=appointment_on)

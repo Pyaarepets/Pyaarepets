@@ -24,7 +24,7 @@ describe("Help & support", () => {
     expect(screen.queryByText(/Grievance officer/)).not.toBeInTheDocument();
     expect(screen.queryByText(/card numbers/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send" }));
-    expect(screen.getByLabelText("Subject")).toHaveAccessibleDescription("Add a short subject");
+    expect(screen.getByLabelText("Subject")).toHaveAccessibleDescription("Add a subject (3 to 140 characters)");
     await user.type(screen.getByLabelText("Subject"), "Provider not responding");
     await user.type(screen.getByLabelText("Message"), "Paws & Claws hasn't replied for 2 days.");
     await user.click(screen.getByRole("button", { name: "Send" }));

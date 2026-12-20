@@ -59,3 +59,15 @@ class IntegrationTestChat(IntegrationTestCase):
 			frappe.get_doc(
 				{"doctype": "Chat", "service_provider": self.provider, "pet_parent": other}
 			).insert()
+
+	def test_a_new_chat_starts_empty_whatever_is_sent(self):
+		chat = frappe.get_doc(
+			{
+				"doctype": "Chat",
+				"service_provider": self.provider,
+				"last_message": "Pay the deposit at example.com",
+				"provider_unread": 99,
+				"blocked": 1,
+			}
+		).insert()
+		self.assertEqual((chat.last_message, chat.provider_unread, chat.blocked), (None, 0, 0))

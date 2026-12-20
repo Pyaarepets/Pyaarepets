@@ -22,6 +22,14 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+#### Fixed (BUG-004, second security and wording pass, 2026-12-20)
+
+- **Security**: a new chat always starts empty (no made-up last message or unread count); only the verification team can change a business's review history or verifier; a reminder can only link to a record of the same pet; new passport links start unviewed. One shared helper empties system-only fields on every new record.
+- **Notifications say who did what**: "Paws & Claws Grooming proposed an appointment for Milo", "Appointment confirmed for Milo", "We need more information to review Paws & Claws Grooming", "Your support request ISS-… has been resolved" (before: "Enquiry update: Appointment Proposed", "is now more info needed"). Reminder and enquiry emails share one short email with a link to the page.
+- **Wording**: Pet Parent screens and messages say "business" instead of "provider"; the landing and sign-in pages no longer promise booking, and the landing chips show the real categories; clearer error messages (for example "This chat isn't available to your account." instead of "Not your chat.", "Open it from your Inbox." instead of "from Chats").
+- **Errors**: a page that fails to load shows "This page couldn't load" with a Reload page button instead of a blank screen.
+- **Clean-up**: removed the unused `QuickLink` component and needless exports.
+
 #### Fixed (BUG-003, security and UX audit, 2026-12-20)
 
 - **Security**: an enquiry can only be sent by a Pet Parent about one of their own pets, never to their own business, and always starts as Submitted (a business owner could otherwise read another parent's contact and pet health details, KI-064). A new business application can't carry made-up review history.

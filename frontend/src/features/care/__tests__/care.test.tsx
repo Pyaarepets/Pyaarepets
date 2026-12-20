@@ -56,7 +56,7 @@ describe("Find care", () => {
     expect(screen.getByRole("link", { name: /Paws & Claws Grooming/ })).toBeInTheDocument();
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
     release();
-    expect(await screen.findByRole("heading", { name: "No providers here yet" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No businesses found" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show all of Surat" }));
     expect(screen.getByLabelText("Search by business name")).toHaveValue("");
     expect(await screen.findByText("1 provider found")).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe("Find care", () => {
       [`${C}search_providers`]: () => ok({ providers: [], areas: [] }),
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });
-    expect(await screen.findByRole("heading", { name: "No providers here yet" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No businesses found" })).toBeInTheDocument();
     expect(screen.getByText("Try another name, area or category.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show all of Surat" })).toBeInTheDocument();
   });
@@ -102,7 +102,7 @@ describe("Provider details", () => {
     renderWithProviders(<AppRoutes />, { route: `/care/${LISTING.name}` });
     await user.click(await screen.findByRole("button", { name: "Send enquiry" }));
     await user.click(await screen.findByRole("button", { name: "Send enquiry" }));
-    expect(screen.getByLabelText("Message")).toHaveAccessibleDescription("Write a short message to the provider.");
+    expect(screen.getByLabelText("Message")).toHaveAccessibleDescription("Write a message to the business (at least 5 characters).");
     await user.type(screen.getByLabelText("Message"), "Milo needs a full groom.");
     await user.click(screen.getByRole("switch", { name: "Vaccinations" }));
     await user.click(screen.getByRole("button", { name: "Send enquiry" }));

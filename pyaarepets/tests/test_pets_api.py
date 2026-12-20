@@ -49,7 +49,7 @@ class TestPetsRest(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		make_master("Breed", "Persian", species="Cat")
 		frappe.set_user(self.user)
-		with self.assertRaisesRegex(frappe.ValidationError, "not a dog breed"):
+		with self.assertRaisesRegex(frappe.ValidationError, "isn't a dog breed"):
 			self.add_pet(breed="Persian")
 
 	def test_summary_updates_with_records(self):

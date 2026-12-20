@@ -48,7 +48,7 @@ class ChatMessage(Document):
 			"file_size",
 		)
 		if size is None:
-			frappe.throw(_("Upload the photo again."))
+			frappe.throw(_("The photo didn't finish uploading. Please add it again."))
 		if size > MAX_PHOTO_MB * 1024 * 1024:
 			frappe.throw(_("Photos can be up to {0} MB.").format(MAX_PHOTO_MB))
 

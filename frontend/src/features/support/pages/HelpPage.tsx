@@ -14,10 +14,10 @@ const FAQ: [string, string][] = [
   ],
   [
     "Who can see my pet's health records?",
-    "Only you. You can share chosen fields through a passport link or with a provider for one enquiry, and turn sharing off at any time.",
+    "Only you. You can share chosen fields through a passport link or with a business for one enquiry, and turn sharing off at any time.",
   ],
   ["How do I delete my account?", "Contact us below with the topic “Account & Privacy” and we'll take care of it."],
-  ["A provider isn't replying", "Most reply within 24 hours. If not, contact us below and we'll follow up."],
+  ["A business isn't replying", "Most reply within 24 hours. If not, contact us below and we'll follow up."],
 ];
 
 /** Help & support: FAQ, contact form (creates a support case) and the user's cases. */
@@ -34,7 +34,7 @@ export default function HelpPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const found: Record<string, string> = {};
-    if (subject.trim().length < 3) found.subject = "Add a short subject";
+    if (subject.trim().length < 3) found.subject = "Add a subject (3 to 140 characters)";
     if (message.trim().length < 10) found.message = "Tell us what happened (at least 10 characters)";
     setErrors(found);
     if (Object.keys(found).length) return;

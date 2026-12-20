@@ -9,6 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, today
 
+from pyaarepets.services.emails import send_notice
 from pyaarepets.services.notifications import notify
 from pyaarepets.services.otp_email import outgoing_account_problem
 
@@ -43,12 +44,11 @@ def send_due_reminders() -> None:
 		)
 		notify(reminder.user, subject, frappe._dict(doctype="Pet Reminder", name=reminder.name), "/reminders")
 		if reminder.notify_reminders and not email_problem:
-			frappe.sendmail(
-				recipients=[reminder.email],
-				subject=subject,
-				message=_("Open PyaarePets to see the reminder."),
-				reference_doctype="Pet Reminder",
-				reference_name=reminder.name,
+			send_notice(
+				reminder.email,
+				subject,
+				"/reminders",
+				frappe._dict(doctype="Pet Reminder", name=reminder.name),
 			)
 	if reminders:
 		frappe.db.set_value(

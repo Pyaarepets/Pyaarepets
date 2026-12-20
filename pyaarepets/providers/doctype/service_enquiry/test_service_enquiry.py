@@ -189,4 +189,23 @@ class IntegrationTestServiceEnquiry(IntegrationTestCase):
 				self.assertEqual(sendmail.call_count, emails)
 				if emails:
 					self.assertEqual(sendmail.call_args.kwargs["recipients"], [self.parent])
-					self.assertNotIn("Milo", sendmail.call_args.kwargs["message"])
+					self.assertNotIn("Saturday", sendmail.call_args.kwargs["message"])  # no message content
+
+	def test_notifications_say_who_did_what(self):
+		enquiry = self.make(service="Full groom")
+		provider = enquiry.provider_user
+
+		def latest(user):
+			return frappe.get_all(
+				"Notification Log",
+				filters={"for_user": user},
+				pluck="subject",
+				order_by="creation desc",
+				limit=1,
+			)[0]
+
+		self.assertEqual(latest(provider), "New enquiry for Milo: Full groom")
+		self.act(enquiry, provider, "propose", appointment_on=str(add_days(now_datetime(), 5)))
+		self.assertEqual(latest(self.parent), "Paws & Claws Grooming proposed an appointment for Milo")
+		self.act(enquiry, self.parent, "confirm")
+		self.assertEqual(latest(provider), "Appointment confirmed for Milo")

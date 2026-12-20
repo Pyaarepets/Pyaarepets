@@ -18,7 +18,7 @@ def _create_issue(issue_type: str, subject: str, description: str) -> dict:
 	subject = clean_text(subject)
 	description = (description or "").strip()
 	if not 3 <= len(subject) <= 140:
-		frappe.throw(_("Add a short subject."))
+		frappe.throw(_("Add a subject (3 to 140 characters)."))
 	if not 10 <= len(description) <= 5000:
 		frappe.throw(_("Tell us what happened (at least 10 characters)."))
 	issue = frappe.get_doc(
@@ -56,7 +56,7 @@ def report_listing(service_provider: str, reason: str, details: str):
 		"Service Provider", {"name": service_provider, "status": "Approved"}, "business_name"
 	)
 	if not business:
-		frappe.throw(_("This provider isn't available on PyaarePets."), frappe.DoesNotExistError)
+		frappe.throw(_("This business isn't available on PyaarePets."), frappe.DoesNotExistError)
 	return _create_issue(REPORT_TOPIC, f"{reason}: {business} ({service_provider})", details)
 
 

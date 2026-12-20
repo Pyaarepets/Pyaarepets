@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import get_datetime, now_datetime
 
-from pyaarepets.services.guards import ensure_unchanged, system_update
+from pyaarepets.services.guards import clear_system_fields, ensure_unchanged, system_update
 from pyaarepets.utils.passport import hash_token, new_token
 
 SYSTEM_FIELDS = ("status", "revoked_on", "view_count", "last_viewed_on", "token_hash")
@@ -41,6 +41,7 @@ class PetPassportShare(Document):
 	# end: auto-generated types
 
 	def before_insert(self):
+		clear_system_fields(self, SYSTEM_FIELDS)
 		self.status = "Active"
 		self.token = new_token()
 		self.token_hash = hash_token(self.token)

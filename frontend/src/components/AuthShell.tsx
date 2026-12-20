@@ -3,8 +3,8 @@ import { Logo } from "./Logo";
 
 const POINTS = [
   "Grooming, vets, boarding, training and more",
-  "Pet-care providers near you in Surat",
-  "Book in minutes, manage everything in one place",
+  "Pet-care businesses near you in Surat",
+  "Send enquiries in minutes and keep every pet record in one place",
 ];
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {

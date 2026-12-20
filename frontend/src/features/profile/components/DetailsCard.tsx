@@ -43,7 +43,7 @@ export function DetailsCard({ profile, onSaved }: { profile: Profile; onSaved: (
     }
 
     if (!Object.keys(changes).length) {
-      setSaved("Nothing to update.");
+      setSaved("No changes to save.");
       return;
     }
 

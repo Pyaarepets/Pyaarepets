@@ -48,7 +48,7 @@ export default function RemindersPage() {
         <ErrorAlert error={error || actionError} />
         {!reminders && !error && <Loading />}
         {reminders && !reminders.length && (
-          <EmptyState icon="bell" title="Nothing here">
+          <EmptyState icon="bell" title="No reminders here">
             {tab === "Upcoming"
               ? "Add a reminder, or turn one on when you add a health record."
               : `Reminders you ${tab === "Done" ? "complete" : "snooze"} appear here.`}
@@ -101,7 +101,7 @@ function AddReminder({ pets, onDone }: { pets: { value: string; label: string }[
     e.preventDefault();
     const found: Record<string, string> = {};
     if (!pet) found.pet = "Add a pet first";
-    if (!title.trim()) found.title = "Add a short title";
+    if (!title.trim()) found.title = "Add a title (up to 100 characters)";
     if (!due) found.due = "Choose a date";
     setErrors(found);
     if (Object.keys(found).length) return;

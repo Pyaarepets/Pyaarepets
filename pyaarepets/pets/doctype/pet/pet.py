@@ -59,7 +59,7 @@ class Pet(Document):
 		if self.date_of_birth and getdate(self.date_of_birth) > getdate(today()):
 			frappe.throw(_("Date of birth can't be in the future."), title=_("Invalid Date"))
 		if self.breed and frappe.db.get_value("Breed", self.breed, "species") != self.species:
-			frappe.throw(_("{0} is not a {1} breed.").format(self.breed, _(self.species).lower()))
+			frappe.throw(_("{0} isn't a {1} breed.").format(self.breed, _(self.species).lower()))
 		self.set_summary()
 
 	def on_trash(self):

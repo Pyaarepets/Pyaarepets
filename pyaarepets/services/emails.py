@@ -7,6 +7,7 @@ The header shows the Website Settings app logo when one is set, otherwise the br
 from urllib.parse import urlparse
 
 import frappe
+from frappe import _
 from frappe.utils import get_url
 
 VERIFICATION_CODE = "PyaarePets Verification Code"
@@ -71,6 +72,17 @@ def render(template: str, context: dict) -> tuple[str, str]:
 		},
 	)
 	return doc.get_formatted_subject(context), html
+
+
+def send_notice(recipient: str, subject: str, path: str, doc) -> None:
+	"""A short email that points to a page of the app; it never carries pet or health details."""
+	frappe.sendmail(
+		recipients=[recipient],
+		subject=subject,
+		message=_("{0}. Open PyaarePets to see the details: {1}").format(subject, get_url(path)),
+		reference_doctype=doc.doctype,
+		reference_name=doc.name,
+	)
 
 
 def send_welcome(user: str, full_name: str, account_type: str) -> None:

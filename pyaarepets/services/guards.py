@@ -13,7 +13,14 @@ def ensure_unchanged(doc, fieldnames) -> None:
 		return
 	for field in fieldnames:
 		if doc.has_value_changed(field):
-			frappe.throw(_("{0} cannot be changed.").format(_(doc.meta.get_label(field))))
+			frappe.throw(_("{0} can't be changed.").format(_(doc.meta.get_label(field))))
+
+
+def clear_system_fields(doc, fieldnames) -> None:
+	"""Empty ``fieldnames`` on a new ``doc``: only the system fills them, whatever the client sent."""
+	for field in fieldnames:
+		fieldtype = doc.meta.get_field(field).fieldtype
+		doc.set(field, [] if fieldtype == "Table" else 0 if fieldtype in ("Int", "Check") else None)
 
 
 class system_update:

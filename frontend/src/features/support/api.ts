@@ -11,7 +11,7 @@ export type SupportCaseDetail = Omit<SupportCase, "opening_date"> & { descriptio
 export const CLOSED_STATUSES = ["Resolved", "Closed"];
 
 const M = "pyaarepets.api.support.";
-export const SUPPORT_METHODS = { create: `${M}create_case`, mine: `${M}list_my_cases` } as const;
+const SUPPORT_METHODS = { create: `${M}create_case`, mine: `${M}list_my_cases` } as const;
 
 export const useMyCases = () => useGetMethod<SupportCase[]>(SUPPORT_METHODS.mine);
 export const useCreateCase = () => usePostMethod<SupportCase>(SUPPORT_METHODS.create);

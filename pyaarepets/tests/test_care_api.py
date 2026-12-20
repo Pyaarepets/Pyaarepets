@@ -264,14 +264,17 @@ class TestSupport(IntegrationTestCase):
 		self.assertEqual(
 			notes(case), [{"subject": f"We've received your support request {case}", "link": link}]
 		)
-		self.assertEqual(notes(report)[0]["subject"], f"We've received your report {report}")
+		self.assertEqual(notes(report)[0]["subject"], f"We've received your listing report {report}")
 		issue = frappe.get_doc("Issue", case)
 		for status in ("On Hold", "Replied", "Resolved", "Closed"):
 			issue.status = status
 			issue.save()
 		self.assertEqual(
 			[n["subject"] for n in notes(case)][1:],
-			[f"Your support request {case} is resolved", f"Your support request {case} is closed"],
+			[
+				f"Your support request {case} has been resolved",
+				f"Your support request {case} has been closed",
+			],
 		)
 
 	def test_staff_issues_for_unknown_emails_notify_no_one(self):

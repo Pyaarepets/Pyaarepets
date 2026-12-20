@@ -186,7 +186,7 @@ frontend/src/
 
 ## 16. Coding Rules for All Code (founder rule, 2026-12-03). MANDATORY
 
-1. **Components, no duplication.** Build screens from shared components (`components/ui.tsx`, `QuickLink`, `ChipGroup`, `FileButton`, `AppShell`/`TopBar`/`PageBody`) and shared hooks (`lib/frappe.ts`: `useDocList`, `useDoc`, `useDocActions`, `useGetMethod`, `usePostMethod`, `useUpload`). If markup or logic appears twice, extract it.
+1. **Components, no duplication.** Build screens from shared components (`components/ui.tsx`, `ChipGroup`, `FileButton`, `AppShell`/`TopBar`/`PageBody`) and shared hooks (`lib/frappe.ts`: `useDocList`, `useDoc`, `useDocActions`, `useGetMethod`, `usePostMethod`, `useUpload`). If markup or logic appears twice, extract it.
 2. **Consistent everywhere.** Same layout, spacing, wording, empty/loading/error states and validation messages on every screen; design tokens only (no ad-hoc colours).
 3. **Fast and clean.** No database calls in loops; batch reads (`get_all` with `in` filters, grouped queries); store derived values the UI lists need (e.g. Pet summary); one request per screen where possible; no unused code.
 4. **Short, standard comments.** A one-line docstring saying what a module/function does and why anything surprising happens; no narration, no design-ID references.

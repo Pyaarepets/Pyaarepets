@@ -22,7 +22,7 @@ export default function EnquiriesPage() {
       {!data && !error && <Loading />}
       {data && !list.length && (
         <EmptyState icon="chat" title={tab === "enquiries" ? "No enquiries yet" : "No appointments yet"}>
-          Find a verified provider and send an enquiry. Their reply appears here.
+          Find a verified business and send an enquiry. Replies appear here.
         </EmptyState>
       )}
       <ul className="space-y-3">

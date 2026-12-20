@@ -15,7 +15,8 @@ describe("Home page", () => {
     expect(screen.queryByRole("link", { name: "My profile" })).not.toBeInTheDocument();
     expect(screen.queryByText("Create free account")).not.toBeInTheDocument();
     expect(screen.queryByText("I already have an account")).not.toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Services" }).children.length).toBeGreaterThanOrEqual(8);
+    const services = screen.getByRole("list", { name: "Services" });
+    expect([...services.children].map((li) => li.textContent)).toEqual(["Vet clinic", "Grooming", "Boarding & day-care", "Training", "Walking & sitting"]);
     expect(document.title).toBe("PyaarePets");
   });
 

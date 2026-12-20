@@ -8,7 +8,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, now_datetime, today
 
-from pyaarepets.services.guards import ensure_unchanged, system_update
+from pyaarepets.services.guards import clear_system_fields, ensure_unchanged, system_update
 from pyaarepets.services.notifications import notify
 from pyaarepets.utils.validation import clean_text, is_valid_pincode
 
@@ -21,6 +21,8 @@ SYSTEM_FIELDS = (
 	"decision_reason_code",
 	"decision_note",
 )
+# Changed by the verification team only (record_decision or Desk).
+REVIEW_FIELDS = ("assigned_verifier", "verification_history")
 REVIEWER_ROLES = frozenset({"Verifier", "System Manager"})
 REASON_CODES = (
 	"DOCUMENT_EXPIRED",
@@ -139,11 +141,8 @@ class ServiceProvider(Document):
 	def before_insert(self):
 		"""A new application starts as a Draft with no review history; only the review workflow fills it."""
 		self.user = self.user or frappe.session.user
+		clear_system_fields(self, (*SYSTEM_FIELDS, *REVIEW_FIELDS))
 		self.status = "Draft"
-		for field in SYSTEM_FIELDS[1:]:
-			self.set(field, None)
-		self.assigned_verifier = None
-		self.verification_history = []
 
 	def validate(self):
 		self.business_name = clean_text(self.business_name)
@@ -197,10 +196,12 @@ class ServiceProvider(Document):
 				)
 
 	def validate_evidence_review(self):
-		"""Only reviewers mark evidence; a newly uploaded file goes back to Pending."""
+		"""Only reviewers mark evidence, assign a verifier or add to the history; a newly uploaded file goes back to Pending."""
 		before = self.get_doc_before_save()
 		old = {row.name: row for row in before.evidence} if before else {}
 		is_reviewer = bool(REVIEWER_ROLES & set(frappe.get_roles())) or frappe.flags.pyaarepets_system_update
+		if before and not is_reviewer and _review_fields(before) != _review_fields(self):
+			frappe.throw(_("Only the verification team can change the review history."))
 		for row in self.evidence:
 			previous = old.get(row.name)
 			if previous and previous.file != row.file:
@@ -287,12 +288,19 @@ class ServiceProvider(Document):
 		self.set_status(status, reason_code=self.decision_reason_code, note=note)
 		with system_update():
 			self.save()
-		notify(
-			self.user,
-			_("Your application for {0} is now {1}").format(self.business_name, _(status).lower()),
-			self,
-			"/business",
-		)
+		notify(self.user, self.decision_subject(decision), self, "/business")
+
+	def decision_subject(self, decision: str) -> str:
+		"""What the business owner is told about a verification decision."""
+		name = self.business_name
+		return {
+			"start_review": _("Your application for {0} is under review").format(name),
+			"approve": _("{0} is approved and now listed on PyaarePets").format(name),
+			"more_info": _("We need more information to review {0}").format(name),
+			"reject": _("Your application for {0} was not approved").format(name),
+			"suspend": _("Your listing for {0} has been suspended").format(name),
+			"reinstate": _("Your listing for {0} is live again").format(name),
+		}[decision]
 
 	def set_status(self, status: str, reason_code: str | None = None, note: str | None = None):
 		self.status = status
@@ -306,6 +314,13 @@ class ServiceProvider(Document):
 				"changed_on": now_datetime(),
 			},
 		)
+
+
+def _review_fields(doc) -> tuple:
+	history = [
+		(r.status, r.reason_code, r.note, r.changed_by, str(r.changed_on)) for r in doc.verification_history
+	]
+	return doc.assigned_verifier, history
 
 
 def _review(row) -> tuple[str, str | None]:

@@ -54,3 +54,7 @@ class IntegrationTestPetPassportShare(IntegrationTestCase):
 				share.reload()
 				share.set(field, value)
 				share.save()
+
+	def test_a_new_link_starts_unviewed_whatever_is_sent(self):
+		share = self.make(make_pet(make_pet_parent()), view_count=500, revoked_on="2020-01-01")
+		self.assertEqual((share.status, share.view_count, share.revoked_on), ("Active", 0, None))

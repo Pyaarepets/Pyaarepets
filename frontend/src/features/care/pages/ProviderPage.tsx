@@ -27,7 +27,7 @@ export default function ProviderPage() {
   const [panel, setPanel] = useState<"none" | "enquiry" | "report">("none");
   const navigate = useNavigate();
   const startChat = useStartChat();
-  usePageTitle(p?.business_name ?? "Provider");
+  usePageTitle(p?.business_name ?? "Business");
 
   if (error) return <PageError title="Provider" back="/care" error={error} />;
   if (!p) return <Loading />;
@@ -44,7 +44,7 @@ export default function ProviderPage() {
           <Card>
             <h2 className="mb-2 text-lg font-semibold">Rate card</h2>
             <RateCard rates={p.rates} />
-            <p className="mt-2 text-xs text-ink-muted">Prices are indicative. Confirm with the provider.</p>
+            <p className="mt-2 text-xs text-ink-muted">Prices are indicative. Please confirm with the business.</p>
           </Card>
         )}
 
@@ -117,7 +117,7 @@ function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => 
     e.preventDefault();
     const found: Record<string, string> = {};
     if (!petId) found.pet = "Add a pet first";
-    if (message.trim().length < 5) found.message = "Write a short message to the provider.";
+    if (message.trim().length < 5) found.message = "Write a message to the business (at least 5 characters).";
     setErrors(found);
     if (Object.keys(found).length) return;
     try {
@@ -167,7 +167,7 @@ function EnquiryForm({ provider, onClose }: { provider: Listing; onClose: () => 
         <TextAreaField label="Message" value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} error={errors.message} />
         <TextField label="Preferred time (optional)" value={when} maxLength={100} onChange={(e) => setWhen(e.target.value)} placeholder="e.g. Saturday morning" />
         <fieldset>
-          <legend className="text-sm font-medium">Share with this provider</legend>
+          <legend className="text-sm font-medium">Share with this business</legend>
           <p className="text-sm text-ink-muted">Pet name, species and breed are always shared.</p>
           <div className="divide-y divide-line">
             {ENQUIRY_SHARE_FIELDS.map((f) => (

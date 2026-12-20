@@ -8,7 +8,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from pyaarepets.services.reminders import send_due_reminders
-from pyaarepets.tests.utils import make_pet, make_pet_parent
+from pyaarepets.tests.utils import make_pet, make_pet_parent, make_record
 
 # On IntegrationTestCase, the doctype test records and all
 # link-field test record dependencies are recursively loaded
@@ -82,3 +82,8 @@ class IntegrationTestPetReminder(IntegrationTestCase):
 		self.run_job(email_problem="No Email Account is set as Default Outgoing.").assert_not_called()
 		self.assertTrue(frappe.db.exists("Notification Log", {"for_user": user, "document_name": due.name}))
 		self.assertTrue(frappe.db.exists("Error Log", {"method": "PyaarePets reminder emails not sent"}))
+
+	def test_cannot_link_to_another_pets_record(self):
+		other_record = make_record(make_pet(make_pet_parent()))
+		with self.assertRaises(frappe.ValidationError):
+			self.make(make_pet_parent(), health_record=other_record)

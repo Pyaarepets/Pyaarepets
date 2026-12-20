@@ -1,7 +1,7 @@
 import { onTestFinished, vi } from "vitest";
 
 /** 87 base64url characters: a 65-byte public key, the size of a real VAPID key. */
-export const PUSH_KEY = `B${"A".repeat(86)}`;
+const PUSH_KEY = `B${"A".repeat(86)}`;
 export const SUBSCRIPTION = { endpoint: "https://push.example/device-1", p256dh: "BKey", auth: "secret" };
 
 /** A browser with a service worker and the Push API; `permission` is the notification permission. */

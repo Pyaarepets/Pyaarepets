@@ -547,10 +547,10 @@ describe("Reminders", () => {
       "POST Pet Reminder": () => data(REMINDER),
     });
     renderWithProviders(<AppRoutes />, { route: "/reminders" });
-    expect(await screen.findByRole("heading", { name: "Nothing here" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No reminders here" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: "Save reminder" }));
-    expect(screen.getByLabelText("Title")).toHaveAccessibleDescription("Add a short title");
+    expect(screen.getByLabelText("Title")).toHaveAccessibleDescription("Add a title (up to 100 characters)");
     await user.type(screen.getByLabelText("Title"), "Deworming");
     await user.type(screen.getByLabelText("Due date"), "2027-01-10");
     await user.click(screen.getByRole("button", { name: "Save reminder" }));

@@ -17,5 +17,5 @@ export type Home = {
   unread_notifications: number;
 };
 
-export const HOME_METHOD = "pyaarepets.api.pets.get_home";
+const HOME_METHOD = "pyaarepets.api.pets.get_home";
 export const useHome = () => useGetMethod<Home>(HOME_METHOD);

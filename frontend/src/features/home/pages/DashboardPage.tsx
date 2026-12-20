@@ -167,13 +167,13 @@ export default function DashboardPage() {
           className="block rounded-2xl bg-brand-deep p-5 text-white shadow-card"
         >
           <span className="text-sm font-semibold uppercase tracking-wider text-white/80">
-            Find care you can check
+            Find trusted care
           </span>
           <span className="mt-1 block text-xl font-bold">
             Verified vets and groomers in Surat
           </span>
           <span className="mt-1 block text-sm text-white/80">
-            Every badge shows what our team reviewed and when.
+            Our team checks each business's documents before it's listed.
           </span>
         </Link>
       </PageBody>

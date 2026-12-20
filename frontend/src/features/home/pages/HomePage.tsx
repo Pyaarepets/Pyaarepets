@@ -3,7 +3,7 @@ import { useFrappeAuth } from "frappe-react-sdk";
 import { Logo } from "@/components/Logo";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-const SERVICES = ["Grooming", "Veterinary", "Boarding", "Daycare", "Training", "Walking", "Pet sitting", "Pet taxi"];
+const SERVICES = ["Vet clinic", "Grooming", "Boarding & day-care", "Training", "Walking & sitting"];
 
 const PRIMARY = "rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-on hover:bg-brand-deep";
 
@@ -42,7 +42,7 @@ export default function Home() {
           Pet care your family can <span className="text-brand-text">trust</span>.
         </h1>
         <p className="mt-5 max-w-xl text-lg text-ink-muted">
-          Discover and book pet-care services near you. Providers can run their whole business from one place.
+          Find trusted pet care near you and keep your pet's health records in one place. Pet-care businesses manage enquiries, chats and reports from one app.
         </p>
         <ul className="mt-14 flex flex-wrap gap-2" aria-label="Services">
           {SERVICES.map((s) => (

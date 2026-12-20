@@ -7,12 +7,28 @@ from frappe.model.document import Document
 from frappe.utils import escape_html, now, now_datetime
 
 from pyaarepets.services import push
+from pyaarepets.services.guards import clear_system_fields
 from pyaarepets.services.notifications import notify, notify_admins
 
 PARENT, PROVIDER = "parent", "provider"
 PREVIEW_LENGTH = 140
 REPORT_REASONS = ("Spam", "Abusive or rude", "Fraud or scam", "Other")
 NOTE_LENGTH = 1000
+# Filled by messages, reads and reports only.
+SYSTEM_FIELDS = (
+	"last_message",
+	"last_sender",
+	"last_message_on",
+	"parent_unread",
+	"provider_unread",
+	"parent_last_read_on",
+	"provider_last_read_on",
+	"blocked",
+	"blocked_by",
+	"reported_on",
+	"report_reason",
+	"report_note",
+)
 
 
 class Chat(Document):
@@ -46,7 +62,8 @@ class Chat(Document):
 	# end: auto-generated types
 
 	def before_insert(self):
-		"""The logged-in Pet Parent starts a chat with an approved provider, once per provider."""
+		"""The logged-in Pet Parent starts an empty chat with an approved provider, once per provider."""
+		clear_system_fields(self, SYSTEM_FIELDS)
 		self.pet_parent = self.pet_parent or frappe.db.get_value(
 			"Pet Parent", {"user": frappe.session.user}, "name"
 		)
@@ -54,7 +71,7 @@ class Chat(Document):
 			frappe.throw(_("Only Pet Parents can start a chat."), frappe.PermissionError)
 		provider = frappe.get_cached_doc("Service Provider", self.service_provider)
 		if provider.status != "Approved":
-			frappe.throw(_("This provider isn't available on PyaarePets."))
+			frappe.throw(_("This business isn't available on PyaarePets."))
 		self.parent_user, self.parent_name = frappe.db.get_value(
 			"Pet Parent", self.pet_parent, ["user", "full_name"]
 		)
@@ -65,7 +82,7 @@ class Chat(Document):
 			"Chat", {"pet_parent": self.pet_parent, "service_provider": self.service_provider}
 		):
 			frappe.throw(
-				_("You already have a chat with {0}. Open it from Chats.").format(self.provider_name),
+				_("You already have a chat with {0}. Open it from your Inbox.").format(self.provider_name),
 				frappe.DuplicateEntryError,
 			)
 
@@ -78,7 +95,7 @@ class Chat(Document):
 			return PARENT
 		if user == self.provider_user:
 			return PROVIDER
-		frappe.throw(_("Not your chat."), frappe.PermissionError)
+		frappe.throw(_("This chat isn't available to your account."), frappe.PermissionError)
 
 	def name_of(self, side: str) -> str:
 		return self.parent_name if side == PARENT else self.provider_name
@@ -114,7 +131,7 @@ class Chat(Document):
 			frappe.throw(_("Choose a reason."))
 		note = (note or "").strip()
 		if len(note) > NOTE_LENGTH:
-			frappe.throw(_("Keep the note under {0} characters.").format(NOTE_LENGTH))
+			frappe.throw(_("The note can be up to {0} characters.").format(NOTE_LENGTH))
 		self.db_set(
 			{
 				"blocked": 1,

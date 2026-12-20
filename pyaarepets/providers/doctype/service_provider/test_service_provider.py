@@ -82,6 +82,18 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		self.assertEqual((doc.verified_on, doc.submitted_on, doc.decision_note), (None, None, None))
 		self.assertEqual(doc.verification_history, [])
 
+	def test_owner_cannot_change_review_history_or_verifier(self):
+		doc = self.submitted()
+		frappe.set_user(doc.user)
+		for change in (
+			lambda d: d.append("verification_history", {"status": "Approved", "note": "Approved by us"}),
+			lambda d: d.set("assigned_verifier", "Administrator"),
+		):
+			doc.reload()
+			change(doc)
+			with self.assertRaises(frappe.ValidationError):
+				doc.save()
+
 	def test_new_upload_resets_review(self):
 		doc = self.submitted()
 		doc.evidence[0].review_status = "Rejected"
@@ -207,3 +219,11 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		self.assertTrue(doc.user)
 		self.assertEqual(len(doc.missing_evidence()), 4)
 		self.assertTrue(all(row.is_mandatory for row in doc.evidence))
+
+	def test_decision_notification_reads_as_a_sentence(self):
+		doc = self.submitted()
+		doc.record_decision("more_info", "Please upload a newer address proof", "DOCUMENT_EXPIRED")
+		self.assertEqual(
+			frappe.get_all("Notification Log", filters={"for_user": doc.user}, pluck="subject", limit=1),
+			["We need more information to review Paws & Claws Grooming"],
+		)

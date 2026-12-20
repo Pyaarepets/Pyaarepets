@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Security rules for code, data, credentials, environments, and AI agents |
 | **Current status** | Active. Safety rules in force. Auth controls implemented (§5a). |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-20 |
 | **Dependencies** | [AGENTS.md](../AGENTS.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md), [Deployment](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Technical Architect (TBD) |
 
@@ -41,6 +41,7 @@ This document protects users, pet and owner data, and existing systems.
 
 - Enforce permissions server-side. Never rely on client scripts for access control.
 - Every `@frappe.whitelist()` method must check permissions (`frappe.has_permission` or doc-level checks).
+- Frappe keeps whatever a client sends in read-only fields. Fields that only the system fills (statuses, counters, review history, links set by code) are emptied on insert with `services.guards.clear_system_fields` and protected on update with `ensure_unchanged`. A record that points at another record (a pet, a health record) must check that the other record belongs to the same user or pet (BUG-003, BUG-004).
 - Avoid raw SQL. If it is unavoidable, use parameterised `frappe.db.sql(query, values)`.
 - No `allow_guest=True` without a Decision Log entry.
 - Validate and sanitise file uploads. Use private files for personal data.

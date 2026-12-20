@@ -55,7 +55,7 @@ export type PublicPassport =
     };
 
 const M = "pyaarepets.api.passport.";
-export const PASSPORT_METHODS = {
+const PASSPORT_METHODS = {
   get: `${M}get_passport`,
   create: `${M}create_passport_link`,
   revoke: `${M}revoke_passport_link`,

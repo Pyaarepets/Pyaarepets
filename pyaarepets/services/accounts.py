@@ -65,7 +65,7 @@ def clean_password(password: object, user: str | None = None) -> str:
 			"feedback"
 		) or {}
 		if not feedback.get("password_policy_validation_passed", True):
-			frappe.throw(_("Please choose a stronger password."))
+			frappe.throw(_("Please choose a stronger password. Use a mix of letters, numbers and symbols."))
 	return password
 
 
@@ -130,7 +130,7 @@ def complete_deletion(doc, method=None):
 def get_my_pet_parent():
 	name = frappe.db.get_value(PET_PARENT_DOCTYPE, {"user": require_login()}, "name")
 	if not name:
-		frappe.throw(_("No Pet Parent profile found for this account."), frappe.DoesNotExistError)
+		frappe.throw(_("This page is for Pet Parent accounts."), frappe.DoesNotExistError)
 	return frappe.get_doc(PET_PARENT_DOCTYPE, name)
 
 
@@ -142,7 +142,7 @@ def get_account_user(email: str) -> str | None:
 	if not row.enabled:
 		frappe.throw(_("This account is disabled. Please contact support."), frappe.AuthenticationError)
 	if row.user_type != "Website User":
-		frappe.throw(_("This account cannot log in here."), frappe.AuthenticationError)
+		frappe.throw(_("This account can't log in here. Please contact support."), frappe.AuthenticationError)
 	return row.name
 
 

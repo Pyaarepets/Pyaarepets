@@ -69,7 +69,7 @@ export default function FindCarePage() {
         {data && !data.providers.length && (
           <EmptyState
             icon="search"
-            title="No providers here yet"
+            title="No businesses found"
             action={
               <Button
                 variant="secondary"
