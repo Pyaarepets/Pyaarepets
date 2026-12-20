@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-16 |
+| **Last updated** | 2026-12-20 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,12 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Fixed (BUG-003, security and UX audit, 2026-12-20)
+
+- **Security**: an enquiry can only be sent by a Pet Parent about one of their own pets, never to their own business, and always starts as Submitted (a business owner could otherwise read another parent's contact and pet health details, KI-064). A new business application can't carry made-up review history.
+- **Enquiry update emails**: the "Enquiry updates" setting now works: Pet Parents get an email when a business replies, proposes a time or declines.
+- **Wording**: businesses see "<pet> has no vaccinations or allergies recorded yet" instead of "Health records not shared" when the parent shared them but none exist; Account's "Profile and password" is now "Personal details"; reminder texts say reminders also come on the due date; long page titles wrap instead of being cut off.
 
 #### Added and changed (FEAT-027, business dashboard and reports, 2026-12-16)
 

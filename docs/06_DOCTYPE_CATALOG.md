@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Authoritative list of every Frappe DocType in the PyaarePets app: fields, naming, permissions, and controller logic |
 | **Current status** | Active. 13 DocTypes (8 main + 5 child tables) in 3 modules, built and tested on Frappe 16 (FEAT-009, FEAT-013). |
-| **Last updated** | 2026-12-15 |
+| **Last updated** | 2026-12-20 |
 | **Dependencies** | D-003, D-018 (Frappe 16), D-019 (Pet Parent), [Database Design](05_DATABASE_DESIGN.md), [Roles & Permissions](07_ROLES_AND_PERMISSIONS.md) |
 | **Owner** | Lead Frappe Developer (TBD) |
 
@@ -87,7 +87,7 @@ Standard DocTypes reused (no custom copy): **User**, **Role**, **File** (pet doc
 | Fieldname | Fieldtype | Notes |
 |---|---|---|
 | state | Select | Indian states and UTs (India Compliance list, without the GST-only entries); default Gujarat. Also on Service Provider. |
-| notify_reminders, notify_enquiries | Check | Default on. Reminder emails respect `notify_reminders`. |
+| notify_reminders, notify_enquiries | Check | Default on. Reminder emails respect `notify_reminders`; enquiry emails (business reply, proposal, decline) respect `notify_enquiries`. |
 
 **Connections (FEAT-015):** the Desk form has a Connections tab listing the parent's Pets and Service Enquiries (DocType links on `pet_parent`).
 

@@ -97,6 +97,7 @@ class IntegrationTestPet(IntegrationTestCase):
 			}
 		).insert()
 		provider = make_provider()
+		frappe.set_user(user)
 		open_enquiry, done_enquiry = (
 			frappe.get_doc(
 				{

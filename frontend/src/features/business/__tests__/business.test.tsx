@@ -47,6 +47,8 @@ const enquiry = (status: string) => ({
   internal_note: null,
   appointment_on: status === "Confirmed" ? "2026-12-07 10:30:00" : null,
   creation: "2026-12-01 10:00:00",
+  share_vaccinations: 0,
+  share_allergies: 0,
   shared: { species: "Dog", breed: "Golden Retriever", parent_name: "Riya Shah", date_of_birth: null, phone: null, records: [] },
 });
 
@@ -379,6 +381,16 @@ describe("Approved business", () => {
     );
     renderWithProviders(<AppRoutes />, { route: "/business/enquiries?enquiry=ENQ-Responded" });
     expect(await screen.findByRole("heading", { name: "Riya Shah · Coco" })).toBeInTheDocument();
+  });
+
+  it("says the pet has no shared records yet when the parent shared them but none are recorded", async () => {
+    signedInProvider(
+      { [`${B}list_business_enquiries`]: () => ok([{ ...enquiry("Submitted"), share_vaccinations: 1 }]) },
+      LISTING.name,
+    );
+    renderWithProviders(<AppRoutes />, { route: "/business/enquiries" });
+    expect(await screen.findByText("Milo has no vaccinations or allergies recorded yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Health records not shared")).not.toBeInTheDocument();
   });
 
   it("listing saves the rate card (services from the business's categories) and opening hours over REST", async () => {

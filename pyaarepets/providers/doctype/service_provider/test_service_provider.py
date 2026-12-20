@@ -67,6 +67,21 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				doc.save()
 
+	def test_new_application_starts_without_review_history(self):
+		doc = frappe.get_doc(
+			"Service Provider",
+			make_provider(
+				status="Draft",
+				verified_on="2020-01-01",
+				submitted_on="2020-01-01 10:00:00",
+				decision_note="Approved by us",
+				verification_history=[{"status": "Approved", "note": "Approved by us"}],
+			),
+		)
+		self.assertEqual(doc.status, "Draft")
+		self.assertEqual((doc.verified_on, doc.submitted_on, doc.decision_note), (None, None, None))
+		self.assertEqual(doc.verification_history, [])
+
 	def test_new_upload_resets_review(self):
 		doc = self.submitted()
 		doc.evidence[0].review_status = "Rejected"

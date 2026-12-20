@@ -159,11 +159,14 @@ function EnquiryDetail({ enquiry: e }: { enquiry: InboxEnquiry }) {
               {r.record_type}: {r.title} · {formatDate(r.record_date)}
             </p>
           ))}
-          {!s.records.length && (
-            <p className="flex items-center gap-1 text-ink-muted">
-              <Icon name="lock" className="h-3.5 w-3.5" /> Health records not shared
-            </p>
-          )}
+          {!s.records.length &&
+            (e.share_vaccinations || e.share_allergies ? (
+              <p className="text-ink-muted">{e.pet_name} has no vaccinations or allergies recorded yet.</p>
+            ) : (
+              <p className="flex items-center gap-1 text-ink-muted">
+                <Icon name="lock" className="h-3.5 w-3.5" /> Health records not shared
+              </p>
+            ))}
           {s.phone && (
             <p className="text-ink-muted">
               Phone: {formatMobileForDisplay(s.phone)} ·{" "}

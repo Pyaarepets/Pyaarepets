@@ -114,7 +114,7 @@ describe("account", () => {
     expect(await screen.findByRole("link", { name: /Your business/ })).toHaveAttribute("href", "/business");
     expect(screen.getByRole("link", { name: "Business details" })).toHaveAttribute("href", "/business/listing");
     expect(screen.queryByRole("switch", { name: "Reminder emails" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Profile and password" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Personal details" })).not.toBeInTheDocument();
   });
 });
 

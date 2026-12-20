@@ -142,7 +142,7 @@ export function TopBar({
           {eyebrow && (
             <p className="text-xs font-bold uppercase tracking-wider text-brand-text">{eyebrow}</p>
           )}
-          <h1 className="truncate text-2xl font-bold tracking-tight text-ink">
+          <h1 className="break-words text-2xl font-bold tracking-tight text-ink">
             {title}
           </h1>
           {subtitle && (

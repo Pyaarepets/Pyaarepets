@@ -124,7 +124,7 @@ export default function AddRecordPage() {
             {hasNextDue && (
               <div className="rounded-lg border border-line p-4">
                 <TextField label="Next due (optional)" type="date" min={date} value={next} onChange={(e) => setNext(e.target.value)} error={errors.next} />
-                <Switch label="Remind me before it's due" description="In-app and email, 7 days and 1 day before" checked={remind} onChange={setRemind} />
+                <Switch label="Remind me before it's due" description="In the app and by email: 7 days before, 1 day before and on the due date" checked={remind} onChange={setRemind} />
               </div>
             )}
             <div>

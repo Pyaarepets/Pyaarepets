@@ -52,6 +52,8 @@ export type InboxEnquiry = {
   internal_note: string | null;
   appointment_on: string | null;
   creation: string;
+  share_vaccinations: 0 | 1;
+  share_allergies: 0 | 1;
   shared: {
     species: string;
     breed: string | null;

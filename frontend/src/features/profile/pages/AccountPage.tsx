@@ -15,8 +15,8 @@ import { usePageTitle } from "@/lib/usePageTitle";
 type Preference = "notify_reminders" | "notify_enquiries";
 
 const PREFERENCES: [Preference, string, string][] = [
-  ["notify_reminders", "Reminder emails", "7 days and 1 day before something is due"],
-  ["notify_enquiries", "Enquiry updates", "When a provider replies or proposes a time"],
+  ["notify_reminders", "Reminder emails", "7 days before, 1 day before and on the due date"],
+  ["notify_enquiries", "Enquiry updates", "When a business replies, proposes a time or declines"],
 ];
 
 export default function AccountPage() {
@@ -57,7 +57,7 @@ export default function AccountPage() {
         {account.is_pet_parent && <Preferences />}
 
         <nav aria-label="Account links" className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
-          {account.is_pet_parent && <Row to="/my-profile" icon="lock" title="Profile and password" />}
+          {account.is_pet_parent && <Row to="/my-profile" icon="user" title="Personal details" />}
           {account.business && <Row to="/business/listing" icon="file" title="Business details" />}
           <Row to="/notifications" icon="bell" title="Notifications" />
           <Row to="/help" icon="info" title="Help & support" />

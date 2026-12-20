@@ -8,12 +8,15 @@ from frappe.utils import get_datetime, now_datetime
 
 from pyaarepets.services.guards import ensure_unchanged, system_update
 from pyaarepets.services.notifications import notify
+from pyaarepets.services.otp_email import outgoing_account_problem
 from pyaarepets.utils.enquiry import FINAL_STATUSES, PARENT, PROVIDER, InvalidTransition, next_status
 
 # Set through act() only.
 SYSTEM_FIELDS = ("status", "appointment_on", "provider_reply")
 MESSAGE_LENGTH = (5, 1000)
 LINKS = {PARENT: "/enquiries", PROVIDER: "/business/enquiries"}
+# The business's answers that are emailed to the Pet Parent.
+EMAILED_ACTIONS = ("reply", "propose", "decline")
 
 
 class ServiceEnquiry(Document):
@@ -60,12 +63,23 @@ class ServiceEnquiry(Document):
 			self.validate_new()
 
 	def validate_new(self):
+		"""A new enquiry comes from the logged-in Pet Parent about one of their own pets, and starts as Submitted."""
+		self.status, self.provider_reply, self.appointment_on = "Submitted", None, None
+		sender = frappe.db.get_value("Pet Parent", {"user": frappe.session.user}, "name")
+		if not sender:
+			frappe.throw(_("Only Pet Parents can send enquiries."), frappe.PermissionError)
+		if not self.pet:
+			frappe.throw(_("Choose which pet this enquiry is for."))
+		if frappe.db.get_value("Pet", self.pet, "pet_parent") != sender:
+			frappe.throw(_("Choose one of your own pets."), frappe.PermissionError)
 		self.message = (self.message or "").strip()
 		if not MESSAGE_LENGTH[0] <= len(self.message) <= MESSAGE_LENGTH[1]:
 			frappe.throw(_("Write a short message to the provider (5 to 1000 characters)."))
 		provider = frappe.get_cached_doc("Service Provider", self.service_provider)
 		if provider.status != "Approved":
 			frappe.throw(_("This provider isn't available on PyaarePets."))
+		if provider.user == frappe.session.user:
+			frappe.throw(_("You can't send an enquiry to your own business."))
 		if not provider.accepting_enquiries:
 			frappe.throw(_("This provider isn't taking new enquiries right now."))
 		if self.service and self.service not in {row.service for row in provider.rates}:
@@ -95,7 +109,28 @@ class ServiceEnquiry(Document):
 		with system_update():
 			self.save()
 		other = PROVIDER if actor == PARENT else PARENT
-		notify(self.user_of(other), _("Enquiry update: {0}").format(_(self.status)), self, LINKS[other])
+		subject = _("Enquiry update: {0}").format(_(self.status))
+		notify(self.user_of(other), subject, self, LINKS[other])
+		if action in EMAILED_ACTIONS:
+			self.email_parent(subject)
+
+	def email_parent(self, subject: str):
+		"""Email the Pet Parent about the business's answer when they keep "Enquiry updates" on (no pet details)."""
+		parent = frappe.db.get_value(
+			"Pet Parent", self.pet_parent, ["email", "notify_enquiries"], as_dict=True
+		)
+		if not (parent and parent.notify_enquiries):
+			return
+		if problem := outgoing_account_problem():
+			frappe.log_error(title="PyaarePets enquiry email not sent", message=problem)
+			return
+		frappe.sendmail(
+			recipients=[parent.email],
+			subject=_("{0} from {1}").format(subject, self.provider_name),
+			message=_("Open PyaarePets to see the update."),
+			reference_doctype=self.doctype,
+			reference_name=self.name,
+		)
 
 	def detach_deleted_pet(self):
 		"""The pet is being deleted: the provider keeps the enquiry without the pet."""

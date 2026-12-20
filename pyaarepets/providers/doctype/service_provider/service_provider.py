@@ -137,8 +137,13 @@ class ServiceProvider(Document):
 	# end: auto-generated types
 
 	def before_insert(self):
+		"""A new application starts as a Draft with no review history; only the review workflow fills it."""
 		self.user = self.user or frappe.session.user
 		self.status = "Draft"
+		for field in SYSTEM_FIELDS[1:]:
+			self.set(field, None)
+		self.assigned_verifier = None
+		self.verification_history = []
 
 	def validate(self):
 		self.business_name = clean_text(self.business_name)
