@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-16 |
+| **Last updated** | 2026-12-22 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,11 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Removed (FND-005, code audit, 2026-12-22)
+
+- Unused code, with no change to any screen or flow: the `get_context_for_dev` guest endpoint and unused page boot values, the `QuickLink` component, two icons, unused exports and options, and API fields no screen read (`last_viewed_on` and `created_on` on passport links, `category_name_gu` on the category list; the DocType fields stay).
+- Duplicates merged: the enquiry action list, the account type list and the business Dashboard/Reports section heading each live in one place.
 
 #### Added and changed (FEAT-027, business dashboard and reports, 2026-12-16)
 
