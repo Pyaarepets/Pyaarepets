@@ -3,7 +3,7 @@
 
 export const TERMS_EFFECTIVE_DATE = "14 December 2026";
 
-export type TermsBlock = { p: string } | { ul: string[] };
+type TermsBlock = { p: string } | { ul: string[] };
 export type TermsSection = { title: string; blocks: TermsBlock[] };
 
 export const TERMS_INTRO: string[] = [

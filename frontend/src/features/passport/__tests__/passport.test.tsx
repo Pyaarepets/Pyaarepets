@@ -13,8 +13,6 @@ const LINK = {
   qr_svg: "<svg xmlns='http://www.w3.org/2000/svg'></svg>",
   expires_on: "2026-12-09 10:00:00",
   view_count: 4,
-  last_viewed_on: null,
-  created_on: "2026-12-02 10:00:00",
   share_photo: true,
   share_age: true,
   share_vaccinations: true,

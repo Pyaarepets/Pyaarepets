@@ -6,8 +6,7 @@ from frappe.rate_limiter import rate_limit
 
 from pyaarepets.services import providers
 from pyaarepets.services.accounts import require_login
-
-ENQUIRY_ACTIONS = ("reply", "propose", "decline", "complete", "no_show", "confirm", "cancel")
+from pyaarepets.utils.enquiry import ACTIONS
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
@@ -15,7 +14,7 @@ def list_categories():
 	return frappe.get_all(
 		"Service Category",
 		filters={"is_active": 1},
-		fields=["name", "category_name_gu"],
+		fields=["name"],
 		order_by="sort_order asc, name asc",
 	)
 
@@ -48,7 +47,7 @@ def get_provider(name: str):
 def update_enquiry(name: str, action: str, reply: str | None = None, appointment_on: str | None = None):
 	"""Pet parent: confirm or cancel. Provider: reply, propose, decline, complete, no_show."""
 	require_login()
-	if action not in ENQUIRY_ACTIONS:
+	if action not in ACTIONS:
 		frappe.throw(_("Unknown action."))
 	enquiry = frappe.get_doc("Service Enquiry", name)
 	enquiry.check_permission("write")

@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { Card, ChipGroup, Loading } from "@/components/ui";
 import { inboxLink, useBusinessDashboard, type Business, type ReportRow } from "@/features/business/api";
+import { Section } from "@/features/business/components/Section";
 import { Stat } from "@/features/business/components/Stat";
 import { addMonths, daysUntil, formatClock, formatDateTime, formatMonth, timeAgo, todayISO } from "@/lib/format";
 
@@ -110,18 +111,6 @@ export function Dashboard({ business }: { business: Business }) {
         )}
       </PageBody>
     </>
-  );
-}
-
-function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {aside}
-      </div>
-      {children}
-    </section>
   );
 }
 

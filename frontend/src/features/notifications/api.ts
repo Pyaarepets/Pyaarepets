@@ -10,7 +10,7 @@ export type Notification = {
 };
 
 const M = "frappe.desk.doctype.notification_log.notification_log.";
-export const NOTIFICATION_METHODS = {
+const NOTIFICATION_METHODS = {
   list: `${M}get_notification_logs`,
   markAll: `${M}mark_all_as_read`,
   markOne: `${M}mark_as_read`,

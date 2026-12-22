@@ -20,7 +20,7 @@ describe("Find care", () => {
   it("lists verified providers and filters by category and area", async () => {
     const user = userEvent.setup();
     const api = signedInParent({
-      [`${C}list_categories`]: () => ok([{ name: "Grooming", category_name_gu: null }]),
+      [`${C}list_categories`]: () => ok([{ name: "Grooming" }]),
       [`${C}search_providers`]: () => ok({ providers: [CARD], areas: ["Adajan", "Vesu"] }),
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });

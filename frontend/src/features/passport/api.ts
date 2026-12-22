@@ -10,7 +10,7 @@ export const SHARE_FIELDS = [
   { field: "share_microchip", label: "Microchip ID", sensitive: true },
   { field: "share_phone", label: "Your phone number", sensitive: true },
 ] as const;
-export type ShareField = (typeof SHARE_FIELDS)[number]["field"];
+type ShareField = (typeof SHARE_FIELDS)[number]["field"];
 export type ShareChoices = Record<ShareField, boolean>;
 
 export const EXPIRY_CHOICES = [
@@ -27,11 +27,9 @@ export type PassportLink = ShareChoices & {
   qr_svg: string;
   expires_on: string | null;
   view_count: number;
-  last_viewed_on: string | null;
-  created_on: string;
 };
 
-export type PublicRecord = {
+type PublicRecord = {
   record_type: string;
   title: string;
   record_date: string;
@@ -55,7 +53,7 @@ export type PublicPassport =
     };
 
 const M = "pyaarepets.api.passport.";
-export const PASSPORT_METHODS = {
+const PASSPORT_METHODS = {
   get: `${M}get_passport`,
   create: `${M}create_passport_link`,
   revoke: `${M}revoke_passport_link`,

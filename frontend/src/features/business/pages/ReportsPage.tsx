@@ -4,6 +4,7 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, Card, ChipGroup, EmptyState, Loading, SelectField, StatusPill, TextField } from "@/components/ui";
 import { STATUS_LABELS, inboxLink, useBusiness, useBusinessReport, type Breakdown, type ReportFilters } from "@/features/business/api";
+import { Section } from "@/features/business/components/Section";
 import { Stat } from "@/features/business/components/Stat";
 import { PRESETS, downloadText, presetRange, toCsv, type Preset } from "@/features/business/report";
 import type { EnquiryStatus } from "@/features/care/api";
@@ -87,7 +88,7 @@ export default function ReportsPage() {
               />
             ) : (
               <>
-                <Block title="Summary">
+                <Section title="Summary">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Stat label="Enquiries" value={s.enquiries} />
                     <Stat label="Appointments" value={s.appointments} />
@@ -102,25 +103,25 @@ export default function ReportsPage() {
                       {s.converted} of {s.enquiries} enquiries became appointments.
                     </p>
                   )}
-                </Block>
+                </Section>
 
-                <Block title="By month">
+                <Section title="By month">
                   <Table
                     head={["Month", "Enquiries", "Appointments", "Completed", "Didn't turn up"]}
                     rows={data.by_month.map((m) => [formatMonth(m.month, true), m.enquiries, m.appointments, m.completed, m.no_shows])}
                   />
-                </Block>
+                </Section>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                  <Block title="By service">
+                  <Section title="By service">
                     <BreakdownTable label="Service" rows={data.by_service} />
-                  </Block>
-                  <Block title="By breed">
+                  </Section>
+                  <Section title="By breed">
                     <BreakdownTable label="Breed (species)" rows={data.by_breed} />
-                  </Block>
+                  </Section>
                 </div>
 
-                <Block
+                <Section
                   title="All enquiries"
                   aside={
                     <Button variant="secondary" className="h-9 px-3 text-sm" onClick={() => downloadText(`enquiries-${period.from_date}-to-${period.to_date}.csv`, toCsv(data.rows))}>
@@ -147,25 +148,13 @@ export default function ReportsPage() {
                       Show more
                     </Button>
                   )}
-                </Block>
+                </Section>
               </>
             )}
           </>
         )}
       </PageBody>
     </>
-  );
-}
-
-function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {aside}
-      </div>
-      {children}
-    </section>
   );
 }
 

@@ -167,7 +167,6 @@ describe("format helpers", () => {
     expect(formatAge("2025-11-01", today)).toBe("1 yr 1 month");
     expect(formatAge("2026-09-15", today)).toBe("2 months");
     expect(formatAge("2026-11-17", today)).toBe("2 weeks");
-    expect(formatPrice(450, 900)).toBe("₹450–₹900");
     expect(formatPrice(1500)).toBe("₹1,500");
     expect(formatPrice(null)).toBe("");
     expect(formatTime("10:00:00")).toBe("10 am");

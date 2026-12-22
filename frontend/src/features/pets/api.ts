@@ -13,7 +13,7 @@ export const RECORD_TYPES = [
   "Other",
 ] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
-export type Species = (typeof SPECIES)[number];
+type Species = (typeof SPECIES)[number];
 
 export type Pet = {
   name: string;

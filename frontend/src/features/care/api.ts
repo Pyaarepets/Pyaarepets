@@ -24,7 +24,7 @@ export type Listing = Omit<ProviderCard, "price_from"> & {
   hours: HoursRow[];
 };
 
-export type Category = { name: string; category_name_gu: string | null };
+export type Category = { name: string };
 
 export type EnquiryStatus =
   | "Submitted"
@@ -68,7 +68,7 @@ export const ENQUIRY_SHARE_FIELDS = [
 export const REPORT_REASONS = ["Misleading information", "Inappropriate conduct", "Not a real business", "Other"];
 
 const M = "pyaarepets.api.care.";
-export const CARE_METHODS = {
+const CARE_METHODS = {
   categories: `${M}list_categories`,
   search: `${M}search_providers`,
   provider: `${M}get_provider`,

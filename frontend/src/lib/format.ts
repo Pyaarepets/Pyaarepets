@@ -45,10 +45,8 @@ export function formatAge(dob: string | null | undefined, today = new Date()) {
   return `${weeks} week${weeks === 1 ? "" : "s"}`;
 }
 
-export function formatPrice(from: number | null | undefined, to?: number | null) {
-  if (from == null) return "";
-  const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-  return to && to !== from ? `${inr(from)}–${inr(to)}` : inr(from);
+export function formatPrice(amount: number | null | undefined) {
+  return amount == null ? "" : `₹${amount.toLocaleString("en-IN")}`;
 }
 
 /** "10:00:00" → "10 am", "20:30:00" → "8:30 pm". */

@@ -84,7 +84,7 @@ def update_my_profile(
 		"notify_reminders": notify_reminders,
 		"notify_enquiries": notify_enquiries,
 	}
-	changes = {k: v for k, v in values.items() if v is not None and k in EDITABLE_FIELDS}
+	changes = {k: v for k, v in values.items() if v is not None}
 	if changes:
 		doc.update(changes)
 		doc.save()  # DocType permissions + has_permission hook + controller validation

@@ -4,7 +4,7 @@ import { useDoc, useDocActions, useDocList, useGetMethod, usePostMethod } from "
 
 export type BusinessStatus = "Draft" | "Submitted" | "Under Review" | "More Info Needed" | "Approved" | "Rejected" | "Suspended";
 
-export type Evidence = {
+type Evidence = {
   name: string;
   evidence_name: string;
   file: string | null;
@@ -107,7 +107,7 @@ export type ReportRow = {
   appointment_on: string | null;
 };
 
-export type ReportSummary = {
+type ReportSummary = {
   enquiries: number;
   appointments: number;
   completed: number;

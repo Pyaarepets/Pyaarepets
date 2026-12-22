@@ -11,7 +11,7 @@ const B = "pyaarepets.api.provider.";
 const SP = `Service Provider/${LISTING.name}`;
 const CATEGORIES = {
   "pyaarepets.api.care.list_categories": () =>
-    ok([{ name: "Grooming", category_name_gu: null }, { name: "Boarding", category_name_gu: null }]),
+    ok([{ name: "Grooming" }, { name: "Boarding" }]),
 };
 const evidence = (file: string | null) =>
   ["Owner identity", "Address proof"].map((evidence_name, i) => ({

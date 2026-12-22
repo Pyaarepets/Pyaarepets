@@ -16,7 +16,6 @@ ROLE_SERVICE_PROVIDER = "Service Provider"
 ROLE_VERIFIER = "Verifier"
 END_USER_ROLES = (ROLE_PET_PARENT, ROLE_SERVICE_PROVIDER)
 STAFF_ROLES = (ROLE_VERIFIER,)
-ACCOUNT_TYPES = END_USER_ROLES
 CONTACT_FIELDS = ("mobile_no", "address", "city", "state", "pincode")
 
 
@@ -226,7 +225,7 @@ def setup_account(user: str, full_name: str, account_type: str, contact: dict | 
 
 
 def ensure_account_type(account_type: str) -> None:
-	if account_type not in ACCOUNT_TYPES:
+	if account_type not in END_USER_ROLES:
 		frappe.throw(_("Choose Pet Parent or Business."))
 
 

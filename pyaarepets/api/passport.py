@@ -48,8 +48,6 @@ def _share_info(share) -> dict:
 		"qr_svg": _qr_svg(url),
 		"expires_on": share.expires_on,
 		"view_count": share.view_count or 0,
-		"last_viewed_on": share.last_viewed_on,
-		"created_on": share.creation,
 		**{field: bool(share.get(field)) for field in SHARE_FIELDS},
 	}
 

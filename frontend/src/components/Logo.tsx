@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 
-function PawIcon({ className = "h-7 w-7" }: { className?: string }) {
+function PawIcon() {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
       <rect width="32" height="32" rx="10" fill="#0F766E" />
       <g fill="#fff">
         <ellipse cx="10" cy="12.5" rx="2.4" ry="3" />
