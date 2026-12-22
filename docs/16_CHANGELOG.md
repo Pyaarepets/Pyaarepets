@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-20 |
+| **Last updated** | 2026-12-22 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,12 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Changed (FEAT-028, 2026-12-22)
+
+- **Security**: categories, search and business details (including the phone number) are returned only to logged-in people. Before, anyone could read them from the API (D-065).
+- **Business dashboard**: "Waiting for your reply" comes first, numbers sit two to a row on phones, and "Edit listing" opens Business details from the dashboard.
+- Landing page says "Now in Surat". Find care says "1 business found" (was "provider").
 
 #### Fixed (BUG-004, second security and wording pass, 2026-12-20)
 

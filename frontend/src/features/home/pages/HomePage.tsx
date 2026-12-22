@@ -36,7 +36,7 @@ export default function Home() {
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-20">
         <p className="inline-flex rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-text">
-          Coming soon to Surat
+          Now in Surat
         </p>
         <h1 className="mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-6xl">
           Pet care your family can <span className="text-brand-text">trust</span>.

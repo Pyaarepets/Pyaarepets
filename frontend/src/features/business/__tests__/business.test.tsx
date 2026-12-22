@@ -193,11 +193,12 @@ describe("Approved business", () => {
     renderWithProviders(<AppRoutes />, { route: "/business" });
     expect(await screen.findByRole("heading", { name: `This month (${formatMonth(today)})` })).toBeInTheDocument();
     expect(screen.queryByText(/Verified/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Edit listing" })).not.toBeInTheDocument();
-    // Today: every number opens the matching Inbox list.
+    // Today starts with what needs an answer; every number opens the matching Inbox list.
     expect(screen.getByRole("link", { name: /Appointments\s*1/ })).toHaveAttribute("href", "/business/enquiries?tab=appointments");
     expect(screen.getByRole("link", { name: /New today\s*1/ })).toHaveAttribute("href", "/business/enquiries?received=today");
     expect(screen.getByRole("link", { name: /Waiting for your reply\s*1/ })).toHaveAttribute("href", "/business/enquiries?status=Submitted");
+    const todayLinks = within(screen.getByRole("heading", { name: "Today" }).closest("section")!).getAllByRole("link");
+    expect(todayLinks[0]).toHaveTextContent("Waiting for your reply");
     const todays = screen.getByRole("list", { name: "Today's appointments" });
     expect(within(todays).getByRole("link")).toHaveTextContent("Simba (Beagle) · Full groom · Riya Shah");
     expect(within(todays).getByRole("link")).toHaveAttribute("href", "/business/enquiries?tab=appointments&enquiry=ENQ-today");
@@ -212,6 +213,7 @@ describe("Approved business", () => {
     // Your listing.
     expect(screen.getByText("Listing live · accepting enquiries")).toBeInTheDocument();
     expect(screen.getByText("To do: Add opening hours")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Edit listing/ })).toHaveAttribute("href", "/business/listing");
     expect(api.callsTo(`${B}get_business_dashboard`)).toHaveLength(1); // one request for the whole dashboard
   });
 

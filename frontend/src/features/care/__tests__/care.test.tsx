@@ -26,7 +26,7 @@ describe("Find care", () => {
     renderWithProviders(<AppRoutes />, { route: "/care" });
     expect(await screen.findByRole("heading", { name: "Find pet care" })).toBeInTheDocument();
     expect(screen.getByText("Groomers, vets, boarding and more in Surat")).toBeInTheDocument();
-    expect(await screen.findByText("1 provider found")).toBeInTheDocument();
+    expect(await screen.findByText("1 business found")).toBeInTheDocument();
     const card = screen.getByRole("link", { name: /Paws & Claws Grooming/ });
     expect(card).toHaveTextContent("Verified");
     expect(card).not.toHaveTextContent(/reviewed|2026/);
@@ -48,7 +48,7 @@ describe("Find care", () => {
       },
     });
     renderWithProviders(<AppRoutes />, { route: "/care" });
-    expect(await screen.findByText("1 provider found")).toBeInTheDocument();
+    expect(await screen.findByText("1 business found")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Search by business name"), " zzz ");
     await waitFor(() => expect(api.callsTo(`${C}search_providers`).at(-1)?.data).toEqual({ query: "zzz" }));
     // one search for the whole word, not one per key
@@ -59,7 +59,7 @@ describe("Find care", () => {
     expect(await screen.findByRole("heading", { name: "No businesses found" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show all of Surat" }));
     expect(screen.getByLabelText("Search by business name")).toHaveValue("");
-    expect(await screen.findByText("1 provider found")).toBeInTheDocument();
+    expect(await screen.findByText("1 business found")).toBeInTheDocument();
   });
 
   it("shows an empty state that resets the filters", async () => {

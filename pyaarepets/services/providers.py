@@ -1,4 +1,4 @@
-"""Public provider listings: approved providers only, and no private data."""
+"""Provider listings for signed-in people: approved providers only, and no private data."""
 
 import frappe
 

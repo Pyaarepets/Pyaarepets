@@ -63,7 +63,7 @@ export default function FindCarePage() {
         {!data && !error && <Loading />}
         {data && (
           <p className="text-sm text-ink-muted" aria-live="polite">
-            {data.providers.length} provider{data.providers.length === 1 ? "" : "s"} found
+            {data.providers.length} business{data.providers.length === 1 ? "" : "es"} found
           </p>
         )}
         {data && !data.providers.length && (

@@ -37,11 +37,11 @@ export function Dashboard({ business }: { business: Business }) {
         {data && (
           <>
             <Section title="Today">
-              <div className="grid gap-3 sm:grid-cols-3">
+              <StatGrid>
+                <Stat label="Waiting for your reply" value={data.today.waiting.length} to={`${INBOX}?status=Submitted`} />
                 <Stat label="Appointments" value={data.today.appointments.length} to={`${INBOX}?tab=appointments`} />
                 <Stat label="New today" value={data.today.new} to={`${INBOX}?received=today`} />
-                <Stat label="Waiting for your reply" value={data.today.waiting.length} to={`${INBOX}?status=Submitted`} />
-              </div>
+              </StatGrid>
               <RowList title="Today's appointments" rows={data.today.appointments} empty="Nothing today." detail={(r) => formatClock(r.appointment_on ?? "")} />
               {data.today.waiting.length > 0 && <RowList title="Reply soon" rows={data.today.waiting} detail={(r) => `asked ${timeAgo(r.received)}`} />}
             </Section>
@@ -49,13 +49,11 @@ export function Dashboard({ business }: { business: Business }) {
             <Section
               title={`This month (${formatMonth(today)})`}
               aside={
-                <Link to="/business/reports" className="text-sm font-semibold text-brand-text">
-                  Full report ›
-                </Link>
+                <AsideLink to="/business/reports">Full report</AsideLink>
               }
             >
               <p className="-mt-2 text-sm text-ink-muted">vs {lastMonth}</p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <StatGrid>
                 {(
                   [
                     ["Enquiries", "enquiries"],
@@ -71,7 +69,7 @@ export function Dashboard({ business }: { business: Business }) {
                     change={data.last_month[key] ? { by: data.month[key] - data.last_month[key], vs: lastMonth } : undefined}
                   />
                 ))}
-              </div>
+              </StatGrid>
               {data.month.enquiries ? (
                 <div className="space-y-1 text-sm text-ink-muted">
                   <p className="font-semibold text-ink">
@@ -100,7 +98,7 @@ export function Dashboard({ business }: { business: Business }) {
               />
             </Section>
 
-            <Section title="Your listing">
+            <Section title="Your listing" aside={<AsideLink to="/business/listing">Edit listing</AsideLink>}>
               <Card>
                 <p>Listing live · {business.accepting_enquiries ? "accepting enquiries" : "not accepting new enquiries"}</p>
                 {todo.length > 0 && <p className="mt-1 text-sm text-ink-muted">To do: {todo.join(" · ")}</p>}
@@ -124,6 +122,17 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
     </section>
   );
 }
+
+const AsideLink = ({ to, children }: { to: string; children: string }) => (
+  <Link to={to} className="text-sm font-semibold text-brand-text">
+    {children} ›
+  </Link>
+);
+
+/** Three numbers: on phones the first, most important one is full width with the other two below it. */
+const StatGrid = ({ children }: { children: ReactNode }) => (
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">{children}</div>
+);
 
 /** Enquiries as links into the Inbox: "<detail>  Pet (breed) · service · parent ›". */
 function RowList({ title, rows, empty, detail }: { title?: string; rows: ReportRow[]; empty?: string; detail: (r: ReportRow) => string }) {

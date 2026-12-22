@@ -29,7 +29,7 @@ export default function ProviderPage() {
   const startChat = useStartChat();
   usePageTitle(p?.business_name ?? "Business");
 
-  if (error) return <PageError title="Provider" back="/care" error={error} />;
+  if (error) return <PageError title="Business" back="/care" error={error} />;
   if (!p) return <Loading />;
   return (
     <>

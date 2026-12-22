@@ -1,4 +1,4 @@
-"""Find care (public: approved providers only) and enquiry actions for both sides."""
+"""Find care (signed-in people only, approved providers only) and enquiry actions for both sides."""
 
 import frappe
 from frappe import _
@@ -10,7 +10,7 @@ from pyaarepets.services.accounts import require_login
 ENQUIRY_ACTIONS = ("reply", "propose", "decline", "complete", "no_show", "confirm", "cancel")
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
+@frappe.whitelist(methods=["GET"])
 def list_categories():
 	return frappe.get_all(
 		"Service Category",
@@ -20,7 +20,7 @@ def list_categories():
 	)
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
+@frappe.whitelist(methods=["GET"])
 @rate_limit(limit=120, seconds=60)
 def search_providers(category: str | None = None, area: str | None = None, query: str | None = None):
 	return {
@@ -35,7 +35,7 @@ def search_providers(category: str | None = None, area: str | None = None, query
 	}
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
+@frappe.whitelist(methods=["GET"])
 @rate_limit(limit=120, seconds=60)
 def get_provider(name: str):
 	listing = providers.detail(name) if frappe.db.exists("Service Provider", name) else None

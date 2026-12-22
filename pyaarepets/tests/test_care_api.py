@@ -24,13 +24,22 @@ class TestFindCare(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_guests_see_only_approved_providers_with_rate_card(self):
+	def test_visitors_get_no_business_data(self):
+		provider = make_provider(area="Vesu")
+		frappe.set_user("Guest")
+		for method in (care.list_categories, care.search_providers, care.get_provider):
+			with self.subTest(method=method.__name__), self.assertRaises(frappe.PermissionError):
+				frappe.is_whitelisted(method)
+		with self.assertRaises(frappe.PermissionError):
+			rest_get("Service Provider", provider)
+
+	def test_signed_in_people_see_only_approved_providers_with_rate_card(self):
 		breed = make_master("Breed", "Golden Retriever", species="Dog")
 		approved = make_provider(
 			area="Vesu", rates=[{"service": "Full groom", "breed": breed, "amount": 900}]
 		)
 		pending = make_provider(status="Submitted", area="Vesu")
-		frappe.set_user("Guest")
+		make_pet_parent(login=True)
 		found = {p["name"]: p for p in care.search_providers(area="Vesu")["providers"]}
 		self.assertIn(approved, found)
 		self.assertNotIn(pending, found)
@@ -49,7 +58,7 @@ class TestFindCare(IntegrationTestCase):
 			area="Pal",
 			categories=[{"service_category": "Grooming"}, {"service_category": "Boarding & day-care"}],
 		)
-		frappe.set_user("Guest")
+		make_pet_parent(login=True)
 		for category in ("Grooming", "Boarding & day-care"):
 			with self.subTest(category=category):
 				names = [p["name"] for p in care.search_providers(category=category, area="Pal")["providers"]]
@@ -62,7 +71,7 @@ class TestFindCare(IntegrationTestCase):
 	def test_search_by_business_name(self):
 		shop = make_provider(area="Piplod", business_name="Pawfect Grooming Studio")
 		other = make_provider(area="Piplod", business_name="Surat Vet Care")
-		frappe.set_user("Guest")
+		make_pet_parent(login=True)
 		for query in ("pawfect", "  GROOMING  studio ", "Studio"):
 			with self.subTest(query=query):
 				names = [p["name"] for p in care.search_providers(area="Piplod", query=query)["providers"]]
