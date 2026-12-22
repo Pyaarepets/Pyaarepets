@@ -111,10 +111,19 @@ describe("account", () => {
   it("business accounts see no pet-parent preferences", async () => {
     signedInProvider();
     renderWithProviders(<AppRoutes />, { route: "/account" });
-    expect(await screen.findByRole("link", { name: /Your business/ })).toHaveAttribute("href", "/business");
-    expect(screen.getByRole("link", { name: "Business details" })).toHaveAttribute("href", "/business/listing");
+    expect(await screen.findByRole("link", { name: "Business details Profile, rate card and opening hours" })).toHaveAttribute("href", "/business/listing");
+    expect(screen.queryByRole("link", { name: "Your business" })).not.toBeInTheDocument(); // the Dashboard tab
     expect(screen.queryByRole("switch", { name: "Reminder emails" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Personal details" })).not.toBeInTheDocument();
+  });
+});
+
+describe("an account that is both Pet Parent and business", () => {
+  it("can switch between the two from Account", async () => {
+    signedInParent({}, { is_provider: true, business: "SP-1" });
+    renderWithProviders(<AppRoutes />, { route: "/account" });
+    expect(await screen.findByRole("link", { name: "Your business" })).toHaveAttribute("href", "/business");
+    expect(screen.getByRole("link", { name: "Pet parent home" })).toHaveAttribute("href", "/home");
   });
 });
 

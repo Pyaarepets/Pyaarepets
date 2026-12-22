@@ -33,6 +33,25 @@ class TestFindCare(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			rest_get("Service Provider", provider)
 
+	def test_visitors_get_only_how_many_businesses_there_are(self):
+		frappe.set_user("Guest")
+		before = care.count_providers()
+		frappe.set_user("Administrator")
+		make_provider(categories=[{"service_category": "Grooming"}, {"service_category": "Training"}])
+		make_provider(status="Submitted")
+		frappe.set_user("Guest")
+		frappe.is_whitelisted(care.count_providers)
+		after = care.count_providers()
+		self.assertEqual(after["total"], before["total"] + 1)
+		old, new = ({c["name"]: c["count"] for c in x["categories"]} for x in (before, after))
+		for category in ("Grooming", "Training"):
+			self.assertEqual(new[category], old.get(category, 0) + 1)
+		self.assertNotIn(0, new.values())
+		self.assertEqual(list(new.values()), sorted(new.values(), reverse=True))
+		# Counts only: nothing that says which business it is.
+		self.assertEqual(set(after), {"total", "categories"})
+		self.assertTrue(all(set(c) == {"name", "count"} for c in after["categories"]))
+
 	def test_signed_in_people_see_only_approved_providers_with_rate_card(self):
 		breed = make_master("Breed", "Golden Retriever", species="Dog")
 		approved = make_provider(

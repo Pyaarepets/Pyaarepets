@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
@@ -11,10 +11,11 @@ import { usePageTitle } from "@/lib/usePageTitle";
 
 const SEARCH_DELAY_MS = 300;
 
-/** Find care: search by business name, category and area filters; only approved providers ever appear. */
+/** Find care: search by business name, category (also from `?category=`) and area filters; only approved providers ever appear. */
 export default function FindCarePage() {
   usePageTitle("Find care");
-  const [category, setCategory] = useState("");
+  const [params] = useSearchParams();
+  const [category, setCategory] = useState(params.get("category") ?? "");
   const [area, setArea] = useState("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");

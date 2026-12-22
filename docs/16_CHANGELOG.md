@@ -26,6 +26,8 @@ No application has been released. Versioning starts at the first release (TBD).
 
 - **Security**: categories, search and business details (including the phone number) are returned only to logged-in people. Before, anyone could read them from the API (D-065).
 - **Business dashboard**: "Waiting for your reply" comes first, numbers sit two to a row on phones, and "Edit listing" opens Business details from the dashboard.
+- **Landing page** for visitors: how many verified businesses there are, by category. Choosing one asks to sign up or log in, then opens Find care on that category. With no businesses yet, the list of services shows as before.
+- **Business Account menu**: "Your business" is gone (it opened the Dashboard tab); "Business details" says what is inside.
 - Landing page says "Now in Surat". Find care says "1 business found" (was "provider").
 
 #### Fixed (BUG-004, second security and wording pass, 2026-12-20)

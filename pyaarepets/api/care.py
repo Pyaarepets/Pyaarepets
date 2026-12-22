@@ -1,4 +1,4 @@
-"""Find care (signed-in people only, approved providers only) and enquiry actions for both sides."""
+"""Find care (approved providers only; visitors get counts, never who they are) and enquiry actions for both sides."""
 
 import frappe
 from frappe import _
@@ -8,6 +8,13 @@ from pyaarepets.services import providers
 from pyaarepets.services.accounts import require_login
 
 ENQUIRY_ACTIONS = ("reply", "propose", "decline", "complete", "no_show", "confirm", "cancel")
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=120, seconds=60)
+def count_providers():
+	"""For visitors: how many approved businesses there are, in all and by category. Never who they are (D-065)."""
+	return providers.count()
 
 
 @frappe.whitelist(methods=["GET"])

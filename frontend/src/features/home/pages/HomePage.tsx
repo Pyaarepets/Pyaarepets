@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { useFrappeAuth } from "frappe-react-sdk";
 import { Logo } from "@/components/Logo";
+import { useBusinessCounts } from "@/features/home/api";
+import { BusinessCountsCard } from "@/features/home/components/BusinessCountsCard";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 const SERVICES = ["Vet clinic", "Grooming", "Boarding & day-care", "Training", "Walking & sitting"];
@@ -10,6 +12,8 @@ const PRIMARY = "rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-bran
 export default function Home() {
   usePageTitle("");
   const { currentUser, isLoading } = useFrappeAuth();
+  const visitor = !isLoading && !currentUser;
+  const { data: counts, isLoading: counting } = useBusinessCounts(visitor);
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
@@ -44,13 +48,19 @@ export default function Home() {
         <p className="mt-5 max-w-xl text-lg text-ink-muted">
           Find trusted pet care near you and keep your pet's health records in one place. Pet-care businesses manage enquiries, chats and reports from one app.
         </p>
-        <ul className="mt-14 flex flex-wrap gap-2" aria-label="Services">
-          {SERVICES.map((s) => (
-            <li key={s} className="rounded-full border border-line bg-card px-4 py-2 text-sm font-medium text-ink">
-              {s}
-            </li>
-          ))}
-        </ul>
+        {visitor && counts?.total ? (
+          <BusinessCountsCard counts={counts} />
+        ) : (
+          !counting && (
+            <ul className="mt-14 flex flex-wrap gap-2" aria-label="Services">
+              {SERVICES.map((s) => (
+                <li key={s} className="rounded-full border border-line bg-card px-4 py-2 text-sm font-medium text-ink">
+                  {s}
+                </li>
+              ))}
+            </ul>
+          )
+        )}
       </main>
     </div>
   );

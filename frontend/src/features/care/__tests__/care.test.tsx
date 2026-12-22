@@ -17,6 +17,16 @@ const CARD = {
 };
 
 describe("Find care", () => {
+  it("opens on the category in the link", async () => {
+    const api = signedInParent({
+      [`${C}list_categories`]: () => ok([{ name: "Boarding & day-care", category_name_gu: null }]),
+      [`${C}search_providers`]: () => ok({ providers: [CARD], areas: [] }),
+    });
+    renderWithProviders(<AppRoutes />, { route: "/care?category=Boarding%20%26%20day-care" });
+    expect(await screen.findByRole("radio", { name: "Boarding & day-care", checked: true })).toBeInTheDocument();
+    expect(api.callsTo(`${C}search_providers`)[0].data).toEqual({ category: "Boarding & day-care" });
+  });
+
   it("lists verified providers and filters by category and area", async () => {
     const user = userEvent.setup();
     const api = signedInParent({

@@ -83,6 +83,20 @@ async function shot(page, name) {
   const page = await context.newPage();
 
   try {
+    await check("visitor: only how many businesses there are; seeing them asks to sign up or log in", async () => {
+      await page.goto(BASE);
+      const api = (method) => page.request.get(`${BASE}/api/method/pyaarepets.api.care.${method}`);
+      for (const method of ["list_categories", "search_providers", "get_provider?name=SP-2026-00001"]) {
+        if ((await api(method)).status() !== 403) throw new Error(`${method} answers visitors`);
+      }
+      const { total, categories } = (await (await api("count_providers")).json()).message;
+      if (!total) return void (await page.getByRole("list", { name: "Services" }).waitFor());
+      await page.getByRole("heading", { name: `${total} verified business` }).waitFor();
+      await page.getByRole("button", { name: categories[0].name }).click();
+      await page.getByRole("dialog").getByRole("link", { name: "Log in" }).click();
+      await page.waitForURL((url) => url.searchParams.get("next") === `/care?category=${encodeURIComponent(categories[0].name)}`);
+    });
+
     await check("protected /my-profile redirects guests to /sign-in", async () => {
       await page.goto(`${BASE}/my-profile`);
       await page.waitForURL(/\/sign-in\?next=(%2F|\/)my-profile/);
@@ -197,8 +211,9 @@ async function shot(page, name) {
       await page.goto(`${BASE}/my-profile`);
       await page.waitForURL(/\/sign-in/);
       await page.goto(`${BASE}/`);
-      await page.getByRole("link", { name: "Log in" }).waitFor();
-      await page.getByRole("link", { name: "Sign up" }).waitFor();
+      const header = page.getByRole("banner");
+      await header.getByRole("link", { name: "Log in" }).waitFor();
+      await header.getByRole("link", { name: "Sign up" }).waitFor();
     });
 
     await check("unknown email: 'No account found' with a link to sign up", async () => {

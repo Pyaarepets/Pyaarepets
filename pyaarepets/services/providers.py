@@ -1,5 +1,7 @@
 """Provider listings for signed-in people: approved providers only, and no private data."""
 
+from collections import Counter
+
 import frappe
 
 CARD_FIELDS = ("name", "business_name", "area", "accepting_enquiries")
@@ -50,6 +52,21 @@ def search(category: str | None = None, area: str | None = None, query: str | No
 		p.price_from = lowest.get(p.name)
 		p.categories = categories.get(p.name, [])
 	return providers
+
+
+def count() -> dict:
+	"""Number of approved providers, and of each category that has any (largest first)."""
+	names = frappe.get_all("Service Provider", filters={"status": "Approved"}, pluck="name")
+	by_category = Counter(
+		row.service_category for row in _children("Service Provider Category", names, ["service_category"])
+	)
+	return {
+		"total": len(names),
+		"categories": [
+			{"name": name, "count": n}
+			for name, n in sorted(by_category.items(), key=lambda item: (-item[1], item[0]))
+		],
+	}
 
 
 def detail(name: str) -> dict | None:

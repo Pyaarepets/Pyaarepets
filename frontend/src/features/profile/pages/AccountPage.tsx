@@ -58,12 +58,17 @@ export default function AccountPage() {
 
         <nav aria-label="Account links" className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
           {account.is_pet_parent && <Row to="/my-profile" icon="user" title="Personal details" />}
-          {account.business && <Row to="/business/listing" icon="file" title="Business details" />}
+          {account.business && <Row to="/business/listing" icon="store" title="Business details" description="Profile, rate card and opening hours" />}
           <Row to="/notifications" icon="bell" title="Notifications" />
           <Row to="/help" icon="info" title="Help & support" />
           <Row to="/terms" icon="file" title="Terms & privacy" />
-          {account.is_provider && <Row to="/business" icon="store" title="Your business" />}
-          {account.is_pet_parent && account.is_provider && <Row to="/home" icon="paw" title="Pet parent home" />}
+          {/* Accounts that are both switch sides here; everyone else has the tabs. */}
+          {account.is_pet_parent && account.is_provider && (
+            <>
+              <Row to="/business" icon="store" title="Your business" />
+              <Row to="/home" icon="paw" title="Pet parent home" />
+            </>
+          )}
         </nav>
 
         <button
@@ -233,11 +238,14 @@ function Preferences() {
   );
 }
 
-function Row({ to, icon, title }: { to: string; icon: IconName; title: string }) {
+function Row({ to, icon, title, description }: { to: string; icon: IconName; title: string; description?: string }) {
   return (
     <Link to={to} className="flex items-center gap-3 border-b border-line px-4 py-3.5 last:border-0 hover:bg-sunken">
       <Icon name={icon} className="h-5 w-5 text-ink-muted" />
-      <span className="flex-1 font-medium">{title}</span>
+      <span className="flex-1">
+        <span className="block font-medium">{title}</span>
+        {description && <span className="block text-sm text-ink-muted">{description}</span>}
+      </span>
       <Icon name="chevron" className="h-4 w-4 text-ink-muted" />
     </Link>
   );

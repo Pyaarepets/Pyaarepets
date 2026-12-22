@@ -1,4 +1,4 @@
-// Home dashboard API (pyaarepets.api.pets.get_home).
+// Home dashboard and landing page APIs.
 import type { Pet, Reminder } from "@/features/pets/api";
 import { useGetMethod } from "@/lib/frappe";
 
@@ -19,3 +19,8 @@ export type Home = {
 
 const HOME_METHOD = "pyaarepets.api.pets.get_home";
 export const useHome = () => useGetMethod<Home>(HOME_METHOD);
+
+/** What visitors may know about businesses: how many there are, never who they are. */
+export type BusinessCounts = { total: number; categories: { name: string; count: number }[] };
+export const useBusinessCounts = (enabled: boolean) =>
+  useGetMethod<BusinessCounts>("pyaarepets.api.care.count_providers", undefined, enabled);
