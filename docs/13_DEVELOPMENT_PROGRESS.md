@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | The authoritative development tracker: status of every task, its testing, and its commits and PRs |
 | **Current status** | Active |
-| **Last updated** | 2026-12-16 |
+| **Last updated** | 2026-12-27 |
 | **Dependencies** | [Roadmap](02_PRODUCT_ROADMAP.md), [Requirements](03_REQUIREMENTS.md), [Testing Strategy](11_TESTING_STRATEGY.md) |
 | **Owner** | Product Owner / Tech Lead (TBD) |
 
@@ -192,6 +192,7 @@ Anyone (human or AI) must be able to tell from this page alone what is done, wha
 | 2026-12-16 | FEAT-027 | After changes. New tests: backend `tests/test_business_report.py` (counts by received day vs appointment day incl. month edges, one row per month, every filter incl. "Not given", only the business's own enquiries, start after end refused, guest refused, dashboard today/waiting/upcoming/month vs last month/top services with a fixed date); `test_care_api` checks the listing has `verified_on` and no approval note; web dashboard (sections, links, ▲/▼, empty states, Upcoming filters), enquiry screen (What's next for every status, sections, Reply/Propose, Decline confirm, private note), Inbox filters (`?status=`, `?received=today`, Show all, `?enquiry=`), Reports page (presets, custom and invalid dates, four filters, Clear filters, tables, row links, CSV, 50 at a time, error), `report.test.ts` (periods, CSV quoting, no phone), date helpers; e2e step 20 (dashboard card → filtered Inbox → Show all → Reports, period and breed filters). Tests changed for approved behaviour: dashboard badge test, reply/propose test (new labels), complete test ("Completed" button), provider-page badge test, business tab list (+ Reports), owner-can't-set system field test now uses `verified_on`. `vite build`; pre-commit; semgrep | Local, `bench serve` + `socketio.js` + worker + local SMTP sink | Backend **233/233** + 16/16 pure; web **272/272**; typecheck, lint, build OK; e2e **21/21** with `E2E_CHAT_*` set (staff Desk step not run: Desk assets not built); pre-commit 12/12 passed; semgrep 0 findings | Claude Code |
 | 2026-12-16 | FEAT-027 | After merging `main` (PR Pyaarepets/Pyaarepets#21: BUG-001, BUG-002, FEAT-024, FEAT-025) into the branch. IDs renumbered to avoid clashes (this work: FEAT-027, D-064, KI-062, KI-063); business tabs now Dashboard, Inbox, Reports, Account (BUG-002 moved Business details under Account); `test_business_report` single-item check rewritten for ruff RUF015. Same commands as above; `bench migrate` first | Local | Backend **241/241** + 16/16 pure; web **281/281**; typecheck, lint, build OK; e2e **21/21** (staff Desk step not run); pre-commit passed; semgrep 0 findings | Claude Code |
 | 2026-12-16 | FEAT-027 | After merging `main` again (PR Pyaarepets/Pyaarepets#23, FEAT-026 desk app icon); this work renumbered FEAT-027 / D-064; removed a local build symlink (`pyaarepets/public/node_modules`) committed by mistake. Same commands; `bench migrate` first | Local | Backend **244/244** + 16/16 pure; web **281/281**; typecheck, lint, build OK; e2e **21/21** (staff Desk step not run); pre-commit passed; semgrep 0 findings | Claude Code |
+| 2026-12-27 | TBD (landing and Account mock-ups) | `vitest run` before (281/281) and after (282/282), `typecheck`, `lint`. Backend tests, build and e2e: Not run | Node, no Frappe | Passed (frontend only) | Claude |
 
 ## 6. Blockers
 

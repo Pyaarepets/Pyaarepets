@@ -1,7 +1,8 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/App";
-import { frappeError, loggedInAs, mockFrappe } from "@/test/frappe-mock";
+import { frappeError, loggedInAs, mockFrappe, ok } from "@/test/frappe-mock";
 import { renderWithProviders } from "@/test/render";
 
 const home = () => renderWithProviders(<AppRoutes />, { route: "/" });
@@ -33,5 +34,19 @@ describe("Home page", () => {
     home();
     expect(await screen.findByRole("link", { name: "Log in" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "My profile" })).not.toBeInTheDocument();
+  });
+
+  it("guest: shows business counts per category and asks to sign up on tap", async () => {
+    mockFrappe({
+      "pyaarepets.api.care.list_categories": () => ok([{ name: "Grooming" }, { name: "Training" }]),
+      "pyaarepets.api.care.search_providers": () => ok({ providers: [{ name: "SP-1", categories: ["Grooming"] }], areas: [] }),
+    });
+    home();
+    expect(await screen.findByRole("heading", { name: "1 verified business in Surat" })).toBeInTheDocument();
+    expect(screen.queryByText("Training")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Grooming/ }));
+    expect(screen.getByRole("dialog", { name: "Grooming: 1 business in Surat" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
