@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | Human-readable record of notable changes, per release |
 | **Current status** | Active. No releases yet. |
-| **Last updated** | 2026-12-16 |
+| **Last updated** | 2026-12-27 |
 | **Dependencies** | [Development Progress](13_DEVELOPMENT_PROGRESS.md), [Deployment Guide](12_DEPLOYMENT_GUIDE.md) |
 | **Owner** | Tech Lead (TBD) |
 
@@ -21,6 +21,11 @@ No application has been released. Versioning starts at the first release (TBD).
 ## 3. Entries
 
 ### [Unreleased]
+
+#### Changed (approved landing and Business Account mock-ups, 2026-12-27)
+
+- **Landing page** (visitors): "Now in Surat", new intro, and the number of approved businesses per category with a sign-up panel. With none approved, the service list shows as before.
+- **Account**: Business details now says what it holds.
 
 #### Added and changed (FEAT-027, business dashboard and reports, 2026-12-16)
 
