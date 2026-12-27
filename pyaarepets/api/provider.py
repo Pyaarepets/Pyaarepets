@@ -6,9 +6,15 @@ Business details, categories, rates, hours and evidence are saved through the RE
 import frappe
 from frappe import _
 
+from pyaarepets.providers.doctype.service_provider.service_provider import (
+	BRANCH_COPY_FIELDS,
+	BRANCH_COPY_TABLES,
+)
+
 from pyaarepets.services import accounts, business_report
 
 INBOX_FIELDS = (
+	"service_provider",
 	"name",
 	"pet",
 	"pet_name",
@@ -62,7 +68,9 @@ def list_business_enquiries():
 		fields=["pet", "record_type", "title", "record_date"],
 		order_by="record_date desc",
 	)
+	areas = business_report.branch_areas(user)
 	for e in enquiries:
+		e.branch = areas.get(e.service_provider)
 		pet, parent = pets.get(e.pet) or frappe._dict(), parents.get(e.pet_parent) or deleted_parent
 		types = {t for flag, t in SHARED_RECORD_TYPES.items() if e[flag]}
 		e.shared = {
@@ -78,9 +86,9 @@ def list_business_enquiries():
 
 
 @frappe.whitelist(methods=["GET"])
-def get_business_dashboard():
+def get_business_dashboard(business: str | None = None):
 	"""The signed-in business's dashboard: today, this month against last month, and what's coming up."""
-	return business_report.dashboard(accounts.require_login())
+	return business_report.dashboard(accounts.require_login(), business)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -91,14 +99,54 @@ def get_business_report(
 	service: str | None = None,
 	species: str | None = None,
 	breed: str | None = None,
+	business: str | None = None,
 ):
 	"""The signed-in business's report for a period, narrowed by status, service, species or breed."""
 	return business_report.report(
 		accounts.require_login(),
 		from_date,
 		to_date,
+		business=business,
 		status=status,
 		service=service,
 		species=species,
 		breed=breed,
 	)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_maps_key() -> str | None:
+	"""Browser key for Google Maps (site config). Restrict it by HTTP referrer in Google Cloud."""
+	return frappe.conf.get("pyaarepets_google_maps_key")
+
+
+@frappe.whitelist(methods=["POST"])
+def create_branch(area: str, address: str, city: str, state: str, pincode: str, phone: str) -> str:
+	"""Add a branch of the signed-in owner's main business, starting as a draft copy of it."""
+	user = accounts.require_login()
+	name = frappe.db.get_value("Service Provider", {"user": user, "is_branch": 0}, "name")
+	if not name:
+		frappe.throw(_("Add your main business first."))
+	main = frappe.get_doc("Service Provider", name)
+	main.check_permission("write")
+	branch = frappe.new_doc("Service Provider")
+	for field in BRANCH_COPY_FIELDS:
+		branch.set(field, main.get(field))
+	for table in BRANCH_COPY_TABLES:
+		for row in main.get(table):
+			values = row.as_dict(no_default_fields=True)
+			branch.append(table, values)
+	branch.update(
+		{
+			"main_business": name,
+			"user": user,
+			"area": area,
+			"address": address,
+			"city": city,
+			"state": state,
+			"pincode": pincode,
+			"phone": phone,
+		}
+	)
+	branch.insert()
+	return branch.name

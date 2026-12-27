@@ -166,6 +166,47 @@ def ensure_issue_permissions() -> None:
 		update_permission_property("Issue", role, 0, "create", 1)
 
 
+NEW_CATEGORIES = ("Pet shop", "Pet transport", "Pet adoption", "Pet breeding", "Other pet services")
+SUBCATEGORIES = {
+	"Pet shop": ("Retail pet shop", "Pet food store", "Pet accessories"),
+	"Vet clinic": ("Veterinary clinic", "Individual veterinarian", "Emergency vet"),
+	"Grooming": ("Grooming salon", "Mobile groomer"),
+	"Boarding & day-care": ("Pet hotel", "Home boarding", "Day-care centre"),
+	"Training": ("Obedience training", "Behavioural training", "Puppy training"),
+	"Walking & sitting": ("Dog walker", "Walking agency", "Pet sitter"),
+	"Pet transport": ("Pet taxi", "Intercity transport"),
+	"Pet adoption": ("NGO", "Shelter", "Adoption centre"),
+	"Other pet services": ("Pet photography", "Pet insurance", "Physiotherapy", "Cremation"),
+}
+OPTIONAL_DOCUMENTS = ("PAN card", "GST certificate", "Shop & Establishment licence", "Cancelled cheque")
+
+
+def ensure_onboarding_masters() -> None:
+	for order, name in enumerate(NEW_CATEGORIES, start=10):
+		if not frappe.db.exists("Service Category", name):
+			# Breeder listings stay switched off until the legal check is done.
+			doc = {"doctype": "Service Category", "category_name": name, "sort_order": order}
+			doc["is_active"] = 0 if name == "Pet breeding" else 1
+			doc["evidence"] = [{"evidence_name": "Owner identity", "is_mandatory": 1}]
+			frappe.get_doc(doc).insert(ignore_permissions=True)
+	for category, names in SUBCATEGORIES.items():
+		for name in names:
+			if frappe.db.exists("Service Category", category) and not frappe.db.exists("Service Subcategory", name):
+				frappe.get_doc(
+					{"doctype": "Service Subcategory", "subcategory_name": name, "category": category}
+				).insert(ignore_permissions=True)
+
+
+def add_optional_documents() -> None:
+	for category in frappe.get_all("Service Category", pluck="name"):
+		doc = frappe.get_doc("Service Category", category)
+		have = {row.evidence_name for row in doc.evidence}
+		for name in OPTIONAL_DOCUMENTS:
+			if name not in have:
+				doc.append("evidence", {"evidence_name": name, "is_mandatory": 0})
+		doc.save(ignore_permissions=True)
+
+
 def ensure_records() -> None:
 	ensure_roles()
 	ensure_issue_types()
@@ -194,6 +235,8 @@ def add_default_breeds() -> None:
 
 def after_install() -> None:
 	ensure_records()
+	ensure_onboarding_masters()
+	add_optional_documents()
 	add_default_services()
 	add_default_breeds()
 	# Pet Parent signup happens only through the PyaarePets email-OTP flow. Disable Frappe's

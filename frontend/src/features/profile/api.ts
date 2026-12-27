@@ -18,6 +18,8 @@ export type Account = {
   /** Signed up with Google and hasn't chosen Pet Parent or business yet. */
   needs_setup: boolean;
   business: string | null;
+  /** The main business first, then its branches. */
+  businesses?: { name: string; business_name: string; area: string; is_branch: 0 | 1; status: string }[];
 };
 
 export type Profile = {

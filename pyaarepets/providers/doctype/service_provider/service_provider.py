@@ -6,7 +6,7 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, now_datetime, today
+from frappe.utils import flt, getdate, now_datetime, today
 
 from pyaarepets.services.guards import ensure_unchanged, system_update
 from pyaarepets.services.notifications import notify
@@ -42,6 +42,15 @@ DECISIONS = {
 }
 EDITABLE_STATUSES = frozenset({"Draft", "More Info Needed"})
 MIN_REASON_LENGTH = 5
+MAX_PHOTOS = 10
+MAX_BRANCHES = 20
+# Copied to a new branch; the owner can change them there afterwards.
+BRANCH_COPY_FIELDS = (
+	"business_name", "owner_name", "established_year", "email", "description", "photo", "whatsapp",
+	"website", "instagram", "facebook", "home_visit", "doorstep_delivery", "store_pickup",
+)
+BRANCH_COPY_TABLES = ("categories", "subcategories", "rates", "hours", "gallery")
+LINK_FIELDS = ("website", "instagram", "facebook")
 
 
 class ServiceProvider(Document):
@@ -153,9 +162,87 @@ class ServiceProvider(Document):
 			frappe.throw(_("Enter a valid 6-digit pincode."), title=_("Invalid Pincode"))
 		self.validate_categories()
 		ensure_unchanged(self, SYSTEM_FIELDS)
+		self.validate_branch()
+		self.validate_profile()
+		self.validate_gallery()
 		self.validate_evidence_review()
 		self.validate_rates()
 		self.validate_hours()
+
+	def validate_branch(self):
+		self.is_branch = 1 if self.main_business else 0
+		if not self.is_new():
+			if self.has_value_changed("main_business"):
+				frappe.throw(_("A branch can't be moved to another business."))
+			return
+		if self.main_business:
+			main = frappe.db.get_value(
+				"Service Provider", self.main_business, ["user", "is_branch"], as_dict=True
+			)
+			# Never attach a branch to someone else's business.
+			if not main or main.user != self.user or main.is_branch:
+				frappe.throw(_("Choose your own main business."), frappe.PermissionError)
+			if frappe.db.count("Service Provider", {"main_business": self.main_business}) >= MAX_BRANCHES:
+				frappe.throw(_("You can add up to {0} branches.").format(MAX_BRANCHES))
+		elif frappe.db.exists("Service Provider", {"user": self.user}):
+			frappe.throw(_("You already have a business. Add a branch instead."))
+
+	def validate_profile(self):
+		self.owner_name = clean_text(self.owner_name) or None
+		self.whatsapp = (self.whatsapp or "").strip() or None
+		if self.whatsapp and not 10 <= len(re.sub(r"\D", "", self.whatsapp)) <= 13:
+			frappe.throw(_("Enter a valid WhatsApp number."))
+		for field in LINK_FIELDS:
+			link = (self.get(field) or "").strip()
+			# Only https: these are shown as links, so "javascript:" and the like must never be stored.
+			if link and not re.fullmatch(r"https://[^\s<>\"']{3,130}", link):
+				frappe.throw(_("Links must start with https://"))
+			self.set(field, link or None)
+		if self.established_year and not 1900 <= self.established_year <= getdate().year:
+			frappe.throw(_("Enter a valid year of establishment."))
+		if not (-90 <= flt(self.latitude) <= 90 and -180 <= flt(self.longitude) <= 180):
+			frappe.throw(_("The map location is not valid."))
+		for field in ("consultation_fee", "experience_years", "boarding_capacity", "pets_per_walk"):
+			if flt(self.get(field)) < 0:
+				frappe.throw(_("Numbers can't be negative."))
+
+	def validate_gallery(self):
+		if len(self.gallery) > MAX_PHOTOS:
+			frappe.throw(_("You can add up to {0} photos.").format(MAX_PHOTOS))
+		before = self.get_doc_before_save()
+		known = {row.image for row in before.gallery} if before else set()
+		for row in self.gallery:
+			# A new photo must be a public file uploaded to this business, not any URL.
+			if row.image not in known and not (
+				row.image.startswith("/files/")
+				and frappe.db.exists(
+					"File",
+					{
+						"file_url": row.image,
+						"attached_to_doctype": self.doctype,
+						"attached_to_name": ("in", [self.name or "", self.main_business or ""]),
+					},
+				)
+			):
+				frappe.throw(_("Upload gallery photos from this page."))
+
+	def validate_subcategories(self):
+		chosen = {row.service_subcategory for row in self.subcategories}
+		if not chosen:
+			return
+		allowed = frappe.get_all(
+			"Service Subcategory",
+			filters={"name": ("in", list(chosen)), "category": ("in", self.category_names())},
+			pluck="name",
+		)
+		if chosen - set(allowed):
+			frappe.throw(_("Choose subcategories from your categories only."))
+
+	def has_expired_documents(self) -> bool:
+		return any(
+			row.is_mandatory and row.expires_on and getdate(row.expires_on) < getdate()
+			for row in self.evidence
+		)
 
 	def category_names(self) -> list[str]:
 		return sorted({row.service_category for row in self.categories})
@@ -163,6 +250,7 @@ class ServiceProvider(Document):
 	def validate_categories(self):
 		if not self.categories:
 			frappe.throw(_("Choose at least one category."))
+		self.validate_subcategories()
 		before = self.get_doc_before_save()
 		if before and before.category_names() != self.category_names():
 			if self.status not in EDITABLE_STATUSES:
@@ -200,7 +288,11 @@ class ServiceProvider(Document):
 			previous = old.get(row.name)
 			if previous and previous.file != row.file:
 				row.review_status, row.reviewer_note = "Pending", None
-			elif not is_reviewer and _review(row) != (_review(previous) if previous else ("Pending", None)):
+			if not is_reviewer and str(row.expires_on or "") != str((previous.expires_on if previous else "") or ""):
+				frappe.throw(_("Only the verification team can set expiry dates."))
+			if previous and previous.file != row.file:
+				continue
+			if not is_reviewer and _review(row) != (_review(previous) if previous else ("Pending", None)):
 				frappe.throw(_("Only the verification team can review evidence."))
 
 	def validate_rates(self):
@@ -251,6 +343,8 @@ class ServiceProvider(Document):
 			frappe.throw(_("This application has already been submitted."))
 		if missing := self.missing_evidence():
 			frappe.throw(_("Upload these documents first: {0}").format(", ".join(missing)))
+		if not all((self.owner_name, self.city, self.state, self.pincode)):
+			frappe.throw(_("Add the owner's name, city, state and pincode before you apply."))
 		self.set_status("Submitted", note=_("Application submitted"))
 		self.submitted_on = now_datetime()
 		with system_update():

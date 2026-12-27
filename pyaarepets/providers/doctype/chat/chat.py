@@ -59,6 +59,8 @@ class Chat(Document):
 			"Pet Parent", self.pet_parent, ["user", "full_name"]
 		)
 		self.provider_user, self.provider_name = provider.user, provider.business_name
+		if provider.is_branch:
+			self.provider_name = f"{provider.business_name} · {provider.area}"
 		if self.parent_user == self.provider_user:
 			frappe.throw(_("You can't message your own business."))
 		if frappe.db.exists(

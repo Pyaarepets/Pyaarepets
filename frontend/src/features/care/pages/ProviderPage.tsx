@@ -12,6 +12,7 @@ import {
   useReportListing,
   type Listing,
 } from "@/features/care/api";
+import { ProviderExtras } from "@/features/care/components/ProviderExtras";
 import { RateCard } from "@/features/care/components/RateCard";
 import { useStartChat } from "@/features/chat/api";
 import { VerifiedBadge } from "@/features/care/components/VerifiedBadge";
@@ -36,9 +37,35 @@ export default function ProviderPage() {
       <TopBar title={p.business_name} subtitle={`${p.area}, Surat · ${p.categories.join(", ")}`} back="/care" />
       <PageBody>
         <Card>
-          <VerifiedBadge since={p.verified_on} />
+          {p.verified_on && <VerifiedBadge since={p.verified_on} />}
+          {!!p.gallery?.length && (
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {p.gallery.map((image, i) => (
+                <li key={image}>
+                  <img src={image} alt={`${p.business_name} photo ${i + 1}`} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+                </li>
+              ))}
+            </ul>
+          )}
           {p.description && <p className="mt-4">{p.description}</p>}
         </Card>
+
+        <ProviderExtras p={p} />
+
+        {!!p.other_branches?.length && (
+          <Card>
+            <h2 className="mb-2 text-lg font-semibold">Other branches</h2>
+            <ul className="space-y-2">
+              {p.other_branches.map((b) => (
+                <li key={b.name}>
+                  <Link to={`/care/${b.name}`} className="font-semibold text-brand-text">
+                    {b.business_name} · {b.area}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         {p.rates.length > 0 && (
           <Card>

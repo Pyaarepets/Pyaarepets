@@ -93,6 +93,10 @@ def make_provider(status: str = "Approved", category: str = "Grooming", **values
 			"user": user,
 			"phone": "+919825000000",
 			"area": "Adajan",
+			"owner_name": "Kunal Desai",
+			"city": "Surat",
+			"state": "Gujarat",
+			"pincode": "395009",
 			"rates": [{"service": service, "amount": 450}],
 			**values,
 		}

@@ -43,10 +43,30 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		doc = frappe.get_doc("Service Provider", make_provider(status="Draft"))
 		self.assertEqual(doc.status, "Draft")
 		self.assertEqual(
-			[e.evidence_name for e in doc.evidence],
+			[e.evidence_name for e in doc.evidence if e.is_mandatory],
 			["Owner identity", "Business registration", "Address proof", "Premises photos"],
 		)
 		self.assertTrue(all(e.review_status == "Pending" for e in doc.evidence))
+
+	def test_links_and_gallery_are_restricted(self):
+		doc = frappe.get_doc("Service Provider", make_provider(status="Draft"))
+		for change in (
+			lambda d: d.set("website", "javascript:alert(1)"),
+			lambda d: d.append("gallery", {"image": "https://example.com/x.jpg"}),
+			lambda d: d.append("gallery", {"image": "/private/files/x.jpg"}),
+		):
+			doc.reload()
+			change(doc)
+			with self.assertRaises(frappe.ValidationError):
+				doc.save()
+
+	def test_owner_cannot_set_document_expiry(self):
+		doc = self.submitted()
+		frappe.set_user(doc.user)
+		doc.reload()
+		doc.evidence[0].expires_on = "2099-01-01"
+		with self.assertRaises(frappe.ValidationError):
+			doc.save()
 
 	def test_submit_needs_all_mandatory_evidence(self):
 		doc = frappe.get_doc("Service Provider", make_provider(status="Draft"))
@@ -192,3 +212,19 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		self.assertTrue(doc.user)
 		self.assertEqual(len(doc.missing_evidence()), 4)
 		self.assertTrue(all(row.is_mandatory for row in doc.evidence))
+
+	def test_branch_copies_main_and_belongs_to_owner_only(self):
+		from pyaarepets.api.provider import create_branch
+
+		main = frappe.get_doc("Service Provider", make_provider())
+		other = frappe.get_doc("Service Provider", make_provider())
+		address = {"area": "Pal", "address": "2 Ring Road", "city": "Surat", "state": "Gujarat", "pincode": "395009"}
+		frappe.set_user(main.user)
+		branch = frappe.get_doc("Service Provider", create_branch(phone="+919825000001", **address))
+		self.assertEqual((branch.main_business, branch.is_branch, branch.status), (main.name, 1, "Draft"))
+		self.assertEqual(len(branch.rates), len(main.rates))
+		frappe.set_user(other.user)
+		with self.assertRaises(frappe.PermissionError):
+			frappe.get_doc(
+				{**branch.as_dict(no_default_fields=True), "doctype": "Service Provider", "main_business": main.name, "user": other.user}
+			).insert()

@@ -9,19 +9,20 @@ import {
   useSubmitApplication,
   type Business,
 } from "@/features/business/api";
+import { BranchSwitcher } from "@/features/business/components/BranchSwitcher";
+import { useBranch } from "@/features/business/useBranch";
 import { BusinessForm } from "@/features/business/components/BusinessForm";
 import { Dashboard } from "@/features/business/components/Dashboard";
 import { EvidenceChecklist } from "@/features/business/components/EvidenceChecklist";
 import { StatusHistory } from "@/features/business/components/StatusHistory";
-import { useAccount } from "@/features/profile/api";
 import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 /** Start an application, complete it and follow verification; once approved, the dashboard. */
 export default function BusinessPage() {
   usePageTitle("Your business");
-  const { data: account } = useAccount();
-  const { data: business, error } = useBusiness(account?.business);
+  const { account, id } = useBranch();
+  const { data: business, error } = useBusiness(id);
 
   if (error) return <PageError title="Pet-care businesses" back="/account" error={error} />;
   if (!account) return <Loading />;
@@ -51,7 +52,7 @@ export default function BusinessPage() {
     );
   }
   if (!business) return <Loading />;
-  return business.status === "Approved" ? <Dashboard business={business} /> : <Application business={business} />;
+  return business.status === "Approved" ? <Dashboard key={business.name} business={business} /> : <Application key={business.name} business={business} />;
 }
 
 const STATUS_MESSAGES: Partial<Record<Business["status"], [string, "info" | "error"]>> = {
@@ -69,6 +70,7 @@ function Application({ business }: { business: Business }) {
     <>
       <TopBar title="Application" subtitle={`${business.business_name} · ${categoryNames(business).join(", ")}`} action={<StatusPill status={business.status} />} />
       <PageBody>
+        <BranchSwitcher />
         {message && (
           <Alert tone={message[1]}>
             <strong>{message[0]}</strong> {business.decision_note}

@@ -22,6 +22,8 @@ No application has been released. Versioning starts at the first release (TBD).
 
 ### [Unreleased]
 
+- Provider onboarding, step 1: new categories and Service Subcategory master, owner/contact/link fields, map location (needs `pyaarepets_google_maps_key` in site config), category questions, gallery (max 10), optional documents and document expiry. Backend integration tests: Not run.
+
 #### Changed (approved landing and Business Account mock-ups, 2026-12-27)
 
 - **Landing page** (visitors): "Now in Surat", new intro, and the number of approved businesses per category with a sign-up panel. With none approved, the service list shows as before.

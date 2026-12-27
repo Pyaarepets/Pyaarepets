@@ -5,6 +5,9 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { Card, ChipGroup, Loading } from "@/components/ui";
 import { inboxLink, useBusinessDashboard, type Business, type ReportRow } from "@/features/business/api";
+import { BranchSwitcher } from "@/features/business/components/BranchSwitcher";
+import { ScopeChips, useScope } from "@/features/business/components/ScopeChips";
+import { chooseScope, useScopeChoice, type Scope } from "@/features/business/useBranch";
 import { Stat } from "@/features/business/components/Stat";
 import { addMonths, daysUntil, formatClock, formatDateTime, formatMonth, timeAgo, todayISO } from "@/lib/format";
 
@@ -18,7 +21,9 @@ type Range = (typeof UPCOMING)[number]["value"];
 
 /** An approved business's dashboard: today, this month against last month, what's coming up and the listing. */
 export function Dashboard({ business }: { business: Business }) {
-  const { data, error } = useBusinessDashboard();
+  const scope = useScopeChoice();
+  const counts = useScope(scope);
+  const { data, error } = useBusinessDashboard(counts.business);
   const [range, setRange] = useState<Range>("7");
   const today = todayISO();
   const lastMonth = formatMonth(addMonths(today, -1));
@@ -32,22 +37,24 @@ export function Dashboard({ business }: { business: Business }) {
     <>
       <TopBar title="Dashboard" subtitle={`${business.business_name} · ${business.area}`} />
       <PageBody>
+        <BranchSwitcher />
+        {counts.many && <ScopeChips value={scope} onChange={chooseScope} />}
         <ErrorAlert error={error} />
         {!data && !error && <Loading />}
         {data && (
           <>
-            <Section title="Today">
+            <Section title={counts.many ? `Today · ${counts.label}` : "Today"}>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Stat label="Appointments" value={data.today.appointments.length} to={`${INBOX}?tab=appointments`} />
                 <Stat label="New today" value={data.today.new} to={`${INBOX}?received=today`} />
                 <Stat label="Waiting for your reply" value={data.today.waiting.length} to={`${INBOX}?status=Submitted`} />
               </div>
-              <RowList title="Today's appointments" rows={data.today.appointments} empty="Nothing today." detail={(r) => formatClock(r.appointment_on ?? "")} />
-              {data.today.waiting.length > 0 && <RowList title="Reply soon" rows={data.today.waiting} detail={(r) => `asked ${timeAgo(r.received)}`} />}
+              <RowList scope={scope} title="Today's appointments" rows={data.today.appointments} empty="Nothing today." detail={(r) => formatClock(r.appointment_on ?? "")} />
+              {data.today.waiting.length > 0 && <RowList scope={scope} title="Reply soon" rows={data.today.waiting} detail={(r) => `asked ${timeAgo(r.received)}`} />}
             </Section>
 
             <Section
-              title={`This month (${formatMonth(today)})`}
+              title={`This month (${formatMonth(today)})${counts.many ? ` · ${counts.label}` : ""}`}
               aside={
                 <Link to="/business/reports" className="text-sm font-semibold text-brand-text">
                   Full report ›
@@ -93,7 +100,7 @@ export function Dashboard({ business }: { business: Business }) {
 
             <Section title="Upcoming">
               <ChipGroup label="Upcoming appointments" options={UPCOMING} value={range} onChange={setRange} />
-              <RowList
+              <RowList scope={scope}
                 rows={data.upcoming.filter((r) => daysUntil((r.appointment_on ?? "").slice(0, 10)) <= Number(range))}
                 empty={range === "1" ? "No appointments tomorrow." : `No appointments in the next ${range} days.`}
                 detail={(r) => formatDateTime(r.appointment_on)}
@@ -126,7 +133,7 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
 }
 
 /** Enquiries as links into the Inbox: "<detail>  Pet (breed) · service · parent ›". */
-function RowList({ title, rows, empty, detail }: { title?: string; rows: ReportRow[]; empty?: string; detail: (r: ReportRow) => string }) {
+function RowList({ title, rows, empty, detail, scope }: { title?: string; rows: ReportRow[]; empty?: string; detail: (r: ReportRow) => string; scope?: Scope }) {
   if (!rows.length && !empty) return null;
   return (
     <div>
@@ -139,6 +146,7 @@ function RowList({ title, rows, empty, detail }: { title?: string; rows: ReportR
                 <span>
                   <span className="block text-sm text-ink-muted">{detail(r)}</span>
                   <span className="block font-semibold">
+                    {scope === "all" && r.branch && `${r.branch}: `}
                     {r.pet_name}
                     {r.breed && ` (${r.breed})`} · {r.service ?? "Enquiry"} · {r.parent_name}
                   </span>

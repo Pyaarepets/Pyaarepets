@@ -4,10 +4,12 @@ import { PageBody, TopBar } from "@/components/AppShell";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, Card, ChipGroup, EmptyState, Loading, SelectField, StatusPill, TextField } from "@/components/ui";
 import { STATUS_LABELS, inboxLink, useBusiness, useBusinessReport, type Breakdown, type ReportFilters } from "@/features/business/api";
+import { BranchSwitcher } from "@/features/business/components/BranchSwitcher";
+import { ScopeChips, useScope } from "@/features/business/components/ScopeChips";
+import { chooseScope, useBranch, useScopeChoice } from "@/features/business/useBranch";
 import { Stat } from "@/features/business/components/Stat";
 import { PRESETS, downloadText, presetRange, toCsv, type Preset } from "@/features/business/report";
 import type { EnquiryStatus } from "@/features/care/api";
-import { useAccount } from "@/features/profile/api";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 
@@ -18,8 +20,10 @@ type Narrow = typeof NO_FILTERS;
 /** A business's report: pick a period and filters; totals, by month, service and breed, and every enquiry. */
 export default function ReportsPage() {
   usePageTitle("Reports");
-  const { data: account } = useAccount();
-  const { data: business } = useBusiness(account?.business);
+  const { id } = useBranch();
+  const { data: business } = useBusiness(id);
+  const scope = useScopeChoice();
+  const counts = useScope(scope);
   const [preset, setPreset] = useState<Preset>("this_month");
   const [custom, setCustom] = useState(presetRange("this_month"));
   const [narrow, setNarrow] = useState<Narrow>(NO_FILTERS);
@@ -27,7 +31,7 @@ export default function ReportsPage() {
 
   const period = preset === "custom" ? custom : presetRange(preset);
   const badPeriod = !period.from_date || !period.to_date || period.from_date > period.to_date;
-  const filters: ReportFilters = { ...period, ...Object.fromEntries(Object.entries(narrow).filter(([, v]) => v)) };
+  const filters: ReportFilters = { ...period, ...Object.fromEntries(Object.entries(narrow).filter(([, v]) => v)), ...(counts.business && { business: counts.business }) };
   const { data, error, isLoading } = useBusinessReport(filters, !badPeriod);
   const set = (key: keyof Narrow, value: string) => {
     setNarrow((n) => ({ ...n, [key]: value }));
@@ -40,6 +44,8 @@ export default function ReportsPage() {
     <>
       <TopBar title="Reports" subtitle={business?.business_name} />
       <PageBody>
+        <BranchSwitcher />
+        {counts.many && <ScopeChips value={scope} onChange={chooseScope} />}
         <Card className="space-y-4">
           <h2 className="text-lg font-semibold">Filters</h2>
           <ChipGroup label="Period" options={PRESETS} value={preset} onChange={(p) => (setPreset(p), setShown(PAGE))} />
@@ -87,7 +93,7 @@ export default function ReportsPage() {
               />
             ) : (
               <>
-                <Block title="Summary">
+                <Block title={counts.many ? `Summary · ${counts.label}` : "Summary"}>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Stat label="Enquiries" value={s.enquiries} />
                     <Stat label="Appointments" value={s.appointments} />
@@ -103,6 +109,12 @@ export default function ReportsPage() {
                     </p>
                   )}
                 </Block>
+
+                {counts.many && scope === "all" && (
+                  <Block title="By branch">
+                    <BreakdownTable label="Branch" rows={data.by_branch ?? []} />
+                  </Block>
+                )}
 
                 <Block title="By month">
                   <Table

@@ -236,6 +236,8 @@ doc_events = {
 scheduler_events = {
 	"daily": [
 		"pyaarepets.services.reminders.send_due_reminders",
+		"pyaarepets.services.documents.expire_documents",
+		"pyaarepets.services.documents.remind_expiring_documents",
 	],
 }
 
