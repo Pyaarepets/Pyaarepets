@@ -4,13 +4,16 @@ import { PageBody, PageError, TopBar } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { Button, Card, Loading, compactControl } from "@/components/ui";
 import { categoryNames, useBusiness, useBusinessActions, useServices, type Business } from "@/features/business/api";
+import { AddBranchCard } from "@/features/business/components/AddBranchCard";
+import { BranchSwitcher } from "@/features/business/components/BranchSwitcher";
+import { useBranch } from "@/features/business/useBranch";
 import { BusinessForm } from "@/features/business/components/BusinessForm";
+import { GalleryCard } from "@/features/business/components/GalleryCard";
 import { RowsCard } from "@/features/business/components/RowsEditor";
 import { useRows } from "@/features/business/useRows";
 import { cx } from "@/lib/cx";
 import type { HoursRow, RateRow } from "@/features/care/api";
 import { useBreeds } from "@/features/pets/api";
-import { useAccount } from "@/features/profile/api";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -18,8 +21,8 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 /** Business details, rate card and opening hours. */
 export default function ListingPage() {
   usePageTitle("Business details");
-  const { data: account } = useAccount();
-  const { data: business, error } = useBusiness(account?.business);
+  const { account, id } = useBranch();
+  const { data: business, error } = useBusiness(id);
   if (error) return <PageError title="Business details" back="/account" error={error} />;
   // No application yet: the business page is where it starts.
   if (account && !account.business) return <Navigate to="/business" replace />;
@@ -27,13 +30,16 @@ export default function ListingPage() {
   return (
     <>
       <TopBar title="Business details" subtitle="What parents see on your listing" back="/account" />
-      <PageBody>
+      <PageBody key={business.name}>
+        <BranchSwitcher />
         <Card>
           <h2 className="mb-3 text-lg font-semibold">About your business</h2>
           <BusinessForm business={business} />
         </Card>
+        <GalleryCard business={business} />
         <RatesEditor business={business} />
         <HoursEditor business={business} />
+        <AddBranchCard />
       </PageBody>
     </>
   );

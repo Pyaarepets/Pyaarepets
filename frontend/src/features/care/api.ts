@@ -9,6 +9,7 @@ export type ProviderCard = {
   accepting_enquiries: 0 | 1;
   /** Lowest price on the rate card. */
   price_from: number | null;
+  verified?: boolean;
 };
 
 export type RateRow = { service: string; breed: string | null; amount: number };
@@ -20,6 +21,21 @@ export type Listing = Omit<ProviderCard, "price_from"> & {
   description: string | null;
   photo: string | null;
   verified_on: string | null;
+  gallery?: string[];
+  other_branches?: { name: string; business_name: string; area: string }[];
+  subcategories?: string[];
+  whatsapp?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  home_visit?: 0 | 1;
+  doorstep_delivery?: 0 | 1;
+  store_pickup?: 0 | 1;
+  latitude?: number | null;
+  longitude?: number | null;
+  consultation_fee?: number | null;
+  online_consultation?: 0 | 1;
+  emergency_service?: 0 | 1;
   rates: RateRow[];
   hours: HoursRow[];
 };

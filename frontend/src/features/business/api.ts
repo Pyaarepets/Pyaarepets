@@ -8,7 +8,8 @@ export type Evidence = {
   name: string;
   evidence_name: string;
   file: string | null;
-  review_status: "Pending" | "Accepted" | "Rejected";
+  review_status: "Pending" | "Accepted" | "Rejected" | "Expired";
+  expires_on?: string | null;
   reviewer_note: string | null;
   is_mandatory: 0 | 1;
 };
@@ -27,6 +28,20 @@ export type Business = {
   state: string | null;
   pincode: string | null;
   description: string | null;
+  subcategories?: { service_subcategory: string }[];
+  gallery?: { name?: string; image: string }[];
+  owner_name?: string | null;
+  established_year?: number | null;
+  whatsapp?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  home_visit?: 0 | 1;
+  doorstep_delivery?: 0 | 1;
+  store_pickup?: 0 | 1;
   rates: RateRow[];
   hours: HoursRow[];
   evidence: Evidence[];
@@ -38,10 +53,14 @@ export type Business = {
 
 export type BusinessDetails = Pick<
   Business,
-  "business_name" | "categories" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries"
+  | "subcategories" | "owner_name" | "established_year" | "whatsapp" | "website" | "instagram" | "facebook" | "city"
+  | "latitude" | "longitude" | "home_visit" | "doorstep_delivery" | "store_pickup"
+  | "business_name" | "categories" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries"
 >;
 
 export type InboxEnquiry = {
+  service_provider?: string;
+  branch?: string | null;
   name: string;
   pet_name: string;
   service: string | null;
@@ -96,6 +115,7 @@ export const inboxLink = (e: { name: string; status: EnquiryStatus }) =>
   `/business/enquiries?${e.status === "Confirmed" ? "tab=appointments&" : ""}enquiry=${encodeURIComponent(e.name)}`;
 
 export type ReportRow = {
+  branch?: string | null;
   name: string;
   pet_name: string;
   parent_name: string;
@@ -124,11 +144,12 @@ export type BusinessReport = {
   by_month: { month: string; enquiries: number; appointments: number; completed: number; no_shows: number }[];
   by_service: Breakdown[];
   by_breed: Breakdown[];
+  by_branch?: Breakdown[];
   rows: ReportRow[];
   options: Record<"status" | "service" | "species" | "breed", string[]>;
 };
 
-export type ReportFilters = { from_date: string; to_date: string; status?: string; service?: string; species?: string; breed?: string };
+export type ReportFilters = { from_date: string; to_date: string; status?: string; service?: string; species?: string; breed?: string; business?: string };
 
 export type BusinessDashboard = {
   today: { appointments: ReportRow[]; new: number; waiting: ReportRow[] };
@@ -138,6 +159,15 @@ export type BusinessDashboard = {
   upcoming: ReportRow[];
 };
 
-export const useBusinessDashboard = () => useGetMethod<BusinessDashboard>(`${M}get_business_dashboard`);
+export const useBusinessDashboard = (business?: string) =>
+  useGetMethod<BusinessDashboard>(`${M}get_business_dashboard`, business ? { business } : undefined);
 export const useBusinessReport = (filters: ReportFilters, enabled = true) =>
   useGetMethod<BusinessReport>(`${M}get_business_report`, filters, enabled, true);
+
+export const useSubcategories = (categories: string[]) =>
+  useDocList<{ name: string }>(
+    "Service Subcategory",
+    { fields: ["name"], filters: [["category", "in", categories], ["is_active", "=", 1]], orderBy: { field: "name", order: "asc" }, limit: 200 },
+    categories.length > 0,
+  );
+export const useMapsKey = () => useGetMethod<string | null>(`${M}get_maps_key`);

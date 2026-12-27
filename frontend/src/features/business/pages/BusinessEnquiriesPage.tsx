@@ -4,6 +4,9 @@ import { ErrorAlert } from "@/components/ErrorAlert";
 import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
 import { Button, Card, EmptyState, Loading, StatusPill, Tabs, TextAreaField, TextField } from "@/components/ui";
+import { BranchSwitcher } from "@/features/business/components/BranchSwitcher";
+import { ScopeChips, useScope } from "@/features/business/components/ScopeChips";
+import { chooseScope, useScopeChoice } from "@/features/business/useBranch";
 import { STATUS_LABELS, useBusinessEnquiries, type InboxEnquiry } from "@/features/business/api";
 import { useEnquiryActions, useUpdateEnquiry, type EnquiryAction, type EnquiryStatus } from "@/features/care/api";
 import { InboxLayout } from "@/features/inbox/components/InboxLayout";
@@ -24,7 +27,11 @@ export default function BusinessEnquiriesPage() {
   const status = params.get("status") as EnquiryStatus | null;
   const receivedToday = params.get("received") === "today";
   const [selected, setSelected] = useState<string | null>(params.get("enquiry"));
-  const { data, error } = useBusinessEnquiries();
+  const { data: everything, error } = useBusinessEnquiries();
+  const scope = useScopeChoice();
+  const counts = useScope(scope);
+  // A link to one enquiry must open it even if it belongs to another branch.
+  const data = everything?.filter((e) => !counts.business || e.service_provider === counts.business || e.name === selected);
   const list = (data ?? []).filter(
     (e) =>
       (tab === "enquiries" ? e.status !== "Confirmed" : e.status === "Confirmed") &&
@@ -37,7 +44,9 @@ export default function BusinessEnquiriesPage() {
   const showAll = tab === "appointments" ? `${BASE}?tab=appointments` : BASE;
 
   return (
-    <InboxLayout tab={tab} business subtitle={data ? `${awaiting} awaiting your reply` : undefined}>
+    <InboxLayout tab={tab} business subtitle={data ? `${awaiting} awaiting your reply${counts.many ? ` · ${counts.label}` : ""}` : undefined}>
+      <BranchSwitcher />
+      {counts.many && <ScopeChips value={scope} onChange={chooseScope} />}
       <ErrorAlert error={error} />
       {filter && (
         <p className="text-sm text-ink-muted">
@@ -66,7 +75,7 @@ export default function BusinessEnquiriesPage() {
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-semibold">
-                      {e.shared.parent_name} · {e.pet_name}
+                      {e.branch && `${e.branch}: `}{e.shared.parent_name} · {e.pet_name}
                     </span>
                     <StatusPill status={e.status} label={STATUS_LABELS[e.status]} />
                   </span>
@@ -116,7 +125,7 @@ function EnquiryDetail({ enquiry: e }: { enquiry: InboxEnquiry }) {
     <Card className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-lg font-semibold">
-          {s.parent_name} · {e.pet_name}
+          {e.branch && `${e.branch}: `}{s.parent_name} · {e.pet_name}
         </h2>
         <StatusPill status={e.status} label={STATUS_LABELS[e.status]} />
       </div>

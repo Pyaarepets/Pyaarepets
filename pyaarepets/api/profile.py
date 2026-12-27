@@ -42,13 +42,20 @@ def get_account():
 	"""Who is logged in and which parts of the app they use."""
 	user = accounts.require_login()
 	roles = set(frappe.get_roles(user))
+	businesses = frappe.get_all(
+		"Service Provider",
+		filters={"user": user},
+		fields=["name", "business_name", "area", "is_branch", "status"],
+		order_by="is_branch asc, creation asc",
+	)
 	return {
 		"user": user,
 		"full_name": frappe.db.get_value("User", user, "full_name"),
 		"is_pet_parent": bool(frappe.db.exists("Pet Parent", {"user": user})),
 		"is_provider": accounts.ROLE_SERVICE_PROVIDER in roles,
 		"needs_setup": not set(accounts.END_USER_ROLES) & roles,
-		"business": frappe.db.get_value("Service Provider", {"user": user}, "name"),
+		"business": businesses[0].name if businesses else None,
+		"businesses": businesses,
 	}
 
 

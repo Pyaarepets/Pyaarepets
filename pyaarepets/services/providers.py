@@ -1,9 +1,12 @@
 """Public provider listings: approved providers only, and no private data."""
 
 import frappe
+from frappe.utils import today
 
 CARD_FIELDS = ("name", "business_name", "area", "accepting_enquiries")
-DETAIL_FIELDS = (*CARD_FIELDS, "areas_served", "phone", "description", "photo", "verified_on")
+DETAIL_FIELDS = (*CARD_FIELDS, "areas_served", "phone", "description", "photo", "verified_on",
+	"whatsapp", "website", "instagram", "facebook", "home_visit", "doorstep_delivery", "store_pickup",
+	"latitude", "longitude", "consultation_fee", "online_consultation", "emergency_service")
 
 
 def _children(doctype: str, parents: list[str], fields: list[str], **kw) -> list[dict]:
@@ -46,10 +49,30 @@ def search(category: str | None = None, area: str | None = None, query: str | No
 	categories: dict[str, list[str]] = {}
 	for row in _children("Service Provider Category", names, ["service_category"], order_by="idx asc"):
 		categories.setdefault(row.parent, []).append(row.service_category)
+	expired = set(
+		frappe.get_all(
+			"Service Provider Evidence",
+			filters={"parent": ("in", names or [""]), "is_mandatory": 1, "expires_on": ("<", today())},
+			pluck="parent",
+		)
+	)
 	for p in providers:
+		p.verified = p.name not in expired
 		p.price_from = lowest.get(p.name)
 		p.categories = categories.get(p.name, [])
 	return providers
+
+
+def other_branches(doc) -> list[dict]:
+	"""Approved listings of the same business, apart from this one."""
+	main = doc.main_business or doc.name
+	return frappe.get_all(
+		"Service Provider",
+		filters={"status": "Approved", "name": ("!=", doc.name)},
+		or_filters={"name": main, "main_business": main},
+		fields=["name", "business_name", "area"],
+		order_by="area asc",
+	)
 
 
 def detail(name: str) -> dict | None:
@@ -58,7 +81,11 @@ def detail(name: str) -> dict | None:
 		return None
 	return {
 		**{f: doc.get(f) for f in DETAIL_FIELDS},
+		"verified_on": None if doc.has_expired_documents() else doc.verified_on,
 		"categories": doc.category_names(),
+		"other_branches": other_branches(doc),
+		"subcategories": [row.service_subcategory for row in doc.subcategories],
+		"gallery": [row.image for row in doc.gallery],
 		"rates": [{f: r.get(f) for f in ("service", "breed", "amount")} for r in doc.rates],
 		"hours": [{f: h.get(f) for f in ("day", "opens_at", "closes_at", "is_closed")} for h in doc.hours],
 	}

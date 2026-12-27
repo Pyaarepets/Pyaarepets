@@ -11,7 +11,12 @@
   "business_section",
   "naming_series",
   "business_name",
+  "is_branch",
+  "main_business",
   "categories",
+  "subcategories",
+  "owner_name",
+  "established_year",
   "user",
   "column_break_business",
   "status",
@@ -19,6 +24,10 @@
   "photo",
   "contact_section",
   "phone",
+  "whatsapp",
+  "website",
+  "instagram",
+  "facebook",
   "email",
   "area",
   "areas_served",
@@ -27,8 +36,33 @@
   "city",
   "state",
   "pincode",
+  "latitude",
+  "longitude",
+  "home_visit",
+  "doorstep_delivery",
+  "store_pickup",
   "listing_section",
   "description",
+  "gallery",
+  "details_section",
+  "vet_name",
+  "vet_qualification",
+  "vet_registration_number",
+  "vet_council",
+  "consultation_fee",
+  "online_consultation",
+  "emergency_service",
+  "experience_years",
+  "specialisation",
+  "boarding_capacity",
+  "has_ac",
+  "has_cctv",
+  "provides_food",
+  "group_sessions",
+  "online_sessions",
+  "pets_per_walk",
+  "gps_tracking",
+  "photo_updates",
   "hours",
   "rate_card_section",
   "rates",
@@ -271,6 +305,203 @@
    "label": "Categories",
    "options": "Service Provider Category",
    "reqd": 1
+  },
+  {
+   "fieldname": "subcategories",
+   "fieldtype": "Table MultiSelect",
+   "label": "Subcategories",
+   "options": "Service Provider Subcategory"
+  },
+  {
+   "fieldname": "owner_name",
+   "fieldtype": "Data",
+   "label": "Owner's Full Name",
+   "length": 100
+  },
+  {
+   "fieldname": "established_year",
+   "fieldtype": "Int",
+   "label": "Year Established"
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "WhatsApp Number"
+  },
+  {
+   "fieldname": "website",
+   "fieldtype": "Data",
+   "label": "Website"
+  },
+  {
+   "fieldname": "instagram",
+   "fieldtype": "Data",
+   "label": "Instagram"
+  },
+  {
+   "fieldname": "facebook",
+   "fieldtype": "Data",
+   "label": "Facebook"
+  },
+  {
+   "fieldname": "latitude",
+   "fieldtype": "Float",
+   "label": "Latitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "longitude",
+   "fieldtype": "Float",
+   "label": "Longitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "home_visit",
+   "fieldtype": "Check",
+   "label": "Home Visits"
+  },
+  {
+   "fieldname": "doorstep_delivery",
+   "fieldtype": "Check",
+   "label": "Doorstep Delivery"
+  },
+  {
+   "fieldname": "store_pickup",
+   "fieldtype": "Check",
+   "label": "In-store Pickup"
+  },
+  {
+   "fieldname": "gallery",
+   "fieldtype": "Table",
+   "label": "Gallery",
+   "options": "Service Provider Photo"
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Category Details"
+  },
+  {
+   "fieldname": "vet_name",
+   "fieldtype": "Data",
+   "label": "Veterinarian Name",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Vet clinic')"
+  },
+  {
+   "fieldname": "vet_qualification",
+   "fieldtype": "Data",
+   "label": "Qualification",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Vet clinic')"
+  },
+  {
+   "fieldname": "vet_registration_number",
+   "fieldtype": "Data",
+   "label": "Registration Number",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Vet clinic')"
+  },
+  {
+   "fieldname": "vet_council",
+   "fieldtype": "Data",
+   "label": "Veterinary Council",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Vet clinic')"
+  },
+  {
+   "fieldname": "consultation_fee",
+   "fieldtype": "Currency",
+   "label": "Consultation Fee",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Vet clinic')"
+  },
+  {
+   "fieldname": "online_consultation",
+   "fieldtype": "Check",
+   "label": "Online Consultation",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Vet clinic')"
+  },
+  {
+   "fieldname": "emergency_service",
+   "fieldtype": "Check",
+   "label": "Emergency Service",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Vet clinic')"
+  },
+  {
+   "fieldname": "experience_years",
+   "fieldtype": "Int",
+   "label": "Years of Experience"
+  },
+  {
+   "fieldname": "specialisation",
+   "fieldtype": "Small Text",
+   "label": "Specialisation"
+  },
+  {
+   "fieldname": "boarding_capacity",
+   "fieldtype": "Int",
+   "label": "Total Capacity",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Boarding & day-care')"
+  },
+  {
+   "fieldname": "has_ac",
+   "fieldtype": "Check",
+   "label": "AC Rooms",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Boarding & day-care')"
+  },
+  {
+   "fieldname": "has_cctv",
+   "fieldtype": "Check",
+   "label": "CCTV",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Boarding & day-care')"
+  },
+  {
+   "fieldname": "provides_food",
+   "fieldtype": "Check",
+   "label": "Provides Food",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Boarding & day-care')"
+  },
+  {
+   "fieldname": "group_sessions",
+   "fieldtype": "Check",
+   "label": "Group Sessions",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Training')"
+  },
+  {
+   "fieldname": "online_sessions",
+   "fieldtype": "Check",
+   "label": "Online Sessions",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Training')"
+  },
+  {
+   "fieldname": "pets_per_walk",
+   "fieldtype": "Int",
+   "label": "Pets Handled at Once",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Walking & sitting')"
+  },
+  {
+   "fieldname": "gps_tracking",
+   "fieldtype": "Check",
+   "label": "GPS Tracking",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Walking & sitting')"
+  },
+  {
+   "fieldname": "photo_updates",
+   "fieldtype": "Check",
+   "label": "Photo / Video Updates",
+   "depends_on": "eval:(doc.categories||[]).some(c=>c.service_category==='Walking & sitting')"
+  },
+  {
+   "fieldname": "is_branch",
+   "fieldtype": "Check",
+   "label": "Is Branch",
+   "read_only": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "main_business",
+   "fieldtype": "Link",
+   "label": "Main Business",
+   "options": "Service Provider",
+   "depends_on": "is_branch",
+   "read_only": 1,
+   "search_index": 1
   }
  ],
  "grid_page_length": 50,
@@ -278,7 +509,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-16 08:52:45.620574",
+ "modified": "2026-12-28 12:00:00",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider",

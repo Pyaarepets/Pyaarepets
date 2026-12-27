@@ -91,7 +91,7 @@ export default function FindCarePage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <h3 className="text-lg font-semibold">{p.business_name}</h3>
-                <VerifiedBadge />
+                {p.verified !== false && <VerifiedBadge />}
               </div>
               <p className="mt-1 inline-flex items-center gap-1 text-sm text-ink-muted">
                 <Icon name="pin" className="h-4 w-4" /> {p.area} · {p.categories.join(", ")}

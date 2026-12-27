@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Button, ChipMultiGroup, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
-import { EDITABLE, categoryNames, useBusinessActions, type Business, type BusinessDetails } from "@/features/business/api";
+import { EDITABLE, categoryNames, useBusinessActions, useMapsKey, useSubcategories, type Business, type BusinessDetails } from "@/features/business/api";
+import { CategoryDetails } from "@/features/business/components/CategoryDetails";
 import { useCategories } from "@/features/care/api";
 import { INDIAN_STATES } from "@/lib/states";
 import { isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validation";
+
+const MapPicker = lazy(() => import("@/features/business/components/MapPicker"));
 
 /** Start an application (no `business`) or edit the business details. */
 export function BusinessForm({ business, onSaved }: { business: Business | null; onSaved?: () => void }) {
@@ -23,6 +26,20 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     description: business?.description ?? "",
     accepting_enquiries: business?.accepting_enquiries ?? 1,
   });
+  const [more, setMore] = useState<Record<string, string | number | null | undefined>>(() => {
+    const names = ["owner_name", "established_year", "whatsapp", "website", "instagram", "facebook", "city", "latitude", "longitude", "home_visit", "doorstep_delivery", "store_pickup", "vet_name", "vet_qualification", "vet_registration_number", "vet_council", "consultation_fee", "online_consultation", "emergency_service", "experience_years", "specialisation", "boarding_capacity", "has_ac", "has_cctv", "provides_food", "group_sessions", "online_sessions", "pets_per_walk", "gps_tracking", "photo_updates"];
+    const saved = (business ?? {}) as unknown as Record<string, string | number | null>;
+    return Object.fromEntries(names.filter((n) => saved[n] != null).map((n) => [n, saved[n]]));
+  });
+  const [subs, setSubs] = useState((business?.subcategories ?? []).map((s) => s.service_subcategory));
+  const [sameAsPhone, setSameAsPhone] = useState(!!business?.whatsapp && business.whatsapp === business.phone);
+  const subOptions = (useSubcategories(categoryNames(v)).data ?? []).map((s) => s.name);
+  const mapsKey = useMapsKey().data;
+  const setExtra = (name: string, value: string | number | null | undefined) => {
+    setMore((x) => ({ ...x, [name]: value }));
+    setErrors((x) => withoutKey(x, name));
+  };
+  const text = (name: string) => ({ value: more[name] ?? "", error: errors[name], onChange: (e: { target: { value: string } }) => setExtra(name, e.target.value) });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const locked = !!business && !EDITABLE.includes(business.status);
   const set = (field: keyof BusinessDetails) => (e: { target: { value: string } }) => {
@@ -40,9 +57,18 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     if (!phone) found.phone = "Add a phone number parents can call";
     else if (phone.replace(/\D/g, "").length < 10) found.phone = "Enter a valid phone number with at least 10 digits";
     if (v.pincode && !isValidPincode(v.pincode)) found.pincode = "Enter a valid 6-digit pincode";
+    for (const link of ["website", "instagram", "facebook"]) {
+      if (more[link] && !String(more[link]).startsWith("https://")) found[link] = "Start the link with https://";
+    }
     setErrors(found);
     if (Object.keys(found).length) return;
-    const doc = { ...v, phone };
+    const doc = {
+      ...v,
+      ...more,
+      phone,
+      ...(sameAsPhone && { whatsapp: phone }),
+      subcategories: subs.filter((s) => subOptions.includes(s)).map((service_subcategory) => ({ service_subcategory })),
+    } as BusinessDetails;
     try {
       if (business) {
         await update(business.name, locked ? { ...doc, categories: business.categories } : doc);
@@ -70,16 +96,52 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
         error={errors.categories}
         hint={locked ? "Categories can't change after you apply." : "Choose every kind of care you offer."}
       />
+      {subOptions.length > 0 && <ChipMultiGroup label="Subcategories" options={subOptions} value={subs} onChange={setSubs} hint="Pick what fits your business." />}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Owner's full name" maxLength={100} {...text("owner_name")} />
+        <TextField label="Year established (optional)" type="number" {...text("established_year")} />
+      </div>
+      <h3 className="pt-2 font-semibold">Contact</h3>
+      <Switch label="WhatsApp number is the same as phone" checked={sameAsPhone} onChange={setSameAsPhone} />
+      {!sameAsPhone && <TextField label="WhatsApp number (optional)" type="tel" {...text("whatsapp")} />}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <TextField label="Website (optional)" type="url" placeholder="https://" {...text("website")} />
+        <TextField label="Instagram (optional)" type="url" placeholder="https://" {...text("instagram")} />
+        <TextField label="Facebook (optional)" type="url" placeholder="https://" {...text("facebook")} />
+      </div>
+      <h3 className="pt-2 font-semibold">Location</h3>
+      {mapsKey && (
+        <Suspense fallback={<p className="text-sm">Loading map…</p>}>
+          <MapPicker
+            apiKey={mapsKey}
+            latitude={Number(more.latitude) || null}
+            longitude={Number(more.longitude) || null}
+            onPick={(p) => {
+              setMore((x) => ({ ...x, latitude: p.latitude, longitude: p.longitude, city: p.city ?? "" }));
+              setV((x) => ({ ...x, address: p.address ?? x.address, area: p.area ?? "", pincode: p.pincode ?? "", state: INDIAN_STATES.find((s) => s === p.state) ?? x.state }));
+            }}
+          />
+        </Suspense>
+      )}
+      <TextField label="City" {...text("city")} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Phone" type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} />
         <TextField label="Email (optional)" type="email" value={v.email ?? ""} onChange={set("email")} />
         <TextField label="Area" value={v.area} maxLength={60} onChange={set("area")} error={errors.area} placeholder="e.g. Adajan" />
-        <TextField label="Pincode (optional)" inputMode="numeric" maxLength={6} value={v.pincode ?? ""} onChange={set("pincode")} error={errors.pincode} />
+        <TextField label="Pincode" inputMode="numeric" maxLength={6} value={v.pincode ?? ""} onChange={set("pincode")} error={errors.pincode} />
       </div>
       <TextField label="Areas served (optional)" value={v.areas_served ?? ""} maxLength={140} onChange={set("areas_served")} placeholder="e.g. Adajan, Pal, Rander" />
       <TextAreaField label="Address (optional)" rows={2} value={v.address ?? ""} onChange={set("address")} />
       <SelectField label="State" value={v.state ?? "Gujarat"} onChange={set("state")} options={INDIAN_STATES} />
       <TextAreaField label="Description" value={v.description ?? ""} onChange={set("description")} hint="What parents see on your listing." />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {([["home_visit", "Home visits"], ["doorstep_delivery", "Doorstep delivery"], ["store_pickup", "In-store pickup"]] as const).map(([name, label]) => (
+          <label key={name} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="accent-brand" checked={!!more[name]} onChange={(e) => setExtra(name, e.target.checked ? 1 : 0)} /> {label}
+          </label>
+        ))}
+      </div>
+      <CategoryDetails categories={categoryNames(v)} values={more} onChange={setExtra} />
       {business && (
         <Switch
           label="Accept new enquiries"
