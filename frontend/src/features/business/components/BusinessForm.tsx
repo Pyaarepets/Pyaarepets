@@ -39,13 +39,20 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     setMore((x) => ({ ...x, [name]: value }));
     setErrors((x) => withoutKey(x, name));
   };
-  const text = (name: string) => ({ value: more[name] ?? "", error: errors[name], onChange: (e: { target: { value: string } }) => setExtra(name, e.target.value) });
+  const text = (name: string) => ({ value: more[name] || "", error: errors[name], onChange: (e: { target: { value: string } }) => setExtra(name, e.target.value) });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const locked = !!business && !EDITABLE.includes(business.status);
   const set = (field: keyof BusinessDetails) => (e: { target: { value: string } }) => {
     setV((x) => ({ ...x, [field]: e.target.value }));
     setErrors((x) => withoutKey(x, field));
   };
+
+  const missing = [
+    !business?.owner_name && "owner's name",
+    !business?.city && "city",
+    !business?.state && "state",
+    !business?.pincode && "pincode",
+  ].filter(Boolean);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -83,6 +90,11 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
 
   return (
     <form noValidate onSubmit={submit} className="space-y-4">
+      {business && missing.length > 0 && (
+        <p role="status" className="rounded-lg border border-line p-3 text-sm">
+          Still needed before you can apply: <strong>{missing.join(", ")}</strong>.
+        </p>
+      )}
       <TextField label="Business name" value={v.business_name} maxLength={100} onChange={set("business_name")} error={errors.business_name} />
       <ChipMultiGroup
         label="Categories"
@@ -101,7 +113,12 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
         <TextField label="Owner's full name" maxLength={100} {...text("owner_name")} />
         <TextField label="Year established (optional)" type="number" {...text("established_year")} />
       </div>
+      <TextAreaField label="Description" value={v.description ?? ""} onChange={set("description")} hint="What parents see on your listing." />
       <h3 className="pt-2 font-semibold">Contact</h3>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Phone" type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} />
+        <TextField label="Email (optional)" type="email" value={v.email ?? ""} onChange={set("email")} />
+      </div>
       <Switch label="WhatsApp number is the same as phone" checked={sameAsPhone} onChange={setSameAsPhone} />
       {!sameAsPhone && <TextField label="WhatsApp number (optional)" type="tel" {...text("whatsapp")} />}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -123,17 +140,14 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
           />
         </Suspense>
       )}
-      <TextField label="City" {...text("city")} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Phone" type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} />
-        <TextField label="Email (optional)" type="email" value={v.email ?? ""} onChange={set("email")} />
+        <SelectField label="State" value={v.state ?? "Gujarat"} onChange={set("state")} options={INDIAN_STATES} />
+        <TextField label="City" {...text("city")} />
         <TextField label="Area" value={v.area} maxLength={60} onChange={set("area")} error={errors.area} placeholder="e.g. Adajan" />
         <TextField label="Pincode" inputMode="numeric" maxLength={6} value={v.pincode ?? ""} onChange={set("pincode")} error={errors.pincode} />
       </div>
       <TextField label="Areas served (optional)" value={v.areas_served ?? ""} maxLength={140} onChange={set("areas_served")} placeholder="e.g. Adajan, Pal, Rander" />
       <TextAreaField label="Address (optional)" rows={2} value={v.address ?? ""} onChange={set("address")} />
-      <SelectField label="State" value={v.state ?? "Gujarat"} onChange={set("state")} options={INDIAN_STATES} />
-      <TextAreaField label="Description" value={v.description ?? ""} onChange={set("description")} hint="What parents see on your listing." />
       <div className="grid gap-3 sm:grid-cols-3">
         {([["home_visit", "Home visits"], ["doorstep_delivery", "Doorstep delivery"], ["store_pickup", "In-store pickup"]] as const).map(([name, label]) => (
           <label key={name} className="flex items-center gap-2 text-sm">

@@ -30,7 +30,7 @@ export function EvidenceChecklist({ business }: { business: Business }) {
         {business.evidence.map((item) => (
           <li key={item.name} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <Icon name={item.file ? "check" : "file"} className={item.file ? "h-5 w-5 text-success" : "h-5 w-5 text-ink-muted"} />
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 basis-48">
               <span className="block font-semibold">{item.evidence_name}{item.is_mandatory ? "" : " (optional)"}</span>
               {item.expires_on && <span className="block text-sm text-ink-muted">{item.review_status === "Expired" ? "Expired on" : "Valid until"} {item.expires_on}</span>}
               <span className="block text-sm text-ink-muted">{item.reviewer_note || (item.file ? "Uploaded" : "Not uploaded yet")}</span>

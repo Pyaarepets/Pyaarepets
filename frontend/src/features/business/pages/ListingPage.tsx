@@ -133,11 +133,11 @@ function HoursEditor({ business }: { business: Business }) {
   return (
     <RowsCard title="Opening hours" problem={problem} error={error} saved={rows.saved} loading={loading} onSave={onSave}>
       {rows.rows.map((row, i) => (
-        <div key={row.day} className="grid grid-cols-[6.5rem_1fr_1fr_auto] items-center gap-2">
-          <span className="text-sm font-medium">{row.day}</span>
+        <div key={row.day} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[6.5rem_1fr_1fr_auto]">
+          <span className="order-[-2] text-sm font-medium sm:order-none">{row.day}</span>
           <input aria-label={`${row.day} opens`} type="time" className={compactControl} disabled={!!row.is_closed} value={(row.opens_at ?? "").slice(0, 5)} onChange={(e) => rows.edit(i, { opens_at: `${e.target.value}:00` })} />
           <input aria-label={`${row.day} closes`} type="time" className={compactControl} disabled={!!row.is_closed} value={(row.closes_at ?? "").slice(0, 5)} onChange={(e) => rows.edit(i, { closes_at: `${e.target.value}:00` })} />
-          <label className="flex items-center gap-1.5 text-sm">
+          <label className="order-[-1] flex items-center gap-1.5 justify-self-end text-sm sm:order-none">
             <input type="checkbox" className="accent-brand" checked={!!row.is_closed} onChange={(e) => rows.edit(i, { is_closed: e.target.checked ? 1 : 0 })} /> Closed
           </label>
         </div>

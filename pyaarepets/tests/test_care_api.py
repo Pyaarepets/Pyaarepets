@@ -199,12 +199,16 @@ class TestProviderApplication(IntegrationTestCase):
 				"categories": [{"service_category": "Grooming"}],
 				"phone": "+919825000001",
 				"area": "Piplod",
+				"owner_name": "Kunal Desai",
+				"city": "Surat",
+				"state": "Gujarat",
+				"pincode": "395007",
 			}
 		)
 		self.assertEqual((doc["user"], doc["status"]), (user, "Draft"))
 		with self.assertRaises(frappe.ValidationError):
 			provider.submit_application(doc["name"])
-		for row in doc["evidence"]:
+		for row in [r for r in doc["evidence"] if r.get("is_mandatory")]:
 			row["file"] = "/private/files/evidence.pdf"
 		saved = rest_save({**doc, "evidence": doc["evidence"]})
 		self.assertEqual(provider.submit_application(saved["name"])["status"], "Submitted")

@@ -27,7 +27,7 @@ export function CategoryDetails({ categories, values, onChange }: { categories: 
           kind === "check" ? (
             <Switch key={name} label={label} checked={!!values[name]} onChange={(on) => onChange(name, on ? 1 : 0)} />
           ) : (
-            <TextField key={name} label={label} type={kind} min={kind === "number" ? 0 : undefined} value={values[name] ?? ""} onChange={(e) => onChange(name, kind === "number" ? Number(e.target.value) : e.target.value)} />
+            <TextField key={name} label={label} type={kind} min={kind === "number" ? 0 : undefined} value={values[name] || ""} onChange={(e) => onChange(name, kind === "number" ? Number(e.target.value) : e.target.value)} />
           ),
         )}
       </div>

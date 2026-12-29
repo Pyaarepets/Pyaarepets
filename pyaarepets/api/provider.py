@@ -129,6 +129,8 @@ def create_branch(area: str, address: str, city: str, state: str, pincode: str, 
 		frappe.throw(_("Add your main business first."))
 	main = frappe.get_doc("Service Provider", name)
 	main.check_permission("write")
+	if main.status == "Suspended":
+		frappe.throw(_("Your business is suspended. Contact support."), frappe.PermissionError)
 	branch = frappe.new_doc("Service Provider")
 	for field in BRANCH_COPY_FIELDS:
 		branch.set(field, main.get(field))
