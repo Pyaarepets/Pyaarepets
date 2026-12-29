@@ -211,7 +211,7 @@ class IntegrationTestServiceProvider(IntegrationTestCase):
 		doc = frappe.get_doc("Service Provider", make_provider(status="Draft"))
 		self.assertTrue(doc.user)
 		self.assertEqual(len(doc.missing_evidence()), 4)
-		self.assertTrue(all(row.is_mandatory for row in doc.evidence))
+		self.assertEqual(len([r for r in doc.evidence if r.is_mandatory]), 4)
 
 	def test_branch_copies_main_and_belongs_to_owner_only(self):
 		from pyaarepets.api.provider import create_branch

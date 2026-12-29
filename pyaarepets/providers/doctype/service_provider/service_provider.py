@@ -177,10 +177,10 @@ class ServiceProvider(Document):
 			return
 		if self.main_business:
 			main = frappe.db.get_value(
-				"Service Provider", self.main_business, ["user", "is_branch"], as_dict=True
+				"Service Provider", self.main_business, ["user", "is_branch", "status"], as_dict=True
 			)
 			# Never attach a branch to someone else's business.
-			if not main or main.user != self.user or main.is_branch:
+			if not main or main.user != self.user or main.is_branch or main.status == "Suspended":
 				frappe.throw(_("Choose your own main business."), frappe.PermissionError)
 			if frappe.db.count("Service Provider", {"main_business": self.main_business}) >= MAX_BRANCHES:
 				frappe.throw(_("You can add up to {0} branches.").format(MAX_BRANCHES))

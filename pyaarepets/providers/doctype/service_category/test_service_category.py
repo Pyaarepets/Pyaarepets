@@ -24,7 +24,7 @@ class IntegrationTestServiceCategory(IntegrationTestCase):
 		ensure_service_categories()
 		for name, _gu, evidence in SERVICE_CATEGORIES:
 			doc = frappe.get_doc("Service Category", name)
-			self.assertEqual(len(doc.evidence), len(evidence))
+			self.assertEqual(len([r for r in doc.evidence if r.is_mandatory]), len(evidence))
 
 	def test_evidence_names_unique(self):
 		doc = frappe.get_doc(

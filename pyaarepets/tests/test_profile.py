@@ -135,6 +135,7 @@ class TestAccountAndPreferences(IntegrationTestCase):
 				"is_provider": False,
 				"needs_setup": False,
 				"business": None,
+				"businesses": [],
 			},
 		)
 		provider_user = frappe.db.get_value("Service Provider", make_provider(), "user")
