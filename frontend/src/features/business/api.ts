@@ -29,6 +29,7 @@ export type Business = {
   pincode: string | null;
   description: string | null;
   subcategories?: { service_subcategory: string }[];
+  answers?: Answer[];
   gallery?: { name?: string; image: string }[];
   owner_name?: string | null;
   established_year?: number | null;
@@ -53,7 +54,7 @@ export type Business = {
 
 export type BusinessDetails = Pick<
   Business,
-  | "subcategories" | "owner_name" | "established_year" | "whatsapp" | "website" | "instagram" | "facebook" | "city"
+  | "subcategories" | "answers" | "owner_name" | "established_year" | "whatsapp" | "website" | "instagram" | "facebook" | "city"
   | "latitude" | "longitude" | "home_visit" | "doorstep_delivery" | "store_pickup"
   | "business_name" | "categories" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries"
 >;
@@ -88,8 +89,12 @@ const M = "pyaarepets.api.provider.";
 export const useBusiness = (name?: string | null) => useDoc<Business>("Service Provider", name);
 export const useBusinessActions = () => useDocActions<Business>("Service Provider");
 export const useSubmitApplication = () => usePostMethod<Business>(`${M}submit_application`);
-export const useBusinessEnquiries = (enabled = true) =>
-  useGetMethod<InboxEnquiry[]>(`${M}list_business_enquiries`, undefined, enabled);
+export const useBusinessEnquiries = (enabled = true, params?: { business?: string; closed_limit?: number; enquiry?: string }) =>
+  useGetMethod<InboxEnquiry[]>(`${M}list_business_enquiries`, params, enabled);
+export type Question = { parent: string; question: string; answer_type: "Text" | "Number" | "Yes/No" };
+export type Answer = { category: string; question: string; answer: string };
+export const useCategoryQuestions = (categories: string[]) =>
+  useGetMethod<Question[]>(`${M}get_category_questions`, { categories: JSON.stringify(categories) }, categories.length > 0);
 export const categoryNames = (b: Pick<Business, "categories">) => b.categories.map((c) => c.service_category);
 export const useServices = (categories: string[]) =>
   useDocList<{ name: string }>(

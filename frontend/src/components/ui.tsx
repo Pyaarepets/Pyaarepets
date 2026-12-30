@@ -449,14 +449,17 @@ export function ChipGroup<T extends string>({
   options,
   value,
   onChange,
+  scroll,
 }: {
   label: string;
   options: readonly (T | { value: T; label: string })[];
   value: T;
   onChange: (value: T) => void;
+  /** One swipeable row on phones, for long lists. */
+  scroll?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={label} className={cx("flex gap-2", scroll ? "overflow-x-auto pb-1 sm:flex-wrap" : "flex-wrap")}>
       {options.map((o) => {
         const { value: v, label: text } = typeof o === "string" ? { value: o, label: o } : o;
         return (
@@ -467,7 +470,7 @@ export function ChipGroup<T extends string>({
             aria-checked={v === value}
             onClick={() => onChange(v)}
             className={cx(
-              "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition",
+              "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition",
               v === value ? "border-brand bg-brand-tint text-brand-text" : "border-line bg-card text-ink-muted hover:text-ink",
             )}
           >

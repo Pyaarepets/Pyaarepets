@@ -3,6 +3,8 @@
 import frappe
 from frappe.utils import today
 
+from pyaarepets.providers.doctype.service_provider.service_provider import category_questions
+
 CARD_FIELDS = ("name", "business_name", "area", "accepting_enquiries")
 DETAIL_FIELDS = (*CARD_FIELDS, "areas_served", "phone", "description", "photo", "verified_on",
 	"whatsapp", "website", "instagram", "facebook", "home_visit", "doorstep_delivery", "store_pickup",
@@ -63,6 +65,15 @@ def search(category: str | None = None, area: str | None = None, query: str | No
 	return providers
 
 
+def public_answers(doc) -> list[dict]:
+	shown = {(q.parent, q.question) for q in category_questions(doc.category_names()) if q.show_to_parents}
+	return [
+		{"question": r.question, "answer": r.answer}
+		for r in doc.answers
+		if r.answer and (r.category, r.question) in shown
+	]
+
+
 def other_branches(doc) -> list[dict]:
 	"""Approved listings of the same business, apart from this one."""
 	main = doc.main_business or doc.name
@@ -84,6 +95,7 @@ def detail(name: str) -> dict | None:
 		"verified_on": None if doc.has_expired_documents() else doc.verified_on,
 		"categories": doc.category_names(),
 		"other_branches": other_branches(doc),
+		"answers": public_answers(doc),
 		"subcategories": [row.service_subcategory for row in doc.subcategories],
 		"gallery": [row.image for row in doc.gallery],
 		"rates": [{f: r.get(f) for f in ("service", "breed", "amount")} for r in doc.rates],

@@ -44,6 +44,7 @@
   "listing_section",
   "description",
   "gallery",
+  "answers",
   "details_section",
   "vet_name",
   "vet_qualification",
@@ -502,6 +503,12 @@
    "depends_on": "is_branch",
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "answers",
+   "fieldtype": "Table",
+   "label": "Answers",
+   "options": "Service Provider Answer"
   }
  ],
  "grid_page_length": 50,
@@ -509,7 +516,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-28 12:00:00",
+ "modified": "2026-12-30 12:00:00",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider",

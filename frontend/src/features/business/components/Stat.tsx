@@ -2,15 +2,15 @@ import { Link } from "react-router-dom";
 import { Icon } from "@/components/Icon";
 import { cx } from "@/lib/cx";
 
-const BOX = "block rounded-lg border border-line bg-card p-4";
+const BOX = "block rounded-lg border border-line bg-card p-3 sm:p-4";
 
 /** A number with its label; with `to` the whole card is a link, with `change` an ▲/▼ against last month. */
 export function Stat({ label, value, to, change }: { label: string; value: number | string; to?: string; change?: { by: number; vs: string } }) {
   const body = (
     <>
-      <span className="flex items-center justify-between gap-2 text-sm text-ink-muted">
+      <span className="flex min-h-10 items-start justify-between gap-1 text-xs text-ink-muted sm:min-h-0 sm:text-sm">
         {label}
-        {to && <Icon name="chevron" className="h-4 w-4 shrink-0" />}
+        {to && <Icon name="chevron" className="hidden h-4 w-4 shrink-0 sm:block" />}
       </span>
       <span className="mt-1 flex items-baseline gap-2">
         <span className="text-3xl font-bold text-ink">{value}</span>

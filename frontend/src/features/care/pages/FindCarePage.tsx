@@ -46,6 +46,7 @@ export default function FindCarePage() {
           maxLength={100}
         />
         <ChipGroup
+          scroll
           label="Category"
           options={[{ value: "", label: "All" }, ...(categories ?? []).map((c) => ({ value: c.name, label: c.name }))]}
           value={category}

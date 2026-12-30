@@ -22,6 +22,7 @@ export type Listing = Omit<ProviderCard, "price_from"> & {
   photo: string | null;
   verified_on: string | null;
   gallery?: string[];
+  answers?: { question: string; answer: string }[];
   other_branches?: { name: string; business_name: string; area: string }[];
   subcategories?: string[];
   whatsapp?: string | null;

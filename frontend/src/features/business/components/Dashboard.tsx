@@ -44,7 +44,7 @@ export function Dashboard({ business }: { business: Business }) {
         {data && (
           <>
             <Section title={counts.many ? `Today · ${counts.label}` : "Today"}>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <Stat label="Appointments" value={data.today.appointments.length} to={`${INBOX}?tab=appointments`} />
                 <Stat label="New today" value={data.today.new} to={`${INBOX}?received=today`} />
                 <Stat label="Waiting for your reply" value={data.today.waiting.length} to={`${INBOX}?status=Submitted`} />
@@ -62,7 +62,7 @@ export function Dashboard({ business }: { business: Business }) {
               }
             >
               <p className="-mt-2 text-sm text-ink-muted">vs {lastMonth}</p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {(
                   [
                     ["Enquiries", "enquiries"],

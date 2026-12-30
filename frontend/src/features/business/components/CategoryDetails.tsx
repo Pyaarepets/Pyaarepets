@@ -1,4 +1,5 @@
 import { Switch, TextField } from "@/components/ui";
+import { useCategoryQuestions, type Answer } from "@/features/business/api";
 
 type Value = string | number | null | undefined;
 type Kind = "text" | "number" | "check";
@@ -16,9 +17,20 @@ export const DETAILS: Record<string, Field[]> = {
 /** The questions for the chosen categories, each asked once. */
 export const detailFields = (categories: string[]) => [...new Map(categories.flatMap((c) => DETAILS[c] ?? []).map((f) => [f[0], f])).values()];
 
-export function CategoryDetails({ categories, values, onChange }: { categories: string[]; values: Record<string, Value>; onChange: (name: string, value: Value) => void }) {
+type Props = {
+  categories: string[];
+  values: Record<string, Value>;
+  onChange: (name: string, value: Value) => void;
+  answers: Answer[];
+  onAnswers: (answers: Answer[]) => void;
+};
+
+export function CategoryDetails({ categories, values, onChange, answers, onAnswers }: Props) {
+  const questions = useCategoryQuestions(categories).data ?? [];
   const fields = detailFields(categories);
-  if (!fields.length) return null;
+  if (!fields.length && !questions.length) return null;
+  const answer = (category: string, question: string, text: string) =>
+    onAnswers([...answers.filter((a) => a.category !== category || a.question !== question), { category, question, answer: text }]);
   return (
     <fieldset className="space-y-4">
       <legend className="mb-2 font-semibold">About your services</legend>
@@ -30,6 +42,14 @@ export function CategoryDetails({ categories, values, onChange }: { categories: 
             <TextField key={name} label={label} type={kind} min={kind === "number" ? 0 : undefined} value={values[name] || ""} onChange={(e) => onChange(name, kind === "number" ? Number(e.target.value) : e.target.value)} />
           ),
         )}
+        {questions.map((q) => {
+          const value = answers.find((a) => a.category === q.parent && a.question === q.question)?.answer ?? "";
+          return q.answer_type === "Yes/No" ? (
+            <Switch key={`${q.parent}-${q.question}`} label={q.question} checked={value === "Yes"} onChange={(on) => answer(q.parent, q.question, on ? "Yes" : "No")} />
+          ) : (
+            <TextField key={`${q.parent}-${q.question}`} label={q.question} type={q.answer_type === "Number" ? "number" : "text"} min={0} maxLength={140} value={value} onChange={(e) => answer(q.parent, q.question, e.target.value)} />
+          );
+        })}
       </div>
     </fieldset>
   );

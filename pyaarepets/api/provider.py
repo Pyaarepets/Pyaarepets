@@ -9,10 +9,12 @@ from frappe import _
 from pyaarepets.providers.doctype.service_provider.service_provider import (
 	BRANCH_COPY_FIELDS,
 	BRANCH_COPY_TABLES,
+	category_questions,
 )
 
 from pyaarepets.services import accounts, business_report
 
+CLOSED_STATUSES = ("Completed", "No Show", "Declined", "Cancelled")
 INBOX_FIELDS = (
 	"service_provider",
 	"name",
@@ -44,15 +46,24 @@ def submit_application(name: str):
 
 
 @frappe.whitelist(methods=["GET"])
-def list_business_enquiries():
+def list_business_enquiries(business: str | None = None, closed_limit: int = 50, enquiry: str | None = None):
 	"""Enquiries to the user's business, with only the pet details the parent chose to share."""
 	user = accounts.require_login()
-	enquiries = frappe.get_list(
-		"Service Enquiry",
-		filters={"provider_user": user},
-		fields=list(INBOX_FIELDS),
-		order_by="modified desc",
+	# Open enquiries all come back; only the finished ones, which keep growing, are paged.
+	mine = business_report.scope(user, business)
+
+	def fetch(filters, **kwargs):
+		return frappe.get_list(
+			"Service Enquiry", filters=filters, fields=list(INBOX_FIELDS), order_by="modified desc", **kwargs
+		)
+
+	enquiries = fetch({**mine, "status": ("not in", CLOSED_STATUSES)}, limit_page_length=0)
+	enquiries += fetch(
+		{**mine, "status": ("in", CLOSED_STATUSES)}, limit_page_length=min(max(closed_limit, 1), 1000)
 	)
+	# A link to one enquiry opens it however old it is, still only if it is the owner's.
+	if enquiry and not any(e.name == enquiry for e in enquiries):
+		enquiries += fetch({"provider_user": user, "name": enquiry})
 	if not enquiries:
 		return []
 	pets = business_report.by_name(
@@ -152,3 +163,12 @@ def create_branch(area: str, address: str, city: str, state: str, pincode: str, 
 	)
 	branch.insert()
 	return branch.name
+
+
+@frappe.whitelist(methods=["GET"])
+def get_category_questions(categories: str) -> list[dict]:
+	accounts.require_login()
+	names = frappe.parse_json(categories)
+	if not isinstance(names, list):
+		frappe.throw(_("Choose your categories."))
+	return category_questions([str(n) for n in names[:30]])
