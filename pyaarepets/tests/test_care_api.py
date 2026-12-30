@@ -37,7 +37,8 @@ class TestFindCare(IntegrationTestCase):
 		self.assertEqual((found[approved]["price_from"], found[approved]["categories"]), (900, ["Grooming"]))
 		self.assertNotIn("verified_on", found[approved])  # the badge shows "Verified" only
 		listing = care.get_provider(approved)
-		self.assertEqual(listing["rates"], [{"service": "Full groom", "breed": breed, "amount": 900}])
+		row = listing["rates"][0]
+		self.assertEqual((row["service"], row["breed"], row["amount"]), ("Full groom", breed, 900))
 		self.assertNotIn("user", listing)
 		self.assertIn("verified_on", listing)  # "Verified by Pyaare Pets, since <month>"
 		self.assertNotIn("verified_scope", listing)  # the verifier's approval note stays internal
@@ -200,6 +201,8 @@ class TestProviderApplication(IntegrationTestCase):
 				"phone": "+919825000001",
 				"area": "Piplod",
 				"owner_name": "Kunal Desai",
+				"description": "Gentle pet care.",
+				"email": "hello@example.com",
 				"city": "Surat",
 				"state": "Gujarat",
 				"pincode": "395007",

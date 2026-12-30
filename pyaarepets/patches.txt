@@ -14,3 +14,4 @@ pyaarepets.pets.doctype.breed.patches.add_default_breeds
 pyaarepets.patches.v0_2.delete_old_admin_dashboard
 pyaarepets.providers.doctype.service_provider.patches.drop_verified_scope
 pyaarepets.providers.doctype.service_provider.patches.add_onboarding_masters
+pyaarepets.providers.doctype.service_provider.patches.add_category_questions

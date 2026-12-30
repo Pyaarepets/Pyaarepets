@@ -12,8 +12,19 @@ export type ProviderCard = {
   verified?: boolean;
 };
 
-export type RateRow = { service: string; breed: string | null; amount: number };
-export type HoursRow = { day: string; opens_at: string | null; closes_at: string | null; is_closed: 0 | 1 };
+export type RateRow = {
+  service: string;
+  breed: string | null;
+  amount: number;
+  price_type?: "Fixed" | "Starting from" | "Custom quote";
+  pet_type?: "All" | "Dog" | "Cat";
+  duration_minutes?: number | null;
+  description?: string | null;
+  home_service?: 0 | 1;
+  is_inactive?: 0 | 1;
+};
+export type HoursRow = { day: string; opens_at: string | null; closes_at: string | null; is_closed: 0 | 1; break_from?: string | null; break_to?: string | null };
+export type Holiday = { holiday_date: string; reason?: string | null };
 
 export type Listing = Omit<ProviderCard, "price_from"> & {
   areas_served: string | null;
@@ -22,6 +33,9 @@ export type Listing = Omit<ProviderCard, "price_from"> & {
   photo: string | null;
   verified_on: string | null;
   gallery?: string[];
+  holidays?: Holiday[];
+  landmark?: string | null;
+  service_radius_km?: number | null;
   answers?: { question: string; answer: string }[];
   other_branches?: { name: string; business_name: string; area: string }[];
   subcategories?: string[];

@@ -11,7 +11,7 @@ import { isValidPincode, normalizeIndianMobile, withoutKey } from "@/lib/validat
 
 const MapPicker = lazy(() => import("@/features/business/components/MapPicker"));
 
-const PROFILE_FIELDS = ["owner_name", "established_year", "whatsapp", "website", "instagram", "facebook", "city", "latitude", "longitude", "home_visit", "doorstep_delivery", "store_pickup"];
+const PROFILE_FIELDS = ["alt_contact_name", "alt_contact_phone", "employee_count", "landmark", "service_radius_km", "owner_name", "established_year", "whatsapp", "website", "instagram", "facebook", "city", "latitude", "longitude", "home_visit", "doorstep_delivery", "store_pickup"];
 
 /** Start an application (no `business`) or edit the business details. */
 export function BusinessForm({ business, onSaved }: { business: Business | null; onSaved?: () => void }) {
@@ -64,6 +64,8 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
     !business?.city && "city",
     !business?.state && "state",
     !business?.pincode && "pincode",
+    !business?.description && "description",
+    !business?.email && "business email",
   ].filter(Boolean);
 
   async function submit(e: FormEvent) {
@@ -132,6 +134,11 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
         <TextField label="Phone" type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} />
         <TextField label="Email (optional)" type="email" value={v.email ?? ""} onChange={set("email")} />
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Alternative contact person (optional)" maxLength={100} {...text("alt_contact_name")} />
+        <TextField label="Alternative contact number (optional)" type="tel" {...text("alt_contact_phone")} />
+        <TextField label="Number of employees (optional)" type="number" min={0} {...text("employee_count")} />
+      </div>
       <ContactLinks sameAsPhone={sameAsPhone} onSameAsPhone={setSameAsPhone} field={text} />
       </FormSection>
       <FormSection startOpen={!business} title="Location and visits" invalid={["area", "pincode", "city"].some((k) => !!errors[k])}>
@@ -158,6 +165,10 @@ export function BusinessForm({ business, onSaved }: { business: Business | null;
         ))}
       </div>
       </FormSection>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Nearby landmark (optional)" maxLength={140} {...text("landmark")} />
+        <TextField label="Home service radius in km (optional)" type="number" min={0} {...text("service_radius_km")} />
+      </div>
       <CategoryDetails categories={categoryNames(v)} values={more} onChange={setExtra} answers={answers} onAnswers={setAnswers} />
       {business && (
         <Switch

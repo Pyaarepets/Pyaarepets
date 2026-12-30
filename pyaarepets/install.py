@@ -207,6 +207,33 @@ def add_optional_documents() -> None:
 		doc.save(ignore_permissions=True)
 
 
+CATEGORY_QUESTIONS = {
+	"Vet clinic": {"Yes/No": ("Diagnostic facilities", "Vaccination", "Surgery facilities")},
+	"Grooming": {"Yes/No": ("Bath", "Haircut", "Nail trimming", "Ear cleaning", "De-shedding")},
+	"Boarding & day-care": {
+		"Yes/No": ("Dog accommodation", "Cat accommodation", "Outdoor play area", "Medication assistance"),
+		"Text": ("Emergency vet tie-up", "Vaccination and behaviour requirements"),
+	},
+	"Training": {"Yes/No": ("Aggression management", "Home training"), "Text": ("Trainer name", "Certifications")},
+	"Walking & sitting": {"Text": ("Walk duration and packages", "Emergency contact process")},
+}
+
+
+def add_category_questions() -> None:
+	"""Seeds the client's questions; admins can change them on the Service Category."""
+	for category, groups in CATEGORY_QUESTIONS.items():
+		if not frappe.db.exists("Service Category", category):
+			continue
+		doc = frappe.get_doc("Service Category", category)
+		have = {row.question for row in doc.questions}
+		for answer_type, questions in groups.items():
+			for question in questions:
+				if question not in have:
+					row = {"question": question, "answer_type": answer_type, "show_to_parents": 1}
+					doc.append("questions", row)
+		doc.save(ignore_permissions=True)
+
+
 def ensure_records() -> None:
 	ensure_roles()
 	ensure_issue_types()
@@ -237,6 +264,7 @@ def after_install() -> None:
 	ensure_records()
 	ensure_onboarding_masters()
 	add_optional_documents()
+	add_category_questions()
 	add_default_services()
 	add_default_breeds()
 	# Pet Parent signup happens only through the PyaarePets email-OTP flow. Disable Frappe's

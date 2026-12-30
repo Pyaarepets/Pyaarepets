@@ -112,3 +112,25 @@ class TestOnboardingSecurity(IntegrationTestCase):
 		self.assertEqual(sorted(r.status for r in rows), ["Declined", "Submitted"])
 		linked = api.list_business_enquiries(closed_limit=1, enquiry=names[0])
 		self.assertIn(names[0], [r.name for r in linked])
+
+	def test_hidden_services_quotes_breaks_and_holidays(self):
+		doc, _ = self.make()
+		doc.rates[0].price_type, doc.rates[0].amount = "Custom quote", 0
+		hours = {"day": "Monday", "opens_at": "10:00:00", "closes_at": "18:00:00"}
+		doc.set("hours", [{**hours, "break_from": "09:00:00", "break_to": "11:00:00"}])
+		with self.assertRaises(frappe.ValidationError):
+			doc.save()
+		doc.reload()
+		doc.rates[0].price_type, doc.rates[0].amount = "Custom quote", 0
+		doc.set("hours", [hours])
+		doc.hours[0].break_from, doc.hours[0].break_to = "13:00:00", "14:00:00"
+		doc.set("holidays", [{"holiday_date": add_days(today(), -1)}, {"holiday_date": add_days(today(), 3)}])
+		doc.alt_contact_name = "Private Person"
+		doc.save()
+		doc.reload()
+		public = providers.detail(doc.name)
+		self.assertEqual(len(public["holidays"]), 1)
+		self.assertNotIn("Private Person", frappe.as_json(public))
+		doc.rates[0].is_inactive = 1
+		doc.save()
+		self.assertEqual(providers.detail(doc.name)["rates"], [])

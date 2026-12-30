@@ -1,5 +1,5 @@
 // The provider's business: Service Provider over REST, plus enable, submit and the enquiry inbox.
-import type { EnquiryStatus, HoursRow, RateRow } from "@/features/care/api";
+import type { EnquiryStatus, HoursRow, RateRow, Holiday } from "@/features/care/api";
 import { useDoc, useDocActions, useDocList, useGetMethod, usePostMethod } from "@/lib/frappe";
 
 export type BusinessStatus = "Draft" | "Submitted" | "Under Review" | "More Info Needed" | "Approved" | "Rejected" | "Suspended";
@@ -45,6 +45,12 @@ export type Business = {
   store_pickup?: 0 | 1;
   rates: RateRow[];
   hours: HoursRow[];
+  holidays?: Holiday[];
+  alt_contact_name?: string | null;
+  alt_contact_phone?: string | null;
+  employee_count?: number | null;
+  landmark?: string | null;
+  service_radius_km?: number | null;
   evidence: Evidence[];
   verification_history: { status: string; reason_code: string | null; note: string | null; changed_on: string }[];
   submitted_on: string | null;
@@ -54,6 +60,7 @@ export type Business = {
 
 export type BusinessDetails = Pick<
   Business,
+  | "alt_contact_name" | "alt_contact_phone" | "employee_count" | "landmark" | "service_radius_km"
   | "subcategories" | "answers" | "owner_name" | "established_year" | "whatsapp" | "website" | "instagram" | "facebook" | "city"
   | "latitude" | "longitude" | "home_visit" | "doorstep_delivery" | "store_pickup"
   | "business_name" | "categories" | "phone" | "email" | "area" | "areas_served" | "address" | "state" | "pincode" | "description" | "accepting_enquiries"
