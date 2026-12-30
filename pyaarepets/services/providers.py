@@ -7,7 +7,7 @@ from pyaarepets.providers.doctype.service_provider.service_provider import categ
 
 CARD_FIELDS = ("name", "business_name", "area", "accepting_enquiries")
 DETAIL_FIELDS = (*CARD_FIELDS, "areas_served", "phone", "description", "photo", "verified_on",
-	"whatsapp", "website", "instagram", "facebook", "home_visit", "doorstep_delivery", "store_pickup",
+	"whatsapp", "website", "instagram", "facebook", "home_visit", "doorstep_delivery", "store_pickup", "landmark", "service_radius_km",
 	"latitude", "longitude", "consultation_fee", "online_consultation", "emergency_service")
 
 
@@ -42,10 +42,14 @@ def search(category: str | None = None, area: str | None = None, query: str | No
 		distinct=True,
 	)
 	names = [p.name for p in providers]
+	# Hidden services and "custom quote" rows (no amount) never set the "From" price.
 	lowest = {
 		row.parent: row.low
-		for row in _children(
-			"Service Provider Rate", names, [{"MIN": "amount", "as": "low"}], group_by="parent"
+		for row in frappe.get_all(
+			"Service Provider Rate",
+			filters={"parent": ("in", names or [""]), "is_inactive": 0, "amount": (">", 0)},
+			fields=["parent", {"MIN": "amount", "as": "low"}],
+			group_by="parent",
 		)
 	}
 	categories: dict[str, list[str]] = {}
@@ -63,6 +67,11 @@ def search(category: str | None = None, area: str | None = None, query: str | No
 		p.price_from = lowest.get(p.name)
 		p.categories = categories.get(p.name, [])
 	return providers
+
+
+PUBLIC_RATE_FIELDS = (
+	"service", "breed", "amount", "price_type", "pet_type", "duration_minutes", "description", "home_service",
+)
 
 
 def public_answers(doc) -> list[dict]:
@@ -98,6 +107,11 @@ def detail(name: str) -> dict | None:
 		"answers": public_answers(doc),
 		"subcategories": [row.service_subcategory for row in doc.subcategories],
 		"gallery": [row.image for row in doc.gallery],
-		"rates": [{f: r.get(f) for f in ("service", "breed", "amount")} for r in doc.rates],
-		"hours": [{f: h.get(f) for f in ("day", "opens_at", "closes_at", "is_closed")} for h in doc.hours],
+		"rates": [{f: r.get(f) for f in PUBLIC_RATE_FIELDS} for r in doc.rates if not r.is_inactive],
+		"holidays": [
+			{"holiday_date": h.holiday_date, "reason": h.reason}
+			for h in sorted(doc.holidays, key=lambda h: str(h.holiday_date))
+			if str(h.holiday_date) >= today()
+		],
+		"hours": [{f: h.get(f) for f in ("day", "opens_at", "closes_at", "is_closed", "break_from", "break_to")} for h in doc.hours],
 	}

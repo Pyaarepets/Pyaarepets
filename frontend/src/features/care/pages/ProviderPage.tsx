@@ -17,7 +17,7 @@ import { RateCard } from "@/features/care/components/RateCard";
 import { useStartChat } from "@/features/chat/api";
 import { VerifiedBadge } from "@/features/care/components/VerifiedBadge";
 import { usePets } from "@/features/pets/api";
-import { formatTime } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { formatMobileForDisplay } from "@/lib/validation";
 
@@ -85,9 +85,30 @@ export default function ProviderPage() {
             {p.hours.map((h) => (
               <div key={h.day} className="contents">
                 <dt className="text-ink-muted">{h.day}</dt>
-                <dd>{h.is_closed ? "Closed" : `${formatTime(h.opens_at)} – ${formatTime(h.closes_at)}`}</dd>
+                <dd>
+                  {h.is_closed ? "Closed" : `${formatTime(h.opens_at)} – ${formatTime(h.closes_at)}`}
+                  {h.break_from && h.break_to && <span className="block text-sm text-ink-muted">{`Break ${formatTime(h.break_from)} – ${formatTime(h.break_to)}`}</span>}
+                </dd>
               </div>
             ))}
+            {!!p.holidays?.length && (
+              <>
+                <dt className="text-ink-muted">Closed on</dt>
+                <dd>{p.holidays.map((h) => `${formatDate(h.holiday_date)}${h.reason ? ` (${h.reason})` : ""}`).join(", ")}</dd>
+              </>
+            )}
+            {p.landmark && (
+              <>
+                <dt className="text-ink-muted">Landmark</dt>
+                <dd>{p.landmark}</dd>
+              </>
+            )}
+            {!!p.service_radius_km && (
+              <>
+                <dt className="text-ink-muted">Home visits</dt>
+                <dd>{`Within ${p.service_radius_km} km`}</dd>
+              </>
+            )}
             {p.areas_served && (
               <>
                 <dt className="text-ink-muted">Serves</dt>

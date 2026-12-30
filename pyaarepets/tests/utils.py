@@ -94,6 +94,8 @@ def make_provider(status: str = "Approved", category: str = "Grooming", **values
 			"phone": "+919825000000",
 			"area": "Adajan",
 			"owner_name": "Kunal Desai",
+			"description": "Gentle pet care.",
+			"email": "hello@example.com",
 			"city": "Surat",
 			"state": "Gujarat",
 			"pincode": "395009",

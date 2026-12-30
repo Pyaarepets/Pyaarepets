@@ -22,10 +22,18 @@ export function RateCard({ rates }: { rates: RateRow[] }) {
             {shown
               .filter((r) => r.service === service)
               .map((r) => (
-                <p key={`${service}-${r.breed ?? "all"}`} className="flex justify-between text-sm">
-                  <span className="text-ink-muted">{r.breed ?? "All breeds"}</span>
-                  <span className="font-semibold">{formatPrice(r.amount)}</span>
-                </p>
+                <div key={`${service}-${r.breed ?? "all"}-${r.pet_type ?? "All"}`} className="text-sm">
+                  <p className="flex justify-between gap-3">
+                    <span className="text-ink-muted">
+                      {r.breed ?? "All breeds"}
+                      {r.pet_type && r.pet_type !== "All" ? ` · ${r.pet_type}` : ""}
+                      {r.duration_minutes ? ` · ${r.duration_minutes} min` : ""}
+                      {r.home_service ? " · At home" : ""}
+                    </span>
+                    <span className="font-semibold">{r.price_type === "Custom quote" ? "Ask for quote" : `${r.price_type === "Starting from" ? "From " : ""}${formatPrice(r.amount)}`}</span>
+                  </p>
+                  {r.description && <p className="text-ink-muted">{r.description}</p>}
+                </div>
               ))}
           </li>
         ))}

@@ -6,7 +6,7 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate, now_datetime, today
+from frappe.utils import flt, get_time, getdate, now_datetime, today
 
 from pyaarepets.services.guards import ensure_unchanged, system_update
 from pyaarepets.services.notifications import notify
@@ -48,8 +48,9 @@ MAX_BRANCHES = 20
 BRANCH_COPY_FIELDS = (
 	"business_name", "owner_name", "established_year", "email", "description", "photo", "whatsapp",
 	"website", "instagram", "facebook", "home_visit", "doorstep_delivery", "store_pickup",
+	"alt_contact_name", "alt_contact_phone", "employee_count", "service_radius_km",
 )
-BRANCH_COPY_TABLES = ("categories", "subcategories", "answers", "rates", "hours", "gallery")
+BRANCH_COPY_TABLES = ("categories", "subcategories", "answers", "rates", "hours", "holidays", "gallery")
 LINK_FIELDS = ("website", "instagram", "facebook")
 
 
@@ -169,6 +170,7 @@ class ServiceProvider(Document):
 		self.validate_evidence_review()
 		self.validate_rates()
 		self.validate_hours()
+		self.validate_holidays()
 
 	def validate_branch(self):
 		self.is_branch = 1 if self.main_business else 0
@@ -203,7 +205,7 @@ class ServiceProvider(Document):
 			frappe.throw(_("Enter a valid year of establishment."))
 		if not (-90 <= flt(self.latitude) <= 90 and -180 <= flt(self.longitude) <= 180):
 			frappe.throw(_("The map location is not valid."))
-		for field in ("consultation_fee", "experience_years", "boarding_capacity", "pets_per_walk"):
+		for field in ("employee_count", "service_radius_km", "consultation_fee", "experience_years", "boarding_capacity", "pets_per_walk"):
 			if flt(self.get(field)) < 0:
 				frappe.throw(_("Numbers can't be negative."))
 
@@ -330,7 +332,11 @@ class ServiceProvider(Document):
 		)
 		seen = set()
 		for row in self.rates:
-			key = (row.service, row.breed or "")
+			row.pet_type, row.price_type = row.pet_type or "All", row.price_type or "Fixed"
+			row.description = clean_text(row.description)[:200]
+			if flt(row.duration_minutes) < 0 or flt(row.amount) < 0:
+				frappe.throw(_("Numbers can't be negative."))
+			key = (row.service, row.breed or "", row.pet_type)
 			if row.service not in offered:
 				frappe.throw(_("{0} isn't a service in your categories.").format(row.service))
 			if key in seen:
@@ -339,9 +345,16 @@ class ServiceProvider(Document):
 						row.service, row.breed or _("all breeds")
 					)
 				)
-			if flt(row.amount) <= 0:
+			if row.price_type != "Custom quote" and flt(row.amount) <= 0:
 				frappe.throw(_("Enter a price for {0}.").format(row.service))
 			seen.add(key)
+
+	def validate_holidays(self):
+		dates = [str(row.holiday_date) for row in self.holidays]
+		if len(dates) != len(set(dates)):
+			frappe.throw(_("Each holiday date can appear only once."))
+		for row in self.holidays:
+			row.reason = clean_text(row.reason)[:80]
 
 	def validate_hours(self):
 		days = [row.day for row in self.hours]
@@ -349,9 +362,16 @@ class ServiceProvider(Document):
 			frappe.throw(_("Each day can appear only once in opening hours."))
 		for row in self.hours:
 			if row.is_closed:
-				row.opens_at = row.closes_at = None
+				row.opens_at = row.closes_at = row.break_from = row.break_to = None
 			elif not (row.opens_at and row.closes_at) or str(row.closes_at) <= str(row.opens_at):
 				frappe.throw(_("{0}: closing time must be after opening time.").format(_(row.day)))
+			elif row.break_from or row.break_to:
+				times = [
+					get_time(t) if t else None
+					for t in (row.opens_at, row.break_from, row.break_to, row.closes_at)
+				]
+				if None in times or not times[0] < times[1] < times[2] < times[3]:
+					frappe.throw(_("{0}: the break must be within opening hours.").format(_(row.day)))
 
 	def missing_evidence(self) -> list[str]:
 		return [row.evidence_name for row in self.evidence if row.is_mandatory and not row.file]
@@ -363,6 +383,8 @@ class ServiceProvider(Document):
 			frappe.throw(_("Upload these documents first: {0}").format(", ".join(missing)))
 		if not all((self.owner_name, self.city, self.state, self.pincode)):
 			frappe.throw(_("Add the owner's name, city, state and pincode before you apply."))
+		if not (clean_text(self.description) and self.email):
+			frappe.throw(_("Add a description and business email before you apply."))
 		self.set_status("Submitted", note=_("Application submitted"))
 		self.submitted_on = now_datetime()
 		with system_update():

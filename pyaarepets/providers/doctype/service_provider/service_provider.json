@@ -16,6 +16,11 @@
   "categories",
   "subcategories",
   "owner_name",
+  "alt_contact_name",
+  "alt_contact_phone",
+  "employee_count",
+  "landmark",
+  "service_radius_km",
   "established_year",
   "user",
   "column_break_business",
@@ -65,6 +70,7 @@
   "gps_tracking",
   "photo_updates",
   "hours",
+  "holidays",
   "rate_card_section",
   "rates",
   "evidence_section",
@@ -509,6 +515,39 @@
    "fieldtype": "Table",
    "label": "Answers",
    "options": "Service Provider Answer"
+  },
+  {
+   "fieldname": "holidays",
+   "fieldtype": "Table",
+   "label": "Holidays",
+   "options": "Service Provider Holiday"
+  },
+  {
+   "fieldname": "alt_contact_name",
+   "fieldtype": "Data",
+   "label": "Alternative Contact Person",
+   "length": 100
+  },
+  {
+   "fieldname": "alt_contact_phone",
+   "fieldtype": "Data",
+   "label": "Alternative Contact Number"
+  },
+  {
+   "fieldname": "employee_count",
+   "fieldtype": "Int",
+   "label": "Number of Employees"
+  },
+  {
+   "fieldname": "landmark",
+   "fieldtype": "Data",
+   "label": "Nearby Landmark",
+   "length": 140
+  },
+  {
+   "fieldname": "service_radius_km",
+   "fieldtype": "Int",
+   "label": "Home Service Radius (km)"
   }
  ],
  "grid_page_length": 50,
@@ -516,7 +555,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 12:00:00",
+ "modified": "2026-12-30 18:00:00",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider",

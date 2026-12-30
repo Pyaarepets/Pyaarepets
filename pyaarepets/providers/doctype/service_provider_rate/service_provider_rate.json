@@ -9,7 +9,13 @@
  "field_order": [
   "service",
   "breed",
-  "amount"
+  "amount",
+  "price_type",
+  "pet_type",
+  "duration_minutes",
+  "description",
+  "home_service",
+  "is_inactive"
  ],
  "fields": [
   {
@@ -35,6 +41,43 @@
    "label": "Amount",
    "options": "INR",
    "reqd": 1
+  },
+  {
+   "fieldname": "price_type",
+   "fieldtype": "Select",
+   "label": "Price Type",
+   "options": "Fixed\nStarting from\nCustom quote",
+   "default": "Fixed",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pet_type",
+   "fieldtype": "Select",
+   "label": "Pet Type",
+   "options": "All\nDog\nCat",
+   "default": "All",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "duration_minutes",
+   "fieldtype": "Int",
+   "label": "Duration (minutes)"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "What is Included",
+   "length": 200
+  },
+  {
+   "fieldname": "home_service",
+   "fieldtype": "Check",
+   "label": "Available at Home"
+  },
+  {
+   "fieldname": "is_inactive",
+   "fieldtype": "Check",
+   "label": "Hidden from Parents"
   }
  ],
  "grid_page_length": 50,
@@ -42,7 +85,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 00:39:20.723505",
+ "modified": "2026-12-30 18:00:00",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Provider Rate",
