@@ -49,7 +49,7 @@ BRANCH_COPY_FIELDS = (
 	"business_name", "owner_name", "established_year", "email", "description", "photo", "whatsapp",
 	"website", "instagram", "facebook", "home_visit", "doorstep_delivery", "store_pickup",
 )
-BRANCH_COPY_TABLES = ("categories", "subcategories", "rates", "hours", "gallery")
+BRANCH_COPY_TABLES = ("categories", "subcategories", "answers", "rates", "hours", "gallery")
 LINK_FIELDS = ("website", "instagram", "facebook")
 
 
@@ -165,6 +165,7 @@ class ServiceProvider(Document):
 		self.validate_branch()
 		self.validate_profile()
 		self.validate_gallery()
+		self.validate_answers()
 		self.validate_evidence_review()
 		self.validate_rates()
 		self.validate_hours()
@@ -205,6 +206,23 @@ class ServiceProvider(Document):
 		for field in ("consultation_fee", "experience_years", "boarding_capacity", "pets_per_walk"):
 			if flt(self.get(field)) < 0:
 				frappe.throw(_("Numbers can't be negative."))
+
+	def validate_answers(self):
+		"""Answers must belong to a question the admin set on one of this business's categories."""
+		if not self.answers:
+			return
+		types = {(q.parent, q.question): q.answer_type for q in category_questions(self.category_names())}
+		# Drop answers whose question or category is no longer there, unless nothing ever matched it.
+		before = self.get_doc_before_save()
+		old = {(r.category, r.question) for r in before.answers} if before else set()
+		self.answers = [r for r in self.answers if (r.category, r.question) in types or (r.category, r.question) not in old]
+		for row in self.answers:
+			kind = types.get((row.category, row.question))
+			row.answer = clean_text(row.answer)[:140]
+			if not kind:
+				frappe.throw(_("That question isn't asked for your categories."))
+			if kind == "Number" and row.answer and not row.answer.isdigit():
+				frappe.throw(_("{0}: enter a number.").format(row.question))
 
 	def validate_gallery(self):
 		if len(self.gallery) > MAX_PHOTOS:
@@ -399,3 +417,12 @@ class ServiceProvider(Document):
 
 def _review(row) -> tuple[str, str | None]:
 	return row.review_status or "Pending", row.reviewer_note or None
+
+
+def category_questions(categories: list[str]) -> list[dict]:
+	return frappe.get_all(
+		"Service Category Question",
+		filters={"parenttype": "Service Category", "parent": ("in", categories or [""])},
+		fields=["parent", "question", "answer_type", "show_to_parents"],
+		order_by="parent asc, idx asc",
+	)

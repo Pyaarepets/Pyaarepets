@@ -16,6 +16,8 @@ import { formatMobileForDisplay } from "@/lib/validation";
 
 const OPEN = new Set(["Submitted", "Responded", "Appointment Proposed"]);
 const BASE = "/business/enquiries";
+const PAGE = 50;
+const CLOSED = new Set(["Completed", "No Show", "Declined", "Cancelled"]);
 
 /**
  * Inbox, Enquiries and Appointments tabs for a business. `?status=` or `?received=today` narrows the
@@ -27,11 +29,17 @@ export default function BusinessEnquiriesPage() {
   const status = params.get("status") as EnquiryStatus | null;
   const receivedToday = params.get("received") === "today";
   const [selected, setSelected] = useState<string | null>(params.get("enquiry"));
-  const { data: everything, error } = useBusinessEnquiries();
   const scope = useScopeChoice();
   const counts = useScope(scope);
-  // A link to one enquiry must open it even if it belongs to another branch.
-  const data = everything?.filter((e) => !counts.business || e.service_provider === counts.business || e.name === selected);
+  const [limit, setLimit] = useState(PAGE);
+  const linked = params.get("enquiry") ?? undefined;
+  const asked = {
+    ...(counts.business && { business: counts.business }),
+    ...(limit > PAGE && { closed_limit: limit }),
+    ...(linked && { enquiry: linked }),
+  };
+  const { data, error } = useBusinessEnquiries(true, Object.keys(asked).length ? asked : undefined);
+  const more = (data ?? []).filter((e) => CLOSED.has(e.status)).length >= limit;
   const list = (data ?? []).filter(
     (e) =>
       (tab === "enquiries" ? e.status !== "Confirmed" : e.status === "Confirmed") &&
@@ -88,6 +96,11 @@ export default function BusinessEnquiriesPage() {
           </ul>
           {current && <EnquiryDetail key={current.name} enquiry={current} />}
         </div>
+      )}
+      {more && (
+        <Button variant="secondary" onClick={() => setLimit(limit + PAGE)}>
+          Load older enquiries
+        </Button>
       )}
     </InboxLayout>
   );

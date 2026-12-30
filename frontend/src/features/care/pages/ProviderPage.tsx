@@ -39,10 +39,15 @@ export default function ProviderPage() {
         <Card>
           {p.verified_on && <VerifiedBadge since={p.verified_on} />}
           {!!p.gallery?.length && (
+            <h2 className="text-lg font-semibold">Photos</h2>
+          )}
+          {!!p.gallery?.length && (
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {p.gallery.map((image, i) => (
                 <li key={image}>
-                  <img src={image} alt={`${p.business_name} photo ${i + 1}`} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+                  <a href={image} target="_blank" rel="noopener noreferrer">
+                    <img src={image} alt={`${p.business_name} photo ${i + 1}`} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+                  </a>
                 </li>
               ))}
             </ul>

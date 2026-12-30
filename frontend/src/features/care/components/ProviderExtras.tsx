@@ -14,6 +14,7 @@ export function ProviderExtras({ p }: { p: Listing }) {
     p.online_consultation && "Online consultation",
     p.emergency_service && "Emergency service",
     !!p.consultation_fee && `Consultation ${formatPrice(p.consultation_fee)}`,
+    ...(p.answers ?? []).map((a) => `${a.question}: ${a.answer}`),
   ].filter(Boolean) as string[];
   const digits = (p.whatsapp ?? "").replace(/\D/g, "");
   const links = [

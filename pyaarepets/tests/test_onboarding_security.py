@@ -1,11 +1,12 @@
 import frappe
+from frappe.client import insert as rest_insert
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from pyaarepets.api import provider as api
 from pyaarepets.services import documents, providers
 from pyaarepets.services.guards import system_update
-from pyaarepets.tests.utils import make_provider
+from pyaarepets.tests.utils import make_pet, make_pet_parent, make_provider
 
 ADDRESS = {"area": "Pal", "address": "2 Ring Road", "city": "Surat", "state": "Gujarat", "pincode": "395009"}
 
@@ -67,3 +68,47 @@ class TestOnboardingSecurity(IntegrationTestCase):
 		before = frappe.db.count("Notification Log", {"for_user": user})
 		documents.remind_expiring_documents()
 		self.assertEqual(frappe.db.count("Notification Log", {"for_user": user}), before + 1)
+
+	def test_suspending_one_business_leaves_the_others_open(self):
+		main, user = self.make()
+		frappe.set_user(user)
+		branch = api.create_branch(phone="+919825000003", **ADDRESS)
+		frappe.set_user("Administrator")
+		frappe.db.set_value("Service Provider", branch, "status", "Approved")
+		frappe.db.set_value("Service Provider", main.name, "status", "Suspended")
+		self.assertIsNone(providers.detail(main.name))
+		self.assertIsNotNone(providers.detail(branch))
+
+	def test_answers_must_match_an_admin_question(self):
+		category = frappe.get_doc("Service Category", "Grooming")
+		category.append("questions", {"question": "Tubs available", "answer_type": "Number", "show_to_parents": 1})
+		category.save(ignore_permissions=True)
+		doc, _ = self.make()
+		for bad in ({"question": "Made up", "answer": "1"}, {"question": "Tubs available", "answer": "many"}):
+			doc.reload()
+			doc.set("answers", [{"category": "Grooming", **bad}])
+			with self.assertRaises(frappe.ValidationError):
+				doc.save()
+		doc.reload()
+		doc.set("answers", [{"category": "Grooming", "question": "Tubs available", "answer": "3"}])
+		doc.save()
+		self.assertEqual(providers.detail(doc.name)["answers"], [{"question": "Tubs available", "answer": "3"}])
+
+	def test_inbox_pages_finished_enquiries_only(self):
+		parent = make_pet_parent()
+		doc, user = self.make()
+		pet = make_pet(parent)
+		names = []
+		for status in ("Completed", "Declined", "Submitted"):
+			frappe.set_user(parent)
+			enquiry = rest_insert(
+				{"doctype": "Service Enquiry", "service_provider": doc.name, "pet": pet, "message": "Call me."}
+			)["name"]
+			frappe.set_user("Administrator")
+			frappe.db.set_value("Service Enquiry", enquiry, "status", status)
+			names.append(enquiry)
+		frappe.set_user(user)
+		rows = api.list_business_enquiries(closed_limit=1)
+		self.assertEqual(sorted(r.status for r in rows), ["Declined", "Submitted"])
+		linked = api.list_business_enquiries(closed_limit=1, enquiry=names[0])
+		self.assertIn(names[0], [r.name for r in linked])

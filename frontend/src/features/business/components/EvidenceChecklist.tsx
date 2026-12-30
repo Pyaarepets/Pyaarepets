@@ -24,22 +24,30 @@ export function EvidenceChecklist({ business }: { business: Business }) {
     }
   }
 
-  return (
-    <div>
-      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
-        {business.evidence.map((item) => (
+  const renderItem = (item: Business["evidence"][number]) => (
           <li key={item.name} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <Icon name={item.file ? "check" : "file"} className={item.file ? "h-5 w-5 text-success" : "h-5 w-5 text-ink-muted"} />
             <span className="min-w-0 flex-1 basis-48">
-              <span className="block font-semibold">{item.evidence_name}{item.is_mandatory ? "" : " (optional)"}</span>
+              <span className="block font-semibold">{item.evidence_name}</span>
               {item.expires_on && <span className="block text-sm text-ink-muted">{item.review_status === "Expired" ? "Expired on" : "Valid until"} {item.expires_on}</span>}
               <span className="block text-sm text-ink-muted">{item.reviewer_note || (item.file ? "Uploaded" : "Not uploaded yet")}</span>
             </span>
             {item.file && <StatusPill status={item.review_status} />}
             {(editable || item.review_status === "Expired" || expiresSoon(item.expires_on)) && <FileButton label={`${item.file ? "Replace" : "Upload"} ${item.evidence_name}`} onFile={(f) => onFile(item.name, f)} />}
           </li>
-        ))}
+  );
+
+  return (
+    <div>
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
+        {business.evidence.filter((item) => item.is_mandatory).map(renderItem)}
       </ul>
+      {business.evidence.some((item) => !item.is_mandatory) && (
+        <details className="mt-3 overflow-hidden rounded-lg border border-line bg-card">
+          <summary className="cursor-pointer px-4 py-3 font-semibold">Optional documents</summary>
+          <ul className="divide-y divide-line border-t border-line">{business.evidence.filter((item) => !item.is_mandatory).map(renderItem)}</ul>
+        </details>
+      )}
       <p className="mt-2 text-sm text-ink-muted">Files are private to you and our verification team.</p>
       <ErrorAlert error={upload.error || error} />
     </div>

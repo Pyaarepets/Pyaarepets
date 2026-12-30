@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
+import { AddressFields } from "@/components/AddressFields";
 import { ErrorAlert } from "@/components/ErrorAlert";
-import { Button, Card, SelectField, TextAreaField, TextField } from "@/components/ui";
+import { Button, Card, TextField } from "@/components/ui";
 import { chooseBranch } from "@/features/business/useBranch";
 import { usePostMethod } from "@/lib/frappe";
-import { INDIAN_STATES } from "@/lib/states";
 import { isValidPincode, normalizeIndianMobile } from "@/lib/validation";
 
 const EMPTY = { area: "", address: "", city: "", state: "Gujarat", pincode: "", phone: "" };
@@ -41,14 +41,8 @@ export function AddBranchCard() {
         </Button>
       ) : (
         <form noValidate onSubmit={submit} className="space-y-4">
-          <TextField label="Branch area" value={v.area} onChange={set("area")} />
-          <TextAreaField label="Branch address" rows={2} value={v.address} onChange={set("address")} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Branch city" value={v.city} onChange={set("city")} />
-            <TextField label="Branch pincode" inputMode="numeric" maxLength={6} value={v.pincode} onChange={set("pincode")} />
-            <SelectField label="Branch state" value={v.state} onChange={set("state")} options={INDIAN_STATES} />
-            <TextField label="Branch phone" type="tel" value={v.phone} onChange={set("phone")} />
-          </div>
+          <AddressFields values={v} onChange={(key, value) => setV((x) => ({ ...x, [key]: value }))} />
+          <TextField label="Branch phone" type="tel" value={v.phone} onChange={set("phone")} />
           {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
           <ErrorAlert error={create.error} />
           <Button type="submit" loading={create.loading}>

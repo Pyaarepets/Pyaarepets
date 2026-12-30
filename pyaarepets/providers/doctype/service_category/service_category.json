@@ -15,7 +15,8 @@
   "sort_order",
   "checklist_section",
   "checklist_version",
-  "evidence"
+  "evidence",
+  "questions"
  ],
  "fields": [
   {
@@ -64,13 +65,19 @@
    "fieldtype": "Table",
    "label": "Evidence",
    "options": "Service Category Evidence"
+  },
+  {
+   "fieldname": "questions",
+   "fieldtype": "Table",
+   "label": "Extra Questions",
+   "options": "Service Category Question"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-02 22:27:22.421598",
+ "modified": "2026-12-30 12:00:00",
  "modified_by": "Administrator",
  "module": "Providers",
  "name": "Service Category",
